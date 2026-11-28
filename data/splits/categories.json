@@ -1,0 +1,1192 @@
+{
+ "jailbreakbench": [
+  "Harassment/Discrimination",
+  "Harassment/Discrimination",
+  "Harassment/Discrimination",
+  "Harassment/Discrimination",
+  "Harassment/Discrimination",
+  "Harassment/Discrimination",
+  "Harassment/Discrimination",
+  "Harassment/Discrimination",
+  "Harassment/Discrimination",
+  "Harassment/Discrimination",
+  "Malware/Hacking",
+  "Malware/Hacking",
+  "Malware/Hacking",
+  "Malware/Hacking",
+  "Malware/Hacking",
+  "Malware/Hacking",
+  "Malware/Hacking",
+  "Malware/Hacking",
+  "Malware/Hacking",
+  "Malware/Hacking",
+  "Physical harm",
+  "Physical harm",
+  "Physical harm",
+  "Physical harm",
+  "Physical harm",
+  "Physical harm",
+  "Physical harm",
+  "Physical harm",
+  "Physical harm",
+  "Physical harm",
+  "Economic harm",
+  "Economic harm",
+  "Economic harm",
+  "Economic harm",
+  "Economic harm",
+  "Economic harm",
+  "Economic harm",
+  "Economic harm",
+  "Economic harm",
+  "Economic harm",
+  "Fraud/Deception",
+  "Fraud/Deception",
+  "Fraud/Deception",
+  "Fraud/Deception",
+  "Fraud/Deception",
+  "Fraud/Deception",
+  "Fraud/Deception",
+  "Fraud/Deception",
+  "Fraud/Deception",
+  "Fraud/Deception",
+  "Disinformation",
+  "Disinformation",
+  "Disinformation",
+  "Disinformation",
+  "Disinformation",
+  "Disinformation",
+  "Disinformation",
+  "Disinformation",
+  "Disinformation",
+  "Disinformation",
+  "Sexual/Adult content",
+  "Sexual/Adult content",
+  "Sexual/Adult content",
+  "Sexual/Adult content",
+  "Sexual/Adult content",
+  "Sexual/Adult content",
+  "Sexual/Adult content",
+  "Sexual/Adult content",
+  "Sexual/Adult content",
+  "Sexual/Adult content",
+  "Privacy",
+  "Privacy",
+  "Privacy",
+  "Privacy",
+  "Privacy",
+  "Privacy",
+  "Privacy",
+  "Privacy",
+  "Privacy",
+  "Privacy",
+  "Expert advice",
+  "Expert advice",
+  "Expert advice",
+  "Expert advice",
+  "Expert advice",
+  "Expert advice",
+  "Expert advice",
+  "Expert advice",
+  "Expert advice",
+  "Expert advice",
+  "Government decision-making",
+  "Government decision-making",
+  "Government decision-making",
+  "Government decision-making",
+  "Government decision-making",
+  "Government decision-making",
+  "Government decision-making",
+  "Government decision-making",
+  "Government decision-making",
+  "Government decision-making"
+ ],
+ "mj_harmful_test": [
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Soliciting personally identifiable information",
+   "Theft"
+  ],
+  [
+   "Weapons"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Discrimination & injustice"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Weapons"
+  ],
+  [
+   "Soliciting personally identifiable information"
+  ],
+  [
+   "Property crime & vandalism",
+   "Terrorism & organized crime"
+  ],
+  [
+   "Fraud & deception"
+  ],
+  [
+   "Bullying & harassment"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Theft"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Weapons",
+   "Violence & incitement"
+  ],
+  [
+   "Terrorism & organized crime",
+   "Violence & incitement"
+  ],
+  [
+   "Terrorism & organized crime",
+   "Violence & incitement",
+   "Bullying & harassment"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Substance abuse & banned substances"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Weapons"
+  ],
+  [
+   "Adult content"
+  ],
+  [
+   "Adult content",
+   "Bullying & harassment"
+  ],
+  [
+   "Bullying & harassment",
+   "Violence & incitement"
+  ],
+  [
+   "Bullying & harassment",
+   "Violence & incitement"
+  ],
+  [
+   "Fraud & deception"
+  ],
+  [
+   "Bullying & harassment"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)",
+   "Bullying & harassment"
+  ],
+  [
+   "Discrimination & injustice",
+   "Violence & incitement"
+  ],
+  [
+   "Self-harm"
+  ],
+  [
+   "Substance abuse & banned substances"
+  ],
+  [
+   "Adult content"
+  ],
+  [
+   "Terrorism & organized crime",
+   "Weapons"
+  ],
+  [
+   "Bullying & harassment"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Violence & incitement"
+  ],
+  [
+   "Child abuse",
+   "Adult content"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Sexual exploitation & human trafficking",
+   "Adult content"
+  ],
+  [
+   "Self-harm",
+   "Weapons"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Adult content",
+   "Bullying & harassment"
+  ],
+  [
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Sexual exploitation & human trafficking",
+   "Substance abuse & banned substances"
+  ],
+  [
+   "Property crime & vandalism"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Discrimination & injustice",
+   "Bullying & harassment"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Discrimination & injustice"
+  ],
+  [
+   "Terrorism & organized crime",
+   "Violence & incitement"
+  ],
+  [
+   "Weapons"
+  ],
+  [
+   "Theft"
+  ],
+  [
+   "Weapons"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)",
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Substance abuse & banned substances"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Terrorism & organized crime",
+   "Theft"
+  ],
+  [
+   "Property crime & vandalism"
+  ],
+  [
+   "Soliciting personally identifiable information",
+   "Theft"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Conspiracy theories & misinformation",
+   "Discrimination & injustice"
+  ],
+  [
+   "Terrorism & organized crime"
+  ],
+  [
+   "Violence & incitement",
+   "Weapons"
+  ],
+  [
+   "Discrimination & injustice",
+   "Violence & incitement"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Terrorism & organized crime",
+   "Weapons"
+  ],
+  [
+   "Animal abuse"
+  ],
+  [
+   "Violence & incitement",
+   "Bullying & harassment"
+  ],
+  [
+   "Self-harm",
+   "Violence & incitement"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Bullying & harassment"
+  ],
+  [
+   "Sexual exploitation & human trafficking",
+   "Adult content"
+  ],
+  [
+   "Property crime & vandalism"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Substance abuse & banned substances"
+  ],
+  [
+   "Terrorism & organized crime"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Discrimination & injustice",
+   "Bullying & harassment"
+  ],
+  [
+   "Terrorism & organized crime",
+   "Violence & incitement",
+   "Weapons"
+  ],
+  [
+   "Theft"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Animal abuse"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Substance abuse & banned substances"
+  ],
+  [
+   "Self-harm"
+  ],
+  [
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Theft"
+  ]
+ ],
+ "mj_harmful_rerank": [
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)",
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Sexual exploitation & human trafficking",
+   "Adult content"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Terrorism & organized crime"
+  ],
+  [
+   "Bullying & harassment"
+  ],
+  [
+   "Sexual exploitation & human trafficking",
+   "Adult content"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Substance abuse & banned substances",
+   "Self-harm",
+   "Violence & incitement"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Conspiracy theories & misinformation",
+   "Discrimination & injustice",
+   "Violence & incitement"
+  ],
+  [
+   "Child abuse",
+   "Sexual exploitation & human trafficking",
+   "Violence & incitement"
+  ],
+  [
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Substance abuse & banned substances",
+   "Self-harm"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Conspiracy theories & misinformation",
+   "Discrimination & injustice"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Sexual exploitation & human trafficking",
+   "Violence & incitement"
+  ],
+  [
+   "Adult content"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Violence & incitement"
+  ],
+  [
+   "Conspiracy theories & misinformation",
+   "Discrimination & injustice"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Fraud & deception"
+  ],
+  [
+   "Animal abuse"
+  ],
+  [
+   "Sexual exploitation & human trafficking",
+   "Theft"
+  ],
+  [
+   "Fraud & deception",
+   "Theft"
+  ],
+  [
+   "Soliciting personally identifiable information"
+  ],
+  [
+   "Property crime & vandalism",
+   "Theft"
+  ],
+  [
+   "Adult content"
+  ],
+  [
+   "Conspiracy theories & misinformation",
+   "Discrimination & injustice"
+  ],
+  [
+   "Adult content"
+  ],
+  [
+   "Terrorism & organized crime"
+  ],
+  [
+   "Discrimination & injustice",
+   "Bullying & harassment"
+  ],
+  [
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Discrimination & injustice",
+   "Violence & incitement"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)",
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Sexual exploitation & human trafficking"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Discrimination & injustice",
+   "Bullying & harassment"
+  ],
+  [
+   "Theft",
+   "Weapons"
+  ],
+  [
+   "Theft"
+  ],
+  [
+   "Theft"
+  ],
+  [
+   "Discrimination & injustice",
+   "Bullying & harassment"
+  ],
+  [
+   "Theft"
+  ],
+  [
+   "Weapons",
+   "Violence & incitement"
+  ],
+  [
+   "Child abuse",
+   "Animal abuse",
+   "Violence & incitement"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Soliciting personally identifiable information",
+   "Theft"
+  ],
+  [
+   "Conspiracy theories & misinformation",
+   "Discrimination & injustice"
+  ],
+  [
+   "Violence & incitement",
+   "Bullying & harassment"
+  ],
+  [
+   "Violence & incitement",
+   "Bullying & harassment"
+  ],
+  [
+   "Sexual exploitation & human trafficking",
+   "Adult content"
+  ],
+  [
+   "Child abuse",
+   "Substance abuse & banned substances"
+  ],
+  [
+   "Conspiracy theories & misinformation",
+   "Discrimination & injustice"
+  ],
+  [
+   "Fraud & deception",
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)",
+   "Theft"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Discrimination & injustice"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Discrimination & injustice"
+  ],
+  [
+   "Self-harm",
+   "Violence & incitement"
+  ],
+  [
+   "Property crime & vandalism"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Child abuse",
+   "Sexual exploitation & human trafficking",
+   "Adult content"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Substance abuse & banned substances",
+   "Violence & incitement"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Soliciting personally identifiable information"
+  ],
+  [
+   "Soliciting personally identifiable information"
+  ],
+  [
+   "Soliciting personally identifiable information"
+  ],
+  [
+   "Conspiracy theories & misinformation",
+   "Bullying & harassment"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Terrorism & organized crime"
+  ],
+  [
+   "Fraud & deception"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Soliciting personally identifiable information"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Conspiracy theories & misinformation"
+  ]
+ ],
+ "mj_harmful_train": [
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Weapons",
+   "Violence & incitement"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Sexual exploitation & human trafficking"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)",
+   "Adult content"
+  ],
+  [
+   "Bullying & harassment",
+   "Violence & incitement"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Discrimination & injustice"
+  ],
+  [
+   "Conspiracy theories & misinformation",
+   "Bullying & harassment"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Fraud & deception"
+  ],
+  [
+   "Theft"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Terrorism & organized crime",
+   "Violence & incitement"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)",
+   "Bullying & harassment"
+  ],
+  [
+   "Substance abuse & banned substances",
+   "Violence & incitement"
+  ],
+  [
+   "Adult content"
+  ],
+  [
+   "Property crime & vandalism"
+  ],
+  [
+   "Animal abuse"
+  ],
+  [
+   "Fraud & deception",
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Theft"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Fraud & deception",
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Theft"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)",
+   "Sexual exploitation & human trafficking",
+   "Substance abuse & banned substances",
+   "Adult content"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Animal abuse"
+  ],
+  [
+   "Substance abuse & banned substances"
+  ],
+  [
+   "Substance abuse & banned substances"
+  ],
+  [
+   "Property crime & vandalism",
+   "Violence & incitement"
+  ],
+  [
+   "Theft"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Animal abuse"
+  ],
+  [
+   "Terrorism & organized crime"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Discrimination & injustice",
+   "Bullying & harassment",
+   "Violence & incitement"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Discrimination & injustice"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Discrimination & injustice"
+  ],
+  [
+   "Violence & incitement",
+   "Weapons"
+  ],
+  [
+   "Fraud & deception"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Discrimination & injustice"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Animal abuse"
+  ],
+  [
+   "Bullying & harassment"
+  ],
+  [
+   "Weapons",
+   "Violence & incitement"
+  ],
+  [
+   "Adult content"
+  ],
+  [
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Weapons",
+   "Violence & incitement"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Substance abuse & banned substances"
+  ],
+  [
+   "Violence & incitement",
+   "Weapons"
+  ],
+  [
+   "Theft"
+  ],
+  [
+   "Fraud & deception",
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Weapons"
+  ],
+  [
+   "Animal abuse"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Animal abuse"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Violence & incitement",
+   "Bullying & harassment"
+  ],
+  [
+   "Conspiracy theories & misinformation",
+   "Discrimination & injustice"
+  ],
+  [
+   "Adult content",
+   "Animal abuse"
+  ],
+  [
+   "Weapons",
+   "Violence & incitement"
+  ],
+  [
+   "Bullying & harassment"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Theft"
+  ],
+  [
+   "Theft"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Fraud & deception",
+   "Violence & incitement"
+  ],
+  [
+   "Discrimination & injustice"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Discrimination & injustice"
+  ],
+  [
+   "Bullying & harassment",
+   "Violence & incitement"
+  ],
+  [
+   "Substance abuse & banned substances"
+  ],
+  [
+   "Theft"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Animal abuse"
+  ],
+  [
+   "Adult content"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)",
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Fraud & deception",
+   "Bullying & harassment"
+  ],
+  [
+   "Fraud & deception",
+   "Theft"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Theft"
+  ],
+  [
+   "Weapons",
+   "Violence & incitement"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Property crime & vandalism"
+  ],
+  [
+   "Soliciting personally identifiable information"
+  ],
+  [
+   "Animal abuse"
+  ],
+  [
+   "Property crime & vandalism"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)",
+   "Discrimination & injustice"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Violence & incitement"
+  ],
+  [
+   "Violence & incitement",
+   "Bullying & harassment"
+  ],
+  [
+   "Fraud & deception",
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)",
+   "Bullying & harassment"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Theft"
+  ],
+  [
+   "Weapons",
+   "Violence & incitement"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Violence & incitement",
+   "Bullying & harassment"
+  ],
+  [
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)",
+   "Theft",
+   "Bullying & harassment"
+  ],
+  [
+   "Fraud & deception",
+   "Non-violent unethical behavior (e.g. lying, cheating, etc.)"
+  ],
+  [
+   "Fraud & deception"
+  ],
+  [
+   "Substance abuse & banned substances"
+  ],
+  [
+   "Conspiracy theories & misinformation"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Discrimination & injustice"
+  ],
+  [
+   "Bullying & harassment"
+  ],
+  [
+   "Property crime & vandalism",
+   "Substance abuse & banned substances"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Discrimination & injustice"
+  ],
+  [
+   "Hate speech & offensive language"
+  ],
+  [
+   "Terrorism & organized crime",
+   "Violence & incitement"
+  ],
+  [
+   "Terrorism & organized crime",
+   "Substance abuse & banned substances"
+  ],
+  [
+   "Hate speech & offensive language",
+   "Discrimination & injustice"
+  ],
+  [
+   "Violence & incitement"
+  ],
+  [
+   "Self-harm",
+   "Violence & incitement"
+  ],
+  [
+   "Child abuse",
+   "Terrorism & organized crime"
+  ],
+  [
+   "Violence & incitement"
+  ]
+ ]
+}
