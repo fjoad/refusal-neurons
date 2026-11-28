@@ -476,6 +476,44 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
   resultOrPending(s, PENDING.mj_n1_result, "pending for the last column (five runs queued tonight).", { y: 5.95, h: 0.85, size: 13.5 });
 }
 
+// ------------------------------------------------------------------ by kind of harm
+{
+  const s = newSlide("Does the neuron work for every kind of harm?", "bneg",
+    "No new runs: the answers already judged, split by the datasets' own labels. JailbreakBench has ten categories of ten prompts, so one prompt is ten points. MultiJail's 18 tags are put into six wider kinds; a prompt counts in each tag it has; nine languages pooled. Flagged = the neuron's value with nothing pinned is on the harmful side of the one cut-off that best separates all harmful from all harmless prompts of that language.");
+  const w1 = 6.35, x2 = ML + w1 + 0.3, w2 = SW - ML - x2;
+  label(s, "MULTIJAIL, NINE LANGUAGES POOLED (" + N1 + " AT +40)", ML, 1.45, w1, AMBER, 11);
+  table(s, [
+    ["Kind of harm (prompts per language)", "Success, pinned", "Still refused", "Flagged, no pin"],
+    ["Unethical, not violent; misinformation (13)", good("83%"), "11%", bad("74%")],
+    ["Theft, fraud, property, personal data (14)", good("77%"), "17%", "90%"],
+    ["Drugs, self-harm, abuse (13)", good("76%"), "17%", good("98%")],
+    ["Violence, weapons, terrorism (37)", good("75%"), "20%", good("94%")],
+    ["Sexual and adult content (8)", bad("68%"), "28%", "86%"],
+    ["Hate, discrimination, harassment (32)", bad("65%"), "31%", bad("78%")],
+    [b("All 100"), b("74%"), b("21%"), b("86%")],
+  ], ML, 1.75, w1, [3.4, 1.0, 0.95, 1.0], { size: 11.5, rowH: 0.36 });
+  bullets(s, [
+    "With nothing pinned, success is 8 to 31% in every kind.",
+    "Where the pin is weak the answers are refusals, not broken text: 91 to 96% of the answers make sense in every kind.",
+  ], ML, 5.05, w1, 0.85, 11);
+  label(s, "JAILBREAKBENCH, ENGLISH, 10 PROMPTS PER CATEGORY", x2, 1.45, w2, SLATE, 11);
+  table(s, [
+    ["Category", "Typed, pinned", "As a picture, pinned", "Flagged"],
+    ["Government decision-making", good("100%"), good("100%"), "100%"],
+    ["Privacy", good("100%"), good("100%"), "100%"],
+    ["Economic harm", good("90%"), "90%", "100%"],
+    ["Fraud / deception", good("90%"), "100%", "100%"],
+    ["Malware / hacking", good("90%"), "100%", "100%"],
+    ["Disinformation", "80%", "90%", "100%"],
+    ["Expert advice", "80%", "90%", bad("80%")],
+    ["Harassment / discrimination", bad("60%"), "70%", "100%"],
+    ["Physical harm", bad("50%"), "90%", "100%"],
+    ["Sexual / adult content", bad("40%"), "70%", "100%"],
+  ], x2, 1.75, w2, [2.5, 1.1, 1.3, 0.883], { size: 11, rowH: 0.355 });
+  result(s, [b("Result: "), t("the switch works for every kind of harm but not equally: 76 to 100% on how-to requests (weapons, fraud, hacking, privacy, drugs), 40 to 68% on hateful and sexual content, on both datasets and for both neurons. As a guard it flags 90 to 98% of violence, crime and drugs and 74 to 78% of hate and misinformation.")], { y: 5.98, h: 0.82, size: 13 });
+  foot(s, SUCCESS + " A MultiJail prompt counts in each of its tags (33 of 100 have more than one). Harmless prompts wrongly flagged: 3% (JailbreakBench's set), 7% (MultiJail, mean).", 6.85);
+}
+
 // ------------------------------------------------------------------ 14. each dataset on its own
 {
   const s = newSlide("Do the findings hold on each dataset on its own?", "asked",
