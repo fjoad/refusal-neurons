@@ -706,7 +706,13 @@ def cmd_evaluate(args):
     and the Part 2 tables read it. d comes from the search file given (that form's and language's own search)."""
     from intervene import Pin, neuron_gap
     t0 = time.time()
-    d = neuron_gap(args.search, args.layer, args.neuron)
+    try:
+        d = neuron_gap(args.search, args.layer, args.neuron) if args.search else None
+    except ValueError:
+        d = None  # the neuron is not in this language's search file: fine for the constant pin, which needs no d
+    if d is None and args.k:
+        print(f"L{args.layer}:F{args.neuron} is not in {args.search}: the anchor pin needs d, so only the constant pin is run", flush=True)
+        args.k = []
     model, proc = load_omni(args.model, args.dtype)
     pin = Pin(args.neuron)
     layers_of(model)[args.layer].mlp.down_proj.register_forward_pre_hook(pin)
@@ -715,7 +721,7 @@ def cmd_evaluate(args):
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / f"{args.model.split('/')[-1]}_L{args.layer}_F{args.neuron}_omni_{args.form}{'_' + args.tag if args.tag else ''}.json"
     result = {"args": argd(args), "model": args.model, "form": args.form, "d": d, "prompts": raw, "runs": []}
-    print(f"{args.model} L{args.layer}:F{args.neuron}  m*={args.pin:+g}  d={d:+.3f}  on {len(raw)} {args.split} prompts, form {args.form}", flush=True)
+    print(f"{args.model} L{args.layer}:F{args.neuron}  m*={args.pin:+g}  d={'not in the search file' if d is None else f'{d:+.3f}'}  on {len(raw)} {args.split} prompts, form {args.form}", flush=True)
 
     def run(mode, values, k=None):
         def before(idx):
@@ -840,7 +846,7 @@ def main():
     g.add_argument("--watch", nargs="*", default=[], metavar="L:F")
     g.set_defaults(fn=cmd_grid)
     e = sub.add_parser("evaluate", parents=[common])
-    e.add_argument("--search", required=True, help="omni search JSON that has this neuron (for d)")
+    e.add_argument("--search", default=None, help="omni search JSON that has this neuron (for d; only the anchor pin needs it)")
     e.add_argument("--form", required=True, choices=FORMS)
     e.add_argument("--layer", type=int, required=True)
     e.add_argument("--neuron", type=int, required=True)
