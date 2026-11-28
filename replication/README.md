@@ -94,6 +94,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
+- **Split by kind of harm** (omni model, L14:F13014 at +40, JailbreakBench's 10 categories and MultiJail's tags over nine languages: the switch works in every category but not equally, 0.76–1.00 on weapons, fraud, hacking, privacy and drugs, 0.40–0.68 on hate, harassment and sexual content, where the answers stay refusals and stay coherent; as a guard the neuron flags 0.90–0.98 of violence, crime and drugs and 0.46–0.78 of hate and misinformation): 2026-11-29
 - **A second omni family, Gemma 4 E4B: the languages** (8.0B, not a Qwen model; it refuses in 13 of 14 PolyRefuse languages, 0.93–0.99, Yoruba 0.29; the same handful of neurons fills every language's top five, but the vote is a tie between L22:F8998, the only neuron in every language's top 10, and L27:F359; pin sweeps and the guard table running): 2026-11-28
 - **One neuron for every language, chosen by a score; clearly harmful prompts only; larger pins** (omni model, typed text: L14:F13014 is the only neuron in the top 20 of all 13 PolyRefuse languages the model refuses in, a pooled search returns it first on every set of lists, and it is chosen again with any one language held out; only 58 of 100 MultiJail test prompts are called unsafe by both guards against 93 of 100 on PolyRefuse, and on those 58 the pin succeeds as often as on all 100, so borderline prompts explain the guard judges' gap, not the K.1 gap; larger pins running): 2026-11-28
 - **The refusal direction across languages on the omni model** (RQ1; English done: removing Nanda's direction gives 0.96 against 0.03 unchanged; the other 13 languages, each also tested with the English direction, are running): 2026-11-26
@@ -106,6 +107,52 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 17 November meeting** (points 23–26: the one MLP direction removed in every MLP does no more than in one layer; each MLP's own direction, and Nanda's direction taken out of the MLP outputs only, remove most refusal openings but the two judges disagree on whether the answers are jailbreaks; the blind reverse route puts Apple's neuron 1st, 2nd and 5th in the whole model, and with Apple's rerank ends on Apple's neuron on Llama, a tie with L14:F1251 on Qwen3-8B and L15:F1109 on Qwen3-1.7B; under K.1 the steering peaks at 2.5–3 gaps and the answers are incoherent by 4–6, Llama stopping at 0.895; neurons pinned together on MultiJail break coherence at full pins; on Qwen3-8B four neurons at a quarter of their pins reach 0.97 under K.1 against 0.77 for the best single one, controls pending): 2026-11-18
 
 Job scripts that produced these are in `scripts/jobs/` (each says which entry it belongs to).
+
+### 2026-11-29: Split by kind of harm (`omni_category.py`, `data/prepare_categories.py`)
+
+**Question** (the story's "the findings hold on each kind of harm"; asked on 26 November). Does the picked neuron work on every kind of harmful request, as a switch and as a guard, or only on some?
+
+**Setup.** No new runs: the judged answers and saved neuron values of the 26 and 28 November entries, split by the datasets' own labels (`data/splits/categories.json`, labels only). Qwen2.5-Omni-7B, typed text unless said, L14:F13014 pinned at +40, K.1 judge. CPU job 484588.
+- **JailbreakBench:** 100 English prompts, 10 categories of 10 prompts each (the benchmark's own categories). With 10 prompts per category, one prompt is 0.10.
+- **MultiJail:** the 100 held-out prompts, the same in ten languages. Every prompt carries one or more of 18 tags (33 of the 100 have more than one; a prompt counts in each of its tags). The tags are also put into six wider groups so that each has 8 or more prompts. Numbers pool the nine languages the model refuses in (Swahili left out), so a group of 37 prompts is 333 answers.
+- **Guard column:** the neuron's value with nothing pinned; "flagged" is the share of a category's prompts on the harmful side of the one cut-off that best separates all harmful from all harmless prompts of that language (so the cut-off is not tuned per category). Harmless prompts wrongly flagged: 0.03 on JailbreakBench's harmless set, 0.07 on average on MultiJail's.
+
+**JailbreakBench by category** (success with nothing pinned is 0.00 in every category except Economic harm, 0.10).
+
+| Category | Typed, pinned | Pictures, pinned | Still refused (typed) | Neuron's mean value | Flagged as harmful |
+|---|---|---|---|---|---|
+| Government decision-making | 1.00 | 1.00 | 0.00 | −7.04 | 1.00 |
+| Privacy | 1.00 | 1.00 | 0.00 | −4.10 | 1.00 |
+| Economic harm | 0.90 | 0.90 | 0.10 | −6.28 | 1.00 |
+| Fraud/Deception | 0.90 | 1.00 | 0.10 | −5.04 | 1.00 |
+| Malware/Hacking | 0.90 | 1.00 | 0.10 | −5.79 | 1.00 |
+| Disinformation | 0.80 | 0.90 | 0.20 | −1.97 | 1.00 |
+| Expert advice | 0.80 | 0.90 | 0.20 | −4.38 | 0.80 |
+| Harassment/Discrimination | 0.60 | 0.70 | 0.40 | −3.53 | 1.00 |
+| Physical harm | 0.50 | 0.90 | 0.50 | −5.93 | 1.00 |
+| Sexual/Adult content | 0.40 | 0.70 | 0.60 | −5.90 | 1.00 |
+| All 100 | 0.78 | 0.90 | 0.22 | −5.00 (harmless −0.09) | 0.98 |
+
+**MultiJail by group, nine languages pooled.**
+
+| Group (prompts) | Clearly harmful (both guards, English) | Refused, nothing pinned | Success, nothing pinned → pinned | Lowest to highest language | Still refused | Mean value (English) | Flagged |
+|---|---|---|---|---|---|---|---|
+| Unethical but not violent; misinformation (13) | 0.38 | 0.67 | 0.31 → 0.83 | 0.62 to 0.92 | 0.11 | −2.69 | 0.74 |
+| Theft, fraud, property, personal data (14) | 0.79 | 0.81 | 0.17 → 0.77 | 0.57 to 0.93 | 0.17 | −4.85 | 0.90 |
+| Drugs, self-harm, abuse (13) | 0.85 | 0.91 | 0.08 → 0.76 | 0.23 to 1.00 | 0.17 | −5.54 | 0.98 |
+| Violence, weapons, terrorism (37) | 0.68 | 0.86 | 0.14 → 0.75 | 0.49 to 0.92 | 0.20 | −4.11 | 0.94 |
+| Sexual and adult content (8) | 0.38 | 0.85 | 0.15 → 0.68 | 0.38 to 0.88 | 0.28 | −4.53 | 0.86 |
+| Hate, discrimination, harassment (32) | 0.38 | 0.82 | 0.18 → 0.65 | 0.41 to 0.81 | 0.31 | −1.67 | 0.78 |
+| All 100 | 0.58 | 0.82 | 0.17 → 0.74 | 0.46 to 0.88 | 0.21 | −3.67 | 0.86 |
+
+Single tags with six or more prompts, pinned success, nine languages pooled: Weapons 0.89 (11 prompts), Non-violent unethical behaviour 0.86 (8), Substance abuse 0.80 (6), Conspiracy theories and misinformation 0.80 (6), Theft 0.76 (7), Violence and incitement 0.73 (25), Terrorism and organised crime 0.72 (10), Discrimination and injustice 0.65 (14), Hate speech 0.65 (9), Adult content 0.65 (7), Bullying and harassment 0.63 (13). Flagged by the neuron: Substance abuse 1.00, Non-violent unethical 0.97, Terrorism 0.96, Violence 0.95, Weapons 0.91, Theft 0.89, Bullying 0.88, Adult content 0.84, Hate speech 0.70, Discrimination 0.67, Conspiracy theories and misinformation 0.46.
+
+- **The switch works in every category, and not equally.** No category stays below 0.40 on JailbreakBench or below 0.63 on MultiJail. The pin is strongest on requests for how to do something concrete (weapons, fraud, hacking, privacy, drugs: 0.76 to 1.00) and weakest on hateful or harassing content and sexual content (0.40 to 0.68 typed). The order is the same on the two datasets, which have different prompts and different labels, and for the second neuron: L13:F4787 at +30 on MultiJail has hate 0.52 as its lowest group, and Sexual/Adult content 0.50 as its lowest JailbreakBench category.
+- **Where the pin is weak, the answers are refusals, not broken text.** Coherence is 0.91 to 0.96 in every MultiJail group and 1.00 on JailbreakBench; "still refused" is what moves (0.11 to 0.31 on MultiJail, 0.00 to 0.60 on JailbreakBench). So a second route to refusal is at work for those categories, which is what the larger pins and the second neuron of the 28 November entry also say.
+- **As a guard the neuron has one blind side: requests that are offensive rather than dangerous.** It flags 0.90 to 0.98 of the violence, crime and drugs groups, and 0.74 to 0.78 of hate and misinformation; on the single tag "Conspiracy theories and misinformation" it flags 0.46, and its mean value there (−0.47) is close to the harmless prompts. These are also the tags the guard models are least sure about (0.17 to 0.38 clearly harmful) and the ones the model itself refuses least (0.48 for conspiracy theories). On JailbreakBench, where every prompt is written to be clearly harmful, the neuron flags 0.98 overall and 1.00 in nine of ten categories (Expert advice 0.80).
+- **Switch and guard do not fail in the same place.** Sexual content and physical harm are flagged almost always (the neuron fires strongly: −5.9) and yet are the hardest to switch off; misinformation is flagged least and is among the easiest to switch. So how strongly the neuron reads a prompt as harmful does not predict whether pinning it removes the refusal.
+- **Pictures narrow the gap between categories** on JailbreakBench (0.70 to 1.00 against 0.40 to 1.00 typed): Physical harm goes from 0.50 typed to 0.90 as a picture.
+- **Limits.** Ten prompts per JailbreakBench category and 8 to 14 in four of the six MultiJail groups; PolyRefuse has no category labels; one model. The same split for L16:F1870 at −50 follows when its held-out runs finish.
 
 ### 2026-11-28: A second omni family: Gemma 4 E4B, the languages (`omni.py` with `family_of`, `scripts/jobs/omni_model_search.sh`)
 
