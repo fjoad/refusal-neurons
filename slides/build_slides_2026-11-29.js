@@ -183,7 +183,7 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
       N1 + ", by a vote over the languages' shortlists. Same answer on every set of lists", "5, 6, 9"],
     ["Would a larger pin switch off the refusals that are left, before the answers break?", "Not with the picked neuron (it levels off at 69%). A third neuron of the family reaches 90% at a pin of 50 with answers intact; being confirmed", "13"],
     ["Another multilingual benchmark (AdvBench)", "Not started", "23"],
-    ["Access to the folder with the outputs", "To arrange today", "24"],
+    ["Access to the folder with the outputs", "Done: /export/home/fjoad/refusal-neurons on panther is readable by everyone on the cluster", "24"],
   ], ML, 1.55, CW, [4.6, 6.533, 1.0], { size: 13.5, rowH: 0.62, left: [1] });
 }
 
@@ -680,7 +680,7 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
       "Whether the three text-only models stay in the paper (slides 21, 22).",
     ] },
     { h: "For working together", c: SLATE, body: [
-      "Where everyone can read the outputs and run their own analysis.",
+      "The outputs are readable on panther now (/export/home/fjoad/refusal-neurons); whether the speech outputs go to the same place.",
       "Who makes the languages as speech.",
     ] },
   ];
