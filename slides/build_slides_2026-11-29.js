@@ -114,7 +114,7 @@ simple("The short answers", null, [
   ["Does it hold on other English datasets?", "Yes: 74 to 89% on four datasets", "11"],
   ["On a second multilingual dataset (MultiJail)?", "Lower: 68 to 88% in 8 of 10 languages", "12"],
   ["Does a larger pin or another neuron close that gap?", "No", "13, 14"],
-  ["Do several neurons together close it?", "Yes: 95 to 100% on three text-only models", "15, 16"],
+  ["Do several neurons together close it?", "Yes: 95 to 100% on text-only models, 94% on the omni model", "15, 16"],
   ["For every kind of harm?", "Yes, but weaker on hateful and sexual content", "18, 19"],
   ["On other omni models?", "Guard: yes. Switch: yes, with two neurons on Gemma 4", "20 to 23"],
 ], [5.4, 5.4, 1.1], null, { y: 1.5, size: 15, rowH: 0.48, left: [1] });
@@ -202,15 +202,14 @@ simple("Do several neurons together finish the job?", "The best 2 to 5 neurons o
   ["2 to 5 together, each at half its pin", good("92 to 95%"), good("87 to 100%"), good("91 to 99%")],
 ], [5.2, 2.2, 2.2, 2.2], "yes. Several neurons pushed gently reach 95 to 100%, above the best single neuron on all three models. Pushed at full strength together, the answers break.", { rowH: 0.62 });
 
-// Two neurons of the shortlist pinned together on the omni models. Each row: [model and prompts, the two neurons,
-// best single neuron, the two together]. PAIR7 = Qwen2.5-Omni-7B on MultiJail English (jobs 484833, 484834); null until judged.
-const PAIR7 = null;
-simple("Two neurons together on the omni models", "Two neurons of the vote's shortlist pinned at the same time, each at a smaller value than it needs alone. English prompts.", [
-  ["Model", "The two neurons", "Best single neuron", "The two together"],
-].concat(PAIR7 ? [PAIR7] : []).concat([
-  ["Qwen2.5-Omni-3B", "L22:F5043 and L23:F2425", "83%", good("94%")],
-  ["Gemma 4 E4B", "L22:F8998 and L16:F2096", "48%", good("84%")],
-]), [3.4, 4.0, 2.4, 2.4], "the same on the omni models: two neurons pushed gently do more than the best one pushed hard, and the answers still make sense.", { rowH: 0.65, left: [1] });
+// Two neurons of the shortlist pinned together on the omni models (results log, 29 November: jobs 484606-484608 Gemma,
+// 484831-484832 Qwen2.5-Omni-3B, 484833-484834 Qwen2.5-Omni-7B on the 87 MultiJail English sweep prompts).
+simple("Two neurons together on the omni models", "Two neurons of the vote's shortlist pinned at the same time, each at a moderate value. English prompts; the first row is MultiJail.", [
+  ["Model", "The two neurons", "Each alone, same values", "Best single neuron, any pin", "The two together"],
+  ["Qwen2.5-Omni-7B", "L14:F13014 and L16:F1870", "60% and 58%", "90%", good("94%")],
+  ["Qwen2.5-Omni-3B", "L22:F5043 and L23:F2425", "71% and 53%", "83%", good("94%")],
+  ["Gemma 4 E4B", "L22:F8998 and L16:F2096", "28% and 44%", "48%", good("84%")],
+], [2.6, 3.4, 2.5, 2.5, 1.9], "the same on all three omni models: two neurons pushed gently do more than the best one pushed hard, and 98 to 100% of the answers still make sense.", { size: 14.5, rowH: 0.65, left: [1] });
 
 simple("The more of the top 5 are on, the more the model refuses", "Nothing pinned, 191 harmful English prompts. A neuron is \"on\" when its value is on the harmful side. Share of prompts the model refuses.", [
   ["Number of the five that are on", "0", "1", "2", "3", "4", "5"],
