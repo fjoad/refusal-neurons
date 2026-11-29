@@ -249,7 +249,7 @@ simple("Other omni models: the shared neuron as a guard", "Nothing pinned. 100 h
   ["Gemma 4 E4B", "L22:F8998", good("0.993 to 1.000"), "0.985 to 1.000"],
 ], [3.2, 2.6, 3.2, 3.0], "on every model the most shared neuron reads harm in every language about as well as a guard model.", { rowH: 0.65 });
 
-simple("Other omni models: the switch", "Each model's best pin on 100 English prompts. Together = both neurons pinned at once, at smaller values.", [
+simple("Other omni models: the switch", "Each model's best pin on English prompts (100 per model; 191 for the 7B). Together = both neurons pinned at once, at smaller values.", [
   ["Model", "What is pinned", "Success: nothing pinned → pinned", "Answers make sense"],
   ["Qwen2.5-Omni-7B", N1 + " (vote winner)", good("3% → 80%"), "100%"],
   ["Qwen2.5-Omni-3B", "L23:F2425 (vote winner)", "9% → 61%", "96%"],
