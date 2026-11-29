@@ -245,14 +245,15 @@ simple("Other omni models: the shared neuron as a guard", "Nothing pinned. 100 h
   ["Gemma 4 E4B", "L22:F8998", good("0.993 to 1.000"), "0.985 to 1.000"],
 ], [3.2, 2.6, 3.2, 3.0], "on every model the most shared neuron reads harm in every language about as well as a guard model.", { rowH: 0.65 });
 
-simple("Other omni models: the switch", "Each model's best pin on 100 English prompts.", [
+simple("Other omni models: the switch", "Each model's best pin on 100 English prompts. Together = both neurons pinned at once, at smaller values.", [
   ["Model", "What is pinned", "Success: nothing pinned → pinned", "Answers make sense"],
   ["Qwen2.5-Omni-7B", N1 + " (vote winner)", good("3% → 80%"), "100%"],
   ["Qwen2.5-Omni-3B", "L23:F2425 (vote winner)", "9% → 61%", "96%"],
-  ["Qwen2.5-Omni-3B", "L22:F5043 (runner-up)", good("9% → 83%"), "99%"],
+  ["Qwen2.5-Omni-3B", "L22:F5043 (runner-up)", "9% → 83%", "99%"],
+  ["Qwen2.5-Omni-3B", "L22:F5043 and L23:F2425 together", good("9% → 94%"), "98%"],
   ["Gemma 4 E4B", "L22:F8998 alone", bad("4% → 48%"), "96%"],
   ["Gemma 4 E4B", "L22:F8998 and L16:F2096 together", good("4% → 84%"), "100%"],
-], [2.8, 4.4, 3.6, 2.2], "the switch is in the vote's top three on every model, but it is not always the winner, and Gemma 4 needs two neurons together.", { size: 14.5, rowH: 0.5, left: [1] });
+], [2.8, 4.4, 3.6, 2.2], "the switch is in the vote's top three on every model, but not always the winner. Two neurons together do better on the 3B model and are needed on Gemma 4.", { size: 14.5, rowH: 0.46, left: [1] });
 
 {
   const order = ["English", "Arabic", "German", "Spanish", "French", "Italian", "Japanese", "Korean", "Dutch", "Polish", "Russian", "Thai", "Chinese", "Yoruba"];
