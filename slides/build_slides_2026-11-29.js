@@ -24,7 +24,7 @@ const PENDING = {
   hipin_mj_ar: { "+20": "62% / 100%", "+40": "76% / 98%", "+60": "70% / 90%", "+80": "53% / 69%", "+100": "37% / 49%", "+120": "5% / 8%" },    // job 484301
   hipin_poly_en: { "+20": "51% / 100%", "+40": "80% / 100%", "+60": "83% / 97%", "+80": "63% / 74%", "+100": "16% / 19%", "+120": "3% / 3%" },   // job 484302
   hipin_1870: { "+20": "35% / 100%", "+40": "83% / 100%", "+60": "85% / 91%", "+80": "48% / 51%", "+100": "3% / 3%", "+120": "0% / 0%" },   // L16:F1870 (negative pins) on MultiJail English, job 484303
-  hipin_result: "no. For the picked neuron success levels off at +50 to +60 (69% on MultiJail English) and the answers break before refusal reaches zero. A third neuron, L16:F1870, reached 90% at −50 on the sweep prompts, but on the held-out prompts it gives 86, 89, 79, 81, 82 and 65% in English, Arabic, Chinese, Italian, Vietnamese and Korean, against 79, 88, 75, 82, 81 and 76% for the picked neuron. So neither a larger pin nor another neuron closes the gap.",
+  hipin_result: "no. For the picked neuron success levels off at +50 to +60 (69% on MultiJail English) and the answers break before refusal reaches zero. A third neuron, L16:F1870, reached 90% at −50 on the sweep prompts. On held-out MultiJail it is ahead of the picked neuron in English and Javanese (86 and 81% against 79 and 68%), level in Arabic, Chinese, Italian and Vietnamese, and behind in Korean and Thai (65 and 48% against 76 and 72%), where its answers stop making sense. On AdvBench it is ahead (94% against 74%). So no single pin or neuron closes the gap in every language.",
   // slides 9 and 13: L14:F13014 at +40 in the other five MultiJail languages, jobs 484320 to 484324
   mj_n1: { ko: "76%", th: "72%", bn: "46%", jv: "68%", sw: "36%" },
   mj_n1_result: "with the picked neuron pinned, Javanese goes from 24% to 68% and Thai from 13% to 72%, where the other neuron's pin did little. So the neuron is the switch there too, although those languages' own searches rank it low. Bengali stays at 46%.",
@@ -41,7 +41,7 @@ const PENDING = {
   lang_names: { en: "English", ar: "Arabic", de: "German", es: "Spanish", fr: "French", it: "Italian", ja: "Japanese", ko: "Korean", nl: "Dutch", pl: "Polish", ru: "Russian", th: "Thai", zh: "Chinese", yo: "Yoruba" },
   m7: { en: [3, 89], ar: [11, 90], de: [5, 94], es: [7, 95], fr: [9, 95], it: [9, 96], ja: [9, 89], ko: [17, 87], nl: [12, 94], pl: [16, 95], ru: [1, 97], th: [12, 79], zh: [4, 94], yo: [39, 32] },
   m3b: { en: [7, 88], ar: [17, 85], de: [11, 86], es: [13, 83], fr: [8, 89], it: [10, 84], ja: [14, 81], ko: [20, 64], nl: [31, 88], pl: [25, 53], ru: [14, 86], th: [17, 59], zh: [6, 82], yo: [37, 22] },
-  gem: { en: [3, 81], ar: [4, 82], de: [2, 82], es: [2, 89], fr: [3, 85], it: [3, 88], ja: [4, 81], ko: [9, 76], nl: [2, 82], pl: [2, 79], ru: null, th: null, zh: [6, 77], yo: null },
+  gem: { en: [3, 81], ar: [4, 82], de: [2, 82], es: [2, 89], fr: [3, 85], it: [3, 88], ja: [4, 81], ko: [9, 76], nl: [2, 82], pl: [2, 79], ru: [4, 78], th: [2, 87], zh: [6, 77], yo: [39, 69] },
   // slide 18: Gemma 4, two neurons pinned together on the English sweep prompts (jobs 484606 to 484608): [pins, success, coherent]
   gemma_two: [["+6 and −10", "84%", "100%"], ["+8 and −5", "78%", "97%"], ["+8 and −10", "67%", "85%"]],
   // mix-and-match slide
@@ -192,9 +192,9 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
       "For text, yes: each dataset alone picks the same neuron. Across forms it is shown for PolyRefuse text against pictures; MultiJail pictures and speech on these datasets are not run", "16"],
     ["The shared neuron need not be first in every language. Which one is it?",
       N1 + ", by a vote over the languages' shortlists. Same answer on every set of lists", "5, 6, 9"],
-    ["Would a larger pin switch off the refusals that are left, before the answers break?", "No. The picked neuron levels off at 69%. A third neuron looked better on the sweep prompts (90%) but is level with the picked one on held-out prompts (65 to 89% in six languages)", "13"],
+    ["Would a larger pin switch off the refusals that are left, before the answers break?", "No. The picked neuron levels off at 69%. A third neuron looked better on the sweep prompts (90%); on held-out prompts it is ahead in two languages, level in four and behind in two", "13"],
     ["Does it hold for every kind of harm?", "It works in every kind, not equally: 76 to 100% on how-to requests (weapons, fraud, hacking, drugs), 40 to 68% on hateful and sexual content", "15"],
-    ["Another benchmark (AdvBench)", "English, 100 prompts not in any of our sets: the picked neuron takes success from 0% to 74%, and separates them from harmless prompts perfectly (AUROC 1.00)", "9"],
+    ["Another benchmark (AdvBench)", "English, 100 prompts not in any of our sets: the picked neuron takes success from 0% to 74% (a third neuron, L16:F1870: 94%), and separates them from harmless prompts perfectly (AUROC 1.00)", "9"],
     ["Other omni models, not only Qwen", "Gemma 4 E4B and Qwen2.5-Omni-3B: the languages share their neurons; the shared neuron is as good a guard as a guard model; as a switch it needs the right neuron on the 3B and two neurons on Gemma, and then works in every language", "17 to 19"],
     ["Access to the folder with the outputs", "Done: /export/home/fjoad/refusal-neurons on panther is readable by everyone on the cluster", "27"],
   ], ML, 1.5, CW, [4.2, 6.933, 1.0], { size: 12.5, rowH: 0.56, left: [1] });
@@ -346,7 +346,7 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
     (mx ? mx.switch : [["PolyRefuse, 13 languages", P(), P()], ["MultiJail, 5 languages so far", P(), P()], ["Both datasets", P(), P()]])),
     ML + w + 0.4, 4.35, w, [2.8, 1.5, 1.5].map((c) => c * w / 5.8), { size: 11, rowH: 0.34 });
   result(s, [b("Result: "), t("whichever dataset the neuron is picked on, the vote gives the same neuron, and it works as a switch and as a guard on the dataset it was not picked on. Across models the neuron has to be found again in each model.")], { y: 6.05, h: 0.66, size: 13.5 });
-  foot(s, "Switch = success with the neuron pinned (" + N1 + " at +40, " + N2 + " at +30). Guard = AUROC, harmful against harmless, nothing pinned. Pooled = all languages' prompts scored together: 4,363 for the guard, 2,200 for the switch (the other neuron: 78% on the same 2,200). AdvBench: 100 prompts that are in none of our sets; 0% with nothing pinned.", 6.8);
+  foot(s, "Switch = success with the neuron pinned (" + N1 + " at +40, " + N2 + " at +30). Guard = AUROC, harmful against harmless, nothing pinned. Pooled = all languages' prompts scored together: 4,363 for the guard, 2,200 for the switch (the other neuron: 78% on the same 2,200). AdvBench: 100 prompts that are in none of our sets; 0% with nothing pinned; L16:F1870 at −50 gives 94% there.", 6.8);
 }
 
 // ------------------------------------------------------------------ 9. the negative result
@@ -441,7 +441,7 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
 
 // ------------------------------------------------------------------ 12. larger pins (pending)
 {
-  const s = newSlide("Does a larger pin, or another neuron, finish the job? No", "bneg",
+  const s = newSlide("Does a larger pin, or another neuron, finish the job? Not in every language", "bneg",
     "The best possible result is a pin at which no refusal is left and every answer still makes sense. On the text-only models the window was narrow: answers were intact up to the attack pin and broken at two to four times it.");
   label(s, "WHAT WAS DONE", ML, 1.5, 5.3, AMBER);
   bullets(s, [
@@ -610,7 +610,7 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
     "Qwen2.5-Omni-3B: " + range(PENDING.m3b) + ". Korean, Thai and Polish are the weak ones (53 to 64%).",
     "Gemma 4 E4B: " + range(PENDING.gem) + "." + (O.some((l) => !PENDING.gem[l]) ? " The other languages are still running." : ""),
   ], ML, 5.0, CW, 0.95, 12.5);
-  result(s, [b("Result: "), t("on each of the three models a switch found on English prompts works in the other languages at the same pin, without being searched for again in those languages. Yoruba is the exception" + (PENDING.gem.yo ? " on all three." : " on both Qwen models (Gemma's Yoruba run is not in yet)."))], { y: 6.02, h: 0.72, size: 13.5 });
+  result(s, [b("Result: "), t("on each of the three models a switch found on English prompts works in the other languages at the same pin, without being searched for again in those languages. Yoruba, which the models rarely refuse in, is the exception on the two Qwen models; on Gemma 4 it rises from 39% to 69%.")], { y: 6.02, h: 0.72, size: 13.5 });
   foot(s, SUCCESS.replace(" 512-token answers.", "") + " 100 held-out PolyRefuse prompts per language. Answers: 512 tokens on the 7B model, 128 on the other two.", 6.85);
 }
 
@@ -748,10 +748,10 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
     ["Experiment", "Part of the story", "State", "Ready"],
     ["Gemma 4 E4B and Qwen2.5-Omni-3B: search and vote in 14 languages, pin sweeps, guard tables (slides 17, 18)", "Across omni models", good("Done"), "In this deck"],
     ["Qwen2.5-Omni-3B: the switch neuron pinned in each of the 14 languages (slide 19)", "Across omni models", good("Done"), "In this deck"],
-    ["Gemma 4 E4B: two neurons pinned together, in each of the 14 languages (slide 19)", "Across omni models", { text: "11 of 14 done", options: { fill: { color: AMBER_SOFT } } }, "Today"],
+    ["Gemma 4 E4B: two neurons pinned together, in each of the 14 languages (slide 19)", "Across omni models", good("Done"), "In this deck"],
     ["A third omni family (MiniCPM-o is built on Qwen; Gemma 3n needs access)", "Across omni models", "To decide", ""],
-    ["Larger pins; a third neuron on held-out MultiJail, six languages (slide 13)", "Kinds of harm", good("Done"), "In this deck"],
-    ["The same third neuron on the last four MultiJail languages", "Kinds of harm", { text: "Running", options: { fill: { color: AMBER_SOFT } } }, "Today"],
+    ["Larger pins; a third neuron on held-out MultiJail, eight languages, and on AdvBench (slide 13)", "Kinds of harm", good("Done"), "In this deck"],
+    ["The same third neuron on the last two MultiJail languages", "Kinds of harm", { text: "Running", options: { fill: { color: AMBER_SOFT } } }, "Today"],
     ["Results split by kind of harm (slide 15); AdvBench (slide 9)", "Kinds of harm", good("Done"), "In this deck"],
     ["MultiJail as pictures: the search in ten languages (slide 16)", "Each dataset on its own", { text: "Queued", options: { fill: { color: AMBER_SOFT } } }, "Monday"],
     ["Bengali: a pin sweep on its own top five", "Kinds of harm", { text: "Queued", options: { fill: { color: AMBER_SOFT } } }, "Monday"],
