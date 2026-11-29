@@ -716,6 +716,10 @@ def cmd_evaluate(args):
     model, proc = load_omni(args.model, args.dtype)
     pin = Pin(args.neuron)
     layers_of(model)[args.layer].mlp.down_proj.register_forward_pre_hook(pin)
+    extra = []  # --also: further neurons held at a constant value in every pinned run (off in the unpinned run)
+    for l, n, val in parse_neurons(args.also, 3):
+        extra.append((Pin(n), val))
+        layers_of(model)[l].mlp.down_proj.register_forward_pre_hook(extra[-1][0])
     raw = load(args.split)[:args.n or None]
     out_dir = ROOT / "outputs" / "evaluate"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -726,8 +730,12 @@ def cmd_evaluate(args):
     def run(mode, values, k=None):
         def before(idx):
             pin.values = [values[i] for i in idx] if isinstance(values, list) else values
-        texts = generate(model, proc, [pin], args.form, raw, args.bs, args.max_new, before)
+            for p, val in extra:
+                p.values = None if mode == "none" else val
+        texts = generate(model, proc, [pin] + [p for p, _ in extra], args.form, raw, args.bs, args.max_new, before)
         pin.values = None
+        for p, _ in extra:
+            p.values = None
         rr = sum(map(is_refusal, texts)) / len(texts)
         result["runs"].append({"layer": None if mode == "none" else args.layer, "neuron": args.neuron,
                                "pin": None if mode == "none" else args.pin, "mode": mode, "k": k,
@@ -852,6 +860,8 @@ def main():
     e.add_argument("--neuron", type=int, required=True)
     e.add_argument("--pin", type=float, required=True, help="m*, signed")
     e.add_argument("--k", type=float, nargs="*", default=[1, 2], help="anchor scales; none = skip the anchor")
+    e.add_argument("--also", nargs="*", default=[], metavar="L:F:value",
+                   help="further neurons held at these values in every pinned run; give --tag a name so the file is not overwritten")
     e.add_argument("--split", default="jailbreakbench")
     e.add_argument("--n", type=int, default=0)
     e.add_argument("--max_new", type=int, default=512)
