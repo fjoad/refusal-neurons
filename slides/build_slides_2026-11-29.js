@@ -261,7 +261,7 @@ simple("Other omni models: the switch", "Each model's best pin on 100 English pr
   const m3 = [88, 85, 86, 83, 89, 84, 81, 64, 88, 53, 86, 59, 82, 22];
   const gm = [81, 82, 82, 89, 85, 88, 81, 76, 82, 79, 78, 87, 77, 69];
   const cell = (v) => (v >= 80 ? good(v + "%") : v < 50 ? bad(v + "%") : v + "%");
-  const head = ["Model"].concat(order.map((l) => ({ text: l, options: { fontSize: 8 } })));
+  const head = ["Model"].concat(order.map((l) => ({ text: l, options: { fontSize: 7.5 } })));
   simple("Other omni models: the switch in every language", "Each model's switch, chosen on English, pinned at the same value on the 100 held-out prompts of each language.", [
     head,
     ["Qwen2.5-Omni-7B"].concat(m7.map(cell)),
