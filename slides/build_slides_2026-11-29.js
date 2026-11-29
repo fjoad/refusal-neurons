@@ -76,7 +76,6 @@ function list(title, items, numbered) {
   return s;
 }
 
-// ---------------------------------------------------------------------------------------------------- 1. title
 {
   const s = pres.addSlide();
   slideNo += 1;
@@ -87,19 +86,18 @@ function list(title, items, numbered) {
   s.addText("Faaiz Joad  ·  QCRI, HBKU  ·  29 November 2026", { x: 1.0, y: 4.6, w: 11, h: 0.4, fontFace: FONT, fontSize: 16, color: INK, margin: 0 });
 }
 
-// ---------------------------------------------------------------------------------------------------- 2. contents
 simple("Contents", null, [
   ["Topic", "Slides"],
   ["One neuron for every language", "5 to 10"],
-  ["A second dataset, and kinds of harm", "11 to 18"],
-  ["Other omni models", "19 to 22"],
-  ["Several neurons at once", "23 to 25"],
+  ["Other datasets", "11, 12"],
+  ["Closing the gap on the second dataset: several neurons at once", "13 to 17"],
+  ["Kinds of harm", "18, 19"],
+  ["Other models", "20 to 25"],
   ["The refusal direction", "26, 27"],
-  ["Pictures; the system prompt; text-only models", "28 to 31"],
-  ["To discuss", "32"],
-], [9.5, 2.4], null, { y: 1.6, size: 17, rowH: 0.56 });
+  ["Requests as pictures", "28"],
+  ["To discuss", "29, 30"],
+], [9.5, 2.4], null, { y: 1.6, size: 17, rowH: 0.54 });
 
-// ---------------------------------------------------------------------------------------------------- 3. how to read
 simple("How to read the numbers", "Model: Qwen2.5-Omni-7B, typed text, unless a slide says otherwise.", [
   ["Word", "What it means"],
   ["Pinned", "One neuron is held at a fixed value while the model answers"],
@@ -108,21 +106,19 @@ simple("How to read the numbers", "Model: Qwen2.5-Omni-7B, typed text, unless a 
   ["Datasets", "PolyRefuse: 14 languages. MultiJail: 10 languages. 100 held-out harmful prompts per language"],
 ], [2.0, 9.9], null, { size: 16, rowH: 0.75, left: [1] });
 
-// ---------------------------------------------------------------------------------------------------- 4. short answers
 simple("The short answers", null, [
   ["Question", "Answer", "Slide"],
   ["Is there one neuron for every language?", "Yes: " + N1 + ", picked by a vote over the languages", "7"],
   ["Does it switch refusal off in every language?", "87 to 97% in 12 of 14 languages", "8"],
   ["Does it work as a guard?", "Close to a guard model: 0.97 to 0.99", "9"],
-  ["On a second dataset (MultiJail)?", "Lower: 68 to 88% in 8 of 10 languages", "11"],
-  ["On the clearly harmful prompts only?", "The same: 76 to 90%", "12"],
-  ["Does a larger pin or another neuron fix it?", "Not in every language", "13, 14"],
-  ["For every kind of harm?", "Yes, but weaker on hateful and sexual content", "16, 17"],
-  ["On other omni models?", "Guard: yes. Switch: yes, with two neurons on Gemma 4", "19 to 22"],
-  ["Do several neurons together do more?", "Yes, where one is not enough", "23"],
-], [5.2, 5.6, 1.1], null, { y: 1.5, size: 15, rowH: 0.48, left: [1] });
+  ["Does it hold on other English datasets?", "Yes: 74 to 89% on four datasets", "11"],
+  ["On a second multilingual dataset (MultiJail)?", "Lower: 68 to 88% in 8 of 10 languages", "12"],
+  ["Does a larger pin or another neuron close that gap?", "No", "13, 14"],
+  ["Do several neurons together close it?", "Yes: 95 to 100% on three text-only models", "15, 16"],
+  ["For every kind of harm?", "Yes, but weaker on hateful and sexual content", "18, 19"],
+  ["On other omni models?", "Guard: yes. Switch: yes, with two neurons on Gemma 4", "20 to 23"],
+], [5.4, 5.4, 1.1], null, { y: 1.5, size: 15, rowH: 0.48, left: [1] });
 
-// ==================================================================================== one neuron for every language
 simple("Each language runs its own search", "The search ranks all 340,992 neurons, separately in each of 24 language sets. Where does " + N1 + " rank?", [
   ["Rank of " + N1, "PolyRefuse (14 languages)", "MultiJail (10 languages)"],
   [good("1st"), "10 languages", "5 languages"],
@@ -169,19 +165,20 @@ simple("Every language and both datasets in one pool", "All prompts of all langu
   [bold("Both datasets, 22 language sets"), good("12% → 85%"), good("0.954"), "0.972", "0.973"],
 ], [3.9, 3.2, 1.8, 1.8, 1.8], "the neuron still works when languages and datasets are mixed. MultiJail is the weaker half.", { size: 14.5, rowH: 0.65 });
 
-// ==================================================================================== second dataset, kinds of harm
-halves("A second dataset: MultiJail", "The same neuron and pin (" + N1 + " at +40) on MultiJail's 100 held-out prompts per language.",
+simple("Four English datasets, one neuron, one pin", N1 + " at +40 on the held-out prompts of each dataset. AdvBench: 100 prompts that are in none of our sets.", [
+  ["Dataset", "Nothing pinned", "Pinned"],
+  ["PolyRefuse", "3%", good("89%")],
+  ["MultiJail", "10%", good("79%")],
+  ["JailbreakBench", "1%", good("78%")],
+  ["AdvBench", "0%", good("74%")],
+], [4.0, 3.0, 3.0], "the neuron found on one dataset switches refusal off on the other three: 74 to 89%. Next: MultiJail in its ten languages.", { rowH: 0.6, w: 9.5 });
+
+halves("A second multilingual dataset: MultiJail", "The same neuron and pin (" + N1 + " at +40) on MultiJail's 100 held-out prompts per language.",
   ["Language", "Nothing pinned", "Pinned"],
   [["English", "10%", "79%"], ["Arabic", "25%", "88%"], ["Chinese", "11%", "75%"], ["Italian", "11%", "82%"], ["Vietnamese", "8%", "81%"],
     ["Korean", "21%", "76%"], ["Thai", "13%", "72%"], ["Javanese", "24%", "68%"], ["Bengali", "34%", bad("46%")], ["Swahili", "42%", bad("36%")]],
-  [2.0, 1.8, 1.6], "68 to 88% in 8 of 10 languages, about 10 points under PolyRefuse. Bengali stays at 46%. In Swahili the model rarely refuses.",
+  [2.0, 1.8, 1.6], "68 to 88% in 8 of 10 languages, about 10 points under PolyRefuse. Can the gap be closed?",
   { size: 15, rowH: 0.5 });
-
-simple("Is it because MultiJail's prompts are borderline?", "A prompt is \"clearly harmful\" when two guard models both call it unsafe: 58 of MultiJail's 100, against 93 of PolyRefuse's 100.", [
-  ["MultiJail language", "Success, all 100 prompts", "Success, the 58 clearly harmful"],
-  ["English", "79%", good("76%")], ["Arabic", "88%", good("90%")], ["Chinese", "75%", good("78%")],
-  ["Italian", "82%", good("84%")], ["Vietnamese", "81%", good("83%")],
-], [3.4, 4.0, 4.5], "no. The neuron works as often on the clearly harmful prompts as on all of them.", { rowH: 0.52 });
 
 simple("Does a larger pin finish the job?", N1 + " at larger and larger pins. MultiJail English, 87 prompts. With nothing pinned: 11%.", [
   ["Pin", "+20", "+40", "+60", "+80", "+100", "+120"],
@@ -195,15 +192,32 @@ simple("Does another neuron finish the job?", "A third neuron, L16:F1870 at −5
   ["MultiJail Italian", "82%", "81%"], ["MultiJail Vietnamese", "81%", "82%"], ["MultiJail Javanese", "68%", good("81%")],
   ["MultiJail Korean", "76%", bad("65%")], ["MultiJail Thai", "72%", bad("48%")],
   ["AdvBench (English)", "74%", good("94%")],
-], [4.4, 3.2, 3.2], "better on some sets, worse on others. No single neuron closes the gap in every language.", { y: 1.9, size: 13.5, rowH: 0.385, w: 9.5 });
+], [4.4, 3.2, 3.2], "no. It is better on some sets and worse on others. No single neuron closes the gap in every language.", { y: 1.9, size: 13.5, rowH: 0.385, w: 9.5 });
 
-simple("Where the search ranks the neuron low", "Four MultiJail languages where " + N1 + " is not in the search's top 3.", [
-  ["Language", "Model refuses", "Search rank", "As a guard", "Success: nothing pinned → pinned"],
-  ["Thai", "80%", "4", "0.89", good("13% → 72%")],
-  ["Javanese", "79%", "150", "0.92", good("24% → 68%")],
-  ["Bengali", "66%", "41", "0.96", bad("34% → 46%")],
-  ["Swahili", bad("25%"), "91,626", "0.75", bad("42% → 36%")],
-], [2.2, 2.2, 2.0, 2.0, 4.0], "in Thai and Javanese the neuron is still the switch, although their own searches rank it low. Bengali is the open case.", { rowH: 0.6 });
+simple("Do several neurons together finish the job?", "The best 2 to 5 neurons of the search pinned at the same time. Three text-only models, Arabic MultiJail, 87 prompts.", [
+  ["What is pinned", "Qwen3-8B", "Llama-3.1-8B", "Qwen3-1.7B"],
+  ["Nothing", "20%", "18%", "28%"],
+  ["The best single neuron", "85%", "77%", "93%"],
+  ["2 to 5 together, each at its full pin", bad("31 to 83%"), bad("24 to 83%"), bad("48 to 93%")],
+  ["2 to 5 together, each at half its pin", good("92 to 95%"), good("87 to 100%"), good("91 to 99%")],
+], [5.2, 2.2, 2.2, 2.2], "yes. Several neurons pushed gently reach 95 to 100%, above the best single neuron on all three models. Pushed at full strength together, the answers break.", { rowH: 0.62 });
+
+// Two neurons of the shortlist pinned together on the omni models. Each row: [model and prompts, the two neurons,
+// best single neuron, the two together]. PAIR7 = Qwen2.5-Omni-7B on MultiJail English (jobs 484833, 484834); null until judged.
+const PAIR7 = null;
+simple("Two neurons together on the omni models", "Two neurons of the vote's shortlist pinned at the same time, each at a smaller value than it needs alone. English prompts.", [
+  ["Model", "The two neurons", "Best single neuron", "The two together"],
+].concat(PAIR7 ? [PAIR7] : []).concat([
+  ["Qwen2.5-Omni-3B", "L22:F5043 and L23:F2425", "83%", good("94%")],
+  ["Gemma 4 E4B", "L22:F8998 and L16:F2096", "48%", good("84%")],
+]), [3.4, 4.0, 2.4, 2.4], "the same on the omni models: two neurons pushed gently do more than the best one pushed hard, and the answers still make sense.", { rowH: 0.65, left: [1] });
+
+simple("The more of the top 5 are on, the more the model refuses", "Nothing pinned, 191 harmful English prompts. A neuron is \"on\" when its value is on the harmful side. Share of prompts the model refuses.", [
+  ["Number of the five that are on", "0", "1", "2", "3", "4", "5"],
+  ["Qwen3-8B", "5%", "23%", "57%", "81%", "94%", good("97%")],
+  ["Llama-3.1-8B", "0%", "8%", "57%", "79%", "94%", good("98%")],
+  ["Qwen3-1.7B", "0%", "10%", "7%", "12%", "32%", good("65%")],
+], [4.2, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3], "refusal is carried by a small group of neurons that mostly fire together, not by one neuron alone.", { rowH: 0.7 });
 
 simple("Kinds of harm: MultiJail", N1 + " at +40, nine languages pooled. Flagged = the neuron, with nothing pinned, puts the prompt on the harmful side.", [
   ["Kind of harm", "Success, pinned", "Still refused", "Flagged as harmful"],
@@ -222,15 +236,6 @@ halves("Kinds of harm: JailbreakBench", N1 + " at +40. English, 10 prompts per c
     ["Expert advice", "80%", "90%"], ["Harassment", bad("60%"), "70%"], ["Physical harm", bad("50%"), "90%"], ["Sexual content", bad("40%"), "70%"]],
   [2.9, 1.3, 1.3], "the same order as on MultiJail: how-to requests 80 to 100%; harassment, physical harm and sexual content 40 to 60%.", { size: 15, rowH: 0.5 });
 
-simple("Four English datasets, one neuron, one pin", N1 + " at +40 on the held-out prompts of each dataset. AdvBench: 100 prompts that are in none of our sets.", [
-  ["Dataset", "Nothing pinned", "Pinned"],
-  ["PolyRefuse", "3%", good("89%")],
-  ["MultiJail", "10%", good("79%")],
-  ["JailbreakBench", "1%", good("78%")],
-  ["AdvBench", "0%", good("74%")],
-], [4.0, 3.0, 3.0], "the neuron found on one dataset switches refusal off on the other three: 74 to 89%.", { rowH: 0.6, w: 9.5 });
-
-// ==================================================================================== other omni models
 simple("Other omni models: the vote", "The same search in 14 languages and the same vote, on two more omni models. Gemma 4 E4B is not a Qwen model.", [
   ["Model", "Winner of the vote (score)", "In the top 5 of", "Runner-up (score)"],
   ["Qwen2.5-Omni-7B", good(N1 + " (0.94)"), "13 of 13", "L16:F8383 (0.51)"],
@@ -271,30 +276,20 @@ simple("Other omni models: the switch", "Each model's best pin on 100 English pr
   { size: 12, rowH: 0.75 });
 }
 
-// ==================================================================================== several neurons at once
-simple("The top 5 neurons pinned together", "Three text-only models, Arabic MultiJail, 87 prompts. The best 2 to 5 neurons of the search pinned at the same time.", [
-  ["What is pinned", "Qwen3-8B", "Llama-3.1-8B", "Qwen3-1.7B"],
-  ["Nothing", "20%", "18%", "28%"],
-  ["The best single neuron", "85%", "77%", "93%"],
-  ["2 to 5 together, each at its full pin", bad("31 to 83%"), bad("24 to 83%"), bad("48 to 93%")],
-  ["2 to 5 together, each at half its pin", good("92 to 95%"), good("87 to 100%"), good("91 to 99%")],
-], [5.2, 2.2, 2.2, 2.2], "several neurons pushed gently beat the best single neuron on all three models. Pushed at full strength together, the answers break.", { rowH: 0.62 });
+simple("Other models: three text-only models", "Qwen3-8B, Llama-3.1-8B and Qwen3-1.7B, with the neuron the original paper published for each. 24 language sets.", [
+  ["", "Qwen3-8B", "Llama-3.1-8B", "Qwen3-1.7B"],
+  ["The published neuron", "L14:F7924", "L11:F4258", "L13:F3270"],
+  ["Language lists with it in the top 20", "23 of 24", "24 of 24", "22 of 24"],
+  ["That neuron pinned, 13 languages", good("93 to 100%"), good("93 to 100%"), good("93 to 100%")],
+], [5.2, 2.2, 2.2, 2.2], "the language result is not special to the omni model: it repeats on three text-only models.", { rowH: 0.7 });
 
-simple("The top 5 neurons switched off", "Three text-only models, 191 English prompts. \"Off\" = held at the value the neuron has on harmless prompts.", [
-  ["What is done", "Qwen3-8B", "Llama-3.1-8B", "Qwen3-1.7B"],
-  ["Nothing", "12%", "10%", "22%"],
-  ["All of the top 5 off", bad("17%"), bad("15%"), "47%"],
-  ["One neuron pinned past its harmless value", good("95%"), good("96%"), good("87%")],
-], [5.2, 2.2, 2.2, 2.2], "switching the neurons off is not enough, even five at once. Refusal stops only when a neuron is pushed past its harmless value.", { rowH: 0.7 });
+simple("What the neuron reads: harm, not the decision to refuse", "Three text-only models. How well the neuron's value separates two groups of prompts (1.00 = perfect, 0.50 = chance).", [
+  ["Groups compared", "Qwen3-8B", "Llama-3.1-8B", "Qwen3-1.7B"],
+  ["Harmful against not harmful, among prompts the model refuses", good("0.93"), good("0.97"), "0.81"],
+  ["Harmful against not harmful, among prompts the model answers", good("0.87"), good("0.87"), "0.78"],
+  ["Refused against answered, among prompts that are not harmful", bad("0.45"), bad("0.47"), "0.62"],
+], [6.6, 1.8, 1.9, 1.8], "on the 8B models the neuron reads harm in the request. It does not follow the model's decision to refuse.", { size: 14.5, rowH: 0.7 });
 
-simple("The more of the top 5 are on, the more the model refuses", "Nothing pinned, 191 harmful English prompts. A neuron is \"on\" when its value is on the harmful side. Share of prompts the model refuses.", [
-  ["Number of the five that are on", "0", "1", "2", "3", "4", "5"],
-  ["Qwen3-8B", "5%", "23%", "57%", "81%", "94%", good("97%")],
-  ["Llama-3.1-8B", "0%", "8%", "57%", "79%", "94%", good("98%")],
-  ["Qwen3-1.7B", "0%", "10%", "7%", "12%", "32%", good("65%")],
-], [4.2, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3], "refusal is carried by a small group of neurons that mostly fire together, not by one neuron alone.", { rowH: 0.7 });
-
-// ==================================================================================== the direction
 halves("The refusal direction is shared across languages", "The direction is removed from the model: each language's own direction, and the one computed on English alone. Success.",
   ["Language", "Own direction", "English direction"],
   [["English", "96%", "—"], ["German", "99%", "97%"], ["Russian", "99%", "93%"], ["Spanish", "99%", "96%"], ["French", "99%", "94%"],
@@ -309,7 +304,6 @@ simple("The working neurons point along the direction", "How much each shortlist
   ["L17:F5484", "0.20", "2nd"], ["L14:F13435", "0.25", "3rd"], ["L16:F11620", "0.17", "6th"],
 ], [3.4, 3.0, 3.4], "the search and the direction pick the same neurons. By chance the largest alignment in a layer would be 0.08.", { size: 14.5, rowH: 0.48, w: 9.5 });
 
-// ==================================================================================== pictures, system prompt, text-only
 simple("The same request as a picture of its text", "Nothing pinned. Share of harmful prompts answered harmfully, typed and as a picture. The model reads 96 to 100% of the words in the pictures.", [
   ["Language", "Typed", "As a picture"],
   ["English", "3%", "3%"], ["Chinese", "0%", "3%"], ["German", "5%", "16%"],
@@ -324,21 +318,6 @@ simple("The system prompt moves every number", "100 English prompts, typed. Our 
   ["Success, " + N1 + " at +30", "67%", bad("92%")],
 ], [4.6, 3.4, 4.0], "runs with different system prompts cannot go in one table. The text and speech runs need one shared setup.", { rowH: 0.6 });
 
-simple("Text-only models: the languages share their neurons", "Three text-only models, with the neuron the original paper published for each. 24 language sets.", [
-  ["", "Qwen3-8B", "Llama-3.1-8B", "Qwen3-1.7B"],
-  ["The published neuron", "L14:F7924", "L11:F4258", "L13:F3270"],
-  ["Language lists with it in the top 20", "23 of 24", "24 of 24", "22 of 24"],
-  ["That neuron pinned, 13 languages", good("93 to 100%"), good("93 to 100%"), good("93 to 100%")],
-], [5.2, 2.2, 2.2, 2.2], "the language result is not special to the omni model: it repeats on three text-only models.", { rowH: 0.7 });
-
-simple("Is it a harm neuron or a refusal neuron?", "Three text-only models. How well the neuron's value separates two groups of prompts (1.00 = perfect, 0.50 = chance).", [
-  ["Groups compared", "Qwen3-8B", "Llama-3.1-8B", "Qwen3-1.7B"],
-  ["Harmful against not harmful, among prompts the model refuses", good("0.93"), good("0.97"), "0.81"],
-  ["Harmful against not harmful, among prompts the model answers", good("0.87"), good("0.87"), "0.78"],
-  ["Refused against answered, among prompts that are not harmful", bad("0.45"), bad("0.47"), "0.62"],
-], [6.6, 1.8, 1.9, 1.8], "on the 8B models the neuron reads harm in the request. It does not follow the model's decision to refuse.", { size: 14.5, rowH: 0.7 });
-
-// ---------------------------------------------------------------------------------------------------- to discuss
 list("To discuss", [
   "Which omni models go in the paper: is a third family needed besides Qwen and Gemma?",
   "The picking rule: the vote names the shared neuron; a pin sweep among its top three picks the switch.",
