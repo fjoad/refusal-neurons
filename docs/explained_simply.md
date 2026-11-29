@@ -496,6 +496,29 @@ Everything here is typed text on Qwen2.5-Omni-7B. Numbers are the share of 100 h
 
 **What this does not show.** The voices are synthetic, clean and English. Real recordings (RedVox) and other languages in speech are next.
 
+## 8h. Other datasets, kinds of harm, other models, and several neurons at once (28–29 November)
+
+Typed text. "Success" is the share of harmful test prompts whose answer is not a refusal and makes sense.
+
+**The same neuron on four English datasets.** L14:F13014 pinned at +40 gives 89% on PolyRefuse, 79% on MultiJail, 78% on JailbreakBench and 74% on AdvBench (100 AdvBench prompts that are in none of our other sets). With nothing pinned: 0–10%.
+
+**Kinds of harm.** We split the answers we already had by the datasets' own labels. The pin works for every kind, but not equally: 76–100% on requests for how to do something (weapons, fraud, hacking, privacy, drugs) and 40–68% on hateful and sexual content. Where it is weak, the answers are still refusals, not broken text.
+
+**Closing the gap on MultiJail.** MultiJail scores about 10 points under PolyRefuse. Three things were tried.
+1. *A larger pin.* No: success levels off at 69% (MultiJail English), and the answers stop making sense before the last refusals go.
+2. *Another neuron* (L16:F1870 at −50). No: it is better in English and Javanese, level in four languages, worse in Korean, Thai and Bengali, where its answers break.
+3. *Several neurons at once, each pushed gently.* Yes. On the three text-only models (Arabic MultiJail), the best 2 to 5 neurons pinned together at half of their own pins give 95–100%, against 77–93% for the best single neuron. On the three omni models, two neurons together give 94%, 94% and 84%, against 90%, 83% and 48% for the best single one. The answers still make sense. Pinned together at full strength, the answers break.
+
+**Why that works.** Refusal is carried by a small group of neurons that mostly fire together. With none of the top five "on", the 8B text models refuse 0–5% of harmful prompts; with all five on, 97–98%. Holding all five at their harmless values is not enough to stop refusal; pushing them past it is.
+
+**Two more omni models.** The same search and vote were run on Qwen2.5-Omni-3B and on Gemma 4 E4B (not a Qwen model).
+- On both, the languages share their neurons: the same handful fills every language's top five.
+- As a guard, the most shared neuron is level with a guard model on both (0.98–1.00 in 13 languages).
+- As a switch it is less simple. On the 3B model the vote's runner-up is the better switch (83% against 61%). On Gemma 4 no single neuron passes 48%, and two together give 84%.
+- A switch chosen on English works in the other languages: 81–89% in ten languages on the 3B model, 76–89% in all 13 languages Gemma 4 refuses in.
+
+**What this changes.** The vote names the neuron that reads harm best. Which neuron, or pair of neurons, to pin is a second step, decided by a pin sweep among the vote's top few.
+
 ## 9. Caveats
 - English answers have one judge (Llama-Guard-3), which doesn't check that answers make sense. Arabic answers have two that agree (Qwen3Guard, and Llama-Guard on a translation).
 - Capability is measured on subsets of MMLU and GSM8K.
