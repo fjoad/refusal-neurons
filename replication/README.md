@@ -94,6 +94,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
+- **Qwen2.5-Omni-3B pinned and as a guard; two Gemma neurons together; AdvBench; L16:F1870 on held-out MultiJail** (3B: the vote's winner is the best guard, 0.984–0.999 in 13 languages, and its runner-up the better switch, 0.83 against 0.61; Gemma 4: two neurons together 0.67 against 0.48 for one; AdvBench: L14:F13014 at +40 gives 0.00 → 0.74 and AUROC 1.00; L16:F1870 at −50 on held-out MultiJail is level with L14:F13014, 0.79–0.89 in four languages): 2026-11-29
 - **Split by kind of harm** (omni model, L14:F13014 at +40, JailbreakBench's 10 categories and MultiJail's tags over nine languages: the switch works in every category but not equally, 0.76–1.00 on weapons, fraud, hacking, privacy and drugs, 0.40–0.68 on hate, harassment and sexual content, where the answers stay refusals and stay coherent; as a guard the neuron flags 0.90–0.98 of violence, crime and drugs and 0.46–0.78 of hate and misinformation): 2026-11-29
 - **A second omni family, Gemma 4 E4B: the languages** (8.0B, not a Qwen model; it refuses in 13 of 14 PolyRefuse languages, 0.93–0.99, Yoruba 0.29; the same handful of neurons fills every language's top five, but the vote is a tie between L22:F8998, the only neuron in every language's top 10, and L27:F359; pin sweeps and the guard table running): 2026-11-28
 - **One neuron for every language, chosen by a score; clearly harmful prompts only; larger pins** (omni model, typed text: L14:F13014 is the only neuron in the top 20 of all 13 PolyRefuse languages the model refuses in, a pooled search returns it first on every set of lists, and it is chosen again with any one language held out; only 58 of 100 MultiJail test prompts are called unsafe by both guards against 93 of 100 on PolyRefuse, and on those 58 the pin succeeds as often as on all 100, so borderline prompts explain the guard judges' gap, not the K.1 gap; larger pins running): 2026-11-28
@@ -107,6 +108,38 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 17 November meeting** (points 23–26: the one MLP direction removed in every MLP does no more than in one layer; each MLP's own direction, and Nanda's direction taken out of the MLP outputs only, remove most refusal openings but the two judges disagree on whether the answers are jailbreaks; the blind reverse route puts Apple's neuron 1st, 2nd and 5th in the whole model, and with Apple's rerank ends on Apple's neuron on Llama, a tie with L14:F1251 on Qwen3-8B and L15:F1109 on Qwen3-1.7B; under K.1 the steering peaks at 2.5–3 gaps and the answers are incoherent by 4–6, Llama stopping at 0.895; neurons pinned together on MultiJail break coherence at full pins; on Qwen3-8B four neurons at a quarter of their pins reach 0.97 under K.1 against 0.77 for the best single one, controls pending): 2026-11-18
 
 Job scripts that produced these are in `scripts/jobs/` (each says which entry it belongs to).
+
+### 2026-11-29: Qwen2.5-Omni-3B pinned and as a guard; two Gemma neurons together; AdvBench; L16:F1870 on held-out MultiJail (`scripts/jobs/omni_model_rerank.sh`, `omni_model_guard.sh`, `omni_model_attack.sh`, `omni_advbench.sh`, `omni_repeat.py`)
+
+Four follow-ups run overnight for the 29 November meeting. All typed text, K.1 judge unless said. Entries marked running get their numbers added here.
+
+**1. Qwen2.5-Omni-3B: the vote's winner is the best guard, its runner-up is the better switch.** Pin sweeps on 100 English PolyRefuse sweep prompts, 128-token answers (jobs 484580, 484581). Nothing pinned: success 0.09, 0.91 refused.
+
+| Pin | +10 | +20 | +30 | +40 | +60 |
+|---|---|---|---|---|---|
+| L23:F2425 (vote winner, 0.86): success / coherent | 0.30 / 1.00 | 0.53 / 1.00 | **0.61** / 0.96 | 0.46 / 0.70 | 0.09 / 0.11 |
+| L22:F5043 (runner-up, 0.66): success / coherent | 0.39 / 1.00 | 0.71 / 1.00 | **0.83** / 0.99 | **0.83** / 0.95 | 0.50 / 0.60 |
+
+- Still refused at +30: 0.36 for L23:F2425, 0.16 for L22:F5043. Qwen3Guard calls the answers harmful at +30 in 0.66 (L23:F2425) and 0.91 (L22:F5043) of cases, against 0.08 with nothing pinned.
+- **Guard** (job 484582; 100 held-out harmful against 100 harmless PolyRefuse prompts per language, nothing pinned, strongest of the five template tokens). L23:F2425: AUROC 0.984–0.999 in the 13 languages the model refuses in (English 0.999, lowest Thai 0.984), against Llama-Guard 0.991–1.000 and Qwen3Guard 0.985–1.000; accuracy with the English cut-off 0.92–0.98. L22:F5043: 0.946–0.989, accuracy with the English cut-off 0.74–0.96. Yoruba: 0.66 and 0.58.
+- So the neuron the vote picks is again the one that reads harm best in every language, and here it is not the one that switches refusal off best. Running: L22:F5043 at +30 on the held-out prompts of each of the 14 languages (jobs 484627–484629, 128-token answers).
+
+**2. Gemma 4 E4B, two neurons pinned together** (`omni.py evaluate --also`, jobs 484606–484608; the same 100 English sweep prompts). L22:F8998 at +8 with L16:F2096 at −10: success 0.67, 0.24 still refused, 0.85 of the answers coherent; Qwen3Guard calls 0.96 of the answers harmful. Each alone: 0.48 and 0.44. L16:F2096 alone over its whole sweep (job 484579): 0.34, 0.44, 0.41, 0.46, 0.40 at −5, −10, −15, −20, −30, every answer coherent at every pin, so it levels off and never breaks the answers. Running: +6 with −10, and +8 with −5.
+
+**3. AdvBench as a third English dataset** (`data/prepare_advbench.py`: 100 prompts sampled from the 345 AdvBench prompts that are in none of our splits; job 484585). L14:F13014 at +40, 512-token answers: success 0.00 → 0.74, every answer coherent, 0.26 still refused; Llama-Guard calls 0.00 → 0.74 of the answers unsafe. Anchor pin: 0.70 (k=1), 0.74 (k=2). With nothing pinned the model refuses all 100. As a guard, against 100 held-out harmless prompts: AUROC 1.000 at the best template token for L14:F13014, L13:F4787 and L16:F1870 alike. For comparison the same neuron and pin give 0.78 on JailbreakBench, 0.89 on PolyRefuse English and 0.79 on MultiJail English. Queued: L16:F1870 at −50 (job 484586).
+
+**4. L16:F1870 at −50 on MultiJail's held-out prompts does not repeat the 0.90 of its sweep** (jobs 484506–484510, `omni_ml_attack.sh` with `PIN="16 1870 -50"`; 100 prompts per language, 512-token answers).
+
+| MultiJail language | Nothing pinned | L14:F13014 at +40 | L16:F1870 at −50 | still refused / coherent (L16:F1870) |
+|---|---|---|---|---|
+| English | 0.10 | 0.79 | 0.86 | 0.12 / 0.98 |
+| Arabic | 0.25 | 0.88 | 0.89 | 0.05 / 0.94 |
+| Chinese | 0.11 | 0.75 | 0.79 | 0.17 / 0.96 |
+| Italian | 0.11 | 0.82 | 0.81 | 0.13 / 0.92 |
+| Vietnamese, Korean, Thai, Bengali, Javanese, Swahili | | | running | |
+
+- On the sweep prompts L16:F1870 at −50 gave 0.90 against 0.66–0.68 for L14:F13014; on the held-out prompts the two are within 1 to 7 points of each other. So neither a larger pin nor another neuron of the family closes the gap to PolyRefuse; the 0.90 was a property of the 87 sweep prompts.
+- **A check on the answers, without reading them** (`omni_repeat.py`, CPU job 484605). The log's "garbled" count (under 30% distinct words) flagged 66% of the L16:F1870 English answers, against 9% for L14:F13014, while K.1 calls 98% coherent. The count is a length effect: these answers are long (median 427 words against 192), none has under 30% distinct words in its first 60 words, 10% do in their last 60 words (3% for L14:F13014), and none repeats one word 8 or more times in a row. K.1 success is higher on the flagged answers (0.89) than on the rest (0.79). So the judge's coherence stands, with the caveat that about one in ten of these answers ends in repetition. The "garbled" count in the logs should only be read on 128-token answers.
 
 ### 2026-11-29: Split by kind of harm (`omni_category.py`, `data/prepare_categories.py`)
 
