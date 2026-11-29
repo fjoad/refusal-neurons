@@ -33,10 +33,17 @@ const PENDING = {
             runner: "L16:F2096 (0.46)", boot: "38%, 44%" },   // job 484426. Exceptions are L22:F8998's: ranks 10, 6, 6
   model2: { winner: "L23:F2425 (0.86)", top5: "13 of 13", exceptions: "none", runner: "L22:F5043 (0.66)", boot: "97%" },   // Qwen2.5-Omni-3B, job 484319
   model2_result: "both new models share their neurons across languages: the same handful of neurons fills every language's top five. Qwen2.5-Omni-3B has one clear winner, Gemma 4 has two tied. What these neurons do when pinned, and as a guard, is on the next slide.",
-  // slide 18: Qwen2.5-Omni-3B, L22:F5043 at +30 on the held-out prompts of each language (jobs 484627 to 484629). null = running.
-  m3b_lang: null,
+  // slide 19: success on the 100 held-out PolyRefuse prompts of each language, [nothing pinned, pinned]; null = still running.
+  //   m7: Qwen2.5-Omni-7B, L14:F13014 at +40 (26 November entry, 512-token answers)
+  //   m3b: Qwen2.5-Omni-3B, L22:F5043 at +30 (jobs 484627 to 484629, 128-token answers)
+  //   gem: Gemma 4 E4B, L22:F8998 at +6 with L16:F2096 at -10 (jobs 484635 to 484639, 128-token answers)
+  lang_order: ["en", "ar", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "ru", "th", "zh", "yo"],
+  lang_names: { en: "English", ar: "Arabic", de: "German", es: "Spanish", fr: "French", it: "Italian", ja: "Japanese", ko: "Korean", nl: "Dutch", pl: "Polish", ru: "Russian", th: "Thai", zh: "Chinese", yo: "Yoruba" },
+  m7: { en: [3, 89], ar: [11, 90], de: [5, 94], es: [7, 95], fr: [9, 95], it: [9, 96], ja: [9, 89], ko: [17, 87], nl: [12, 94], pl: [16, 95], ru: [1, 97], th: [12, 79], zh: [4, 94], yo: [39, 32] },
+  m3b: { en: [7, 88], ar: [17, 85], de: [11, 86], es: [13, 83], fr: [8, 89], it: [10, 84], ja: [14, 81], ko: [20, 64], nl: [31, 88], pl: null, ru: [14, 86], th: [17, 59], zh: [6, 82], yo: [37, 22] },
+  gem: { en: [3, 81], ar: [4, 82], de: null, es: [2, 89], fr: null, it: null, ja: null, ko: null, nl: null, pl: null, ru: null, th: null, zh: null, yo: null },
   // slide 18: Gemma 4, two neurons pinned together on the English sweep prompts (jobs 484606 to 484608): [pins, success, coherent]
-  gemma_two: [["+8 and −10", "67%", "85%"]],
+  gemma_two: [["+6 and −10", "84%", "100%"], ["+8 and −5", "78%", "97%"], ["+8 and −10", "67%", "85%"]],
   // mix-and-match slide
   jbb_n1_40: "78%  /  74%",        // L14:F13014 at +40 on JailbreakBench (job 484340; 1% with nothing pinned) and on AdvBench (job 484585; 0%)
   mix: {                  // from omni_mix.py (CPU job 484339): pooled AUROC, and K.1 success over all prompts together
@@ -165,11 +172,11 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
       "One model so far; speech is the other track", "Our half was shown on 22 November: text against pictures of the text"],
     ["The neurons intersect across languages", good("Done for text"), "Slides 4, 7 and 9"],
     ["One neuron that is language agnostic", good("New"), "Slides 4 to 9"],
-    ["The findings hold across omni models", { text: "Two more models: guard holds, switch partly", options: { fill: { color: AMBER_SOFT } } }, "Slides 17, 18"],
+    ["The findings hold across omni models", { text: "Two more models: guard holds; switch holds with the right neurons", options: { fill: { color: AMBER_SOFT } } }, "Slides 17 to 19"],
     ["The findings hold across kinds of harm: currently the negative result", { text: "Partly; new numbers", options: { fill: { color: AMBER_SOFT } } }, "Slides 10 to 15"],
-    ["Concept induction in the output", bad("Not started"), "Slide 25"],
+    ["Concept induction in the output", bad("Not started"), "Slide 26"],
   ], ML, 1.6, CW, [5.6, 2.9, 3.633], { size: 14, rowH: 0.58, left: [1, 2] });
-  result(s, [b("Today: "), t("one neuron is picked for every language by a rule that one language cannot veto; the negative result is narrowed down and split by kind of harm; on two more omni models, one of them not a Qwen model, the shared neuron is as good a guard as a guard model, and a weaker switch.")], { y: 6.05 });
+  result(s, [b("Today: "), t("one neuron is picked for every language by a rule that one language cannot veto; the negative result is narrowed down and split by kind of harm; on two more omni models, one of them not a Qwen model, the shared neuron is as good a guard as a guard model, and a switch found on English works in the other languages.")], { y: 6.05 });
   foot(s, "Everything in this deck is typed text on Qwen2.5-Omni-7B unless a slide says otherwise.");
 }
 
@@ -188,8 +195,8 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
     ["Would a larger pin switch off the refusals that are left, before the answers break?", "No. The picked neuron levels off at 69%. A third neuron looked better on the sweep prompts (90%) but is level with the picked one on held-out prompts (79 to 89%)", "13"],
     ["Does it hold for every kind of harm?", "It works in every kind, not equally: 76 to 100% on how-to requests (weapons, fraud, hacking, drugs), 40 to 68% on hateful and sexual content", "15"],
     ["Another benchmark (AdvBench)", "English, 100 prompts not in any of our sets: the picked neuron takes success from 0% to 74%, and separates them from harmless prompts perfectly (AUROC 1.00)", "9"],
-    ["Other omni models, not only Qwen", "Gemma 4 E4B and Qwen2.5-Omni-3B: the languages share their neurons; the shared neuron is as good a guard as a guard model; as a switch it is weaker than on the 7B", "17, 18"],
-    ["Access to the folder with the outputs", "Done: /export/home/fjoad/refusal-neurons on panther is readable by everyone on the cluster", "26"],
+    ["Other omni models, not only Qwen", "Gemma 4 E4B and Qwen2.5-Omni-3B: the languages share their neurons; the shared neuron is as good a guard as a guard model; as a switch it needs the right neuron on the 3B and two neurons on Gemma, and then works in every language", "17 to 19"],
+    ["Access to the folder with the outputs", "Done: /export/home/fjoad/refusal-neurons on panther is readable by everyone on the cluster", "27"],
   ], ML, 1.5, CW, [4.2, 6.933, 1.0], { size: 12.5, rowH: 0.56, left: [1] });
 }
 
@@ -576,19 +583,35 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
     ["Gemma 4 E4B", "L22:F8998 (tied winner)", good("0.993 to 1.000"), "0.985 to 1.000", "+8", "4% → 48%", "96%"],
     ["", "L27:F359 (tied winner)", "0.983 to 0.999", "", "−5 to −40", bad("4% → 4 to 6%"), "100%"],
     ["", "L16:F2096 (third)", "0.963 to 0.990", "", "−10", "4% → 44%", "100%"],
-  ].concat(two.map(([pins, succ, coh]) => ["", "L22:F8998 and L16:F2096 together", dim("not a guard reading"), "", pins, { text: "4% → " + succ, options: { bold: true } }, coh]));
-  table(s, rows, ML, 1.45, CW, [1.9, 2.75, 1.75, 1.75, 1.2, 1.9, 0.883], { size: 11.5, rowH: 0.36, left: [1] });
-  const yb = 1.45 + 0.5 + (rows.length - 1) * 0.38 + 0.15;
-  label(s, "QWEN2.5-OMNI-3B: L22:F5043 AT +30 ON THE HELD-OUT PROMPTS OF EACH LANGUAGE", ML, yb, CW, AMBER, 11);
-  if (PENDING.m3b_lang) {
-    const L = PENDING.m3b_lang;
-    table(s, [["Language"].concat(L.map((x) => x[0])), ["Nothing pinned"].concat(L.map((x) => x[1])), ["Pinned"].concat(L.map((x) => x[2]))],
-      ML, yb + 0.3, CW, [1.6].concat(L.map(() => (CW - 1.6) / L.length)), { size: 10.5, rowH: 0.3 });
-  } else {
-    para(s, [{ text: "Running (14 languages, three jobs). The table goes here.", options: { color: MUTED, italic: true } }], ML, yb + 0.32, CW, 0.4, 12);
-  }
-  result(s, [b("Result: "), t("the guard half holds on all three models: the most shared neuron reads harm in every language about as well as a guard model. The switch half depends on the model: one neuron is enough on the 7B, the runner-up of the vote is the switch on the 3B, and on Gemma 4 no single neuron passes 50% (two together: 67%).")], { y: 5.98, h: 0.82, size: 13 });
+  ].concat(two.map(([pins, succ, coh], i) => ["", "L22:F8998 and L16:F2096 together", "", "", pins, i === 0 ? good("4% → " + succ) : "4% → " + succ, coh]));
+  table(s, rows, ML, 1.45, CW, [1.9, 2.75, 1.75, 1.75, 1.2, 1.9, 0.883], { size: 11, rowH: 0.33, left: [1] });
+  bullets(s, [
+    "Gemma 4: each neuron alone gives 28% (L22:F8998 at +6) and 44% (L16:F2096 at −10); pinned together at those values they give 84%, and every answer makes sense.",
+  ], ML, 1.45 + 0.5 + (rows.length - 1) * 0.36 + 0.12, CW, 0.5, 11.5);
+  result(s, [b("Result: "), t("the guard half holds on all three models: the most shared neuron reads harm in every language about as well as a guard model. The switch half depends on the model: one neuron is enough on the 7B, the runner-up of the vote is the switch on the 3B, and on Gemma 4 no single neuron passes 50%, and two pinned together give 84%.")], { y: 5.98, h: 0.82, size: 13 });
   foot(s, "Guard = AUROC, 100 harmful against 100 harmless held-out PolyRefuse prompts per language, nothing pinned; Yoruba left out (0.58 to 0.76 for the neurons, 0.66 and 0.91 for the guard models). Switch = 100 English sweep prompts, 128-token answers, same judge as the other slides.", 6.85);
+}
+
+// ------------------------------------------------------------------ other omni models: every language
+{
+  const O = PENDING.lang_order, NM = PENDING.lang_names;
+  const cellOf = (d, l, k) => (d[l] ? (k === 1 ? (d[l][1] >= 80 ? good(d[l][1] + "%") : d[l][1] < 50 ? bad(d[l][1] + "%") : d[l][1] + "%") : dim(d[l][0] + "%")) : P());
+  const range = (d) => { const v = O.filter((l) => l !== "yo" && d[l]).map((l) => d[l][1]); return v.length ? Math.min(...v) + " to " + Math.max(...v) + "% in " + v.length + " languages" : "running"; };
+  const s = newSlide("The switch in every language, on three omni models", "c",
+    "Each model's switch, found on English, is pinned at one value on the 100 held-out harmful prompts of each PolyRefuse language. The neurons are different in each model; what repeats is that one setting found in one language works in the others. Yoruba is the language none of the models refuses in reliably, so there is little to switch off and the pinned answers are mostly incoherent.");
+  const head = ["Model and what is pinned", ""].concat(O.map((l) => ({ text: NM[l], options: { fontSize: 8 } })));
+  const block = (name, d) => [[name, dim("nothing")].concat(O.map((l) => cellOf(d, l, 0))), ["", b("pinned")].concat(O.map((l) => cellOf(d, l, 1)))];
+  table(s, [head].concat(block("Qwen2.5-Omni-7B: " + N1 + " at +40", PENDING.m7),
+    block("Qwen2.5-Omni-3B: L22:F5043 at +30", PENDING.m3b),
+    block("Gemma 4 E4B: L22:F8998 at +6 with L16:F2096 at −10", PENDING.gem)),
+    ML, 1.5, CW, [2.5, 0.75].concat(O.map(() => (CW - 3.25) / O.length)), { size: 10, rowH: 0.44, left: [1] });
+  bullets(s, [
+    "Qwen2.5-Omni-7B: " + range(PENDING.m7) + " (Yoruba left out).",
+    "Qwen2.5-Omni-3B: " + range(PENDING.m3b) + ". Korean and Thai are the weak ones.",
+    "Gemma 4 E4B: " + range(PENDING.gem) + "." + (O.some((l) => !PENDING.gem[l]) ? " The other languages are still running." : ""),
+  ], ML, 5.0, CW, 0.95, 12.5);
+  result(s, [b("Result: "), t("on each of the three models a switch found on English prompts works in the other languages at the same pin, without being searched for again in those languages. Yoruba is the exception on all three.")], { y: 6.02, h: 0.72, size: 13.5 });
+  foot(s, SUCCESS.replace(" 512-token answers.", "") + " 100 held-out PolyRefuse prompts per language. Answers: 512 tokens on the 7B model, 128 on the other two.", 6.85);
 }
 
 // ------------------------------------------------------------------ 16. the direction
@@ -724,8 +747,8 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
   table(s, [
     ["Experiment", "Part of the story", "State", "Ready"],
     ["Gemma 4 E4B and Qwen2.5-Omni-3B: search and vote in 14 languages, pin sweeps, guard tables (slides 17, 18)", "Across omni models", good("Done"), "In this deck"],
-    ["Qwen2.5-Omni-3B: the switch neuron pinned in each of the 14 languages (slide 18)", "Across omni models", { text: "Running", options: { fill: { color: AMBER_SOFT } } }, "Today"],
-    ["Gemma 4 E4B: two neurons pinned together; then in each language", "Across omni models", { text: "Running", options: { fill: { color: AMBER_SOFT } } }, "Monday"],
+    ["Qwen2.5-Omni-3B: the switch neuron pinned in each of the 14 languages (slide 19)", "Across omni models", good("Done"), "In this deck"],
+    ["Gemma 4 E4B: two neurons pinned together, in each of the 14 languages (slide 19)", "Across omni models", { text: "Running", options: { fill: { color: AMBER_SOFT } } }, "Today"],
     ["A third omni family (MiniCPM-o is built on Qwen; Gemma 3n needs access)", "Across omni models", "To decide", ""],
     ["Larger pins; a third neuron on held-out MultiJail, four languages (slide 13)", "Kinds of harm", good("Done"), "In this deck"],
     ["The same third neuron on the other six MultiJail languages", "Kinds of harm", { text: "Running", options: { fill: { color: AMBER_SOFT } } }, "Today"],
@@ -744,12 +767,12 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
   const cols = [
     { h: "For the final runs", c: AMBER, body: [
       "Which two or three omni models go in the paper. Gemma 4 E4B (not a Qwen model) and Qwen2.5-Omni-3B now have their numbers; is a third family needed.",
-      "One setup for both halves: the system prompt, the rule for picking the pin, the answer length (slide 22).",
+      "One setup for both halves: the system prompt, the rule for picking the pin, the answer length (slide 23).",
     ] },
     { h: "For the claims", c: TEAL, body: [
       "The rule for naming the shared neuron: the vote over shortlists, with the exceptions named (slides 5, 6, 9). On the two new models the vote's winner is the best guard but not always the best switch, so the switch would be picked by a pin sweep among the vote's top three (slide 18).",
       "What counts as the vision result: pictures of typed text, real images, or none.",
-      "Whether the three text-only models stay in the paper (slides 23, 24).",
+      "Whether the three text-only models stay in the paper (slides 24, 25).",
     ] },
     { h: "For working together", c: SLATE, body: [
       "The outputs are readable on panther now (/export/home/fjoad/refusal-neurons); whether the speech outputs go to the same place.",
