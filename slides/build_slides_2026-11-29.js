@@ -24,7 +24,7 @@ const PENDING = {
   hipin_mj_ar: { "+20": "62% / 100%", "+40": "76% / 98%", "+60": "70% / 90%", "+80": "53% / 69%", "+100": "37% / 49%", "+120": "5% / 8%" },    // job 484301
   hipin_poly_en: { "+20": "51% / 100%", "+40": "80% / 100%", "+60": "83% / 97%", "+80": "63% / 74%", "+100": "16% / 19%", "+120": "3% / 3%" },   // job 484302
   hipin_1870: { "+20": "35% / 100%", "+40": "83% / 100%", "+60": "85% / 91%", "+80": "48% / 51%", "+100": "3% / 3%", "+120": "0% / 0%" },   // L16:F1870 (negative pins) on MultiJail English, job 484303
-  hipin_result: "no. For the picked neuron success levels off at +50 to +60 (69% on MultiJail English) and the answers break before refusal reaches zero. A third neuron, L16:F1870, reached 90% at −50 on the sweep prompts. On held-out MultiJail it is ahead of the picked neuron in English and Javanese (86 and 81% against 79 and 68%), level in Arabic, Chinese, Italian and Vietnamese, and behind in Korean and Thai (65 and 48% against 76 and 72%), where its answers stop making sense. On AdvBench it is ahead (94% against 74%). So no single pin or neuron closes the gap in every language.",
+  hipin_result: "not in every language. The picked neuron levels off at +50 to +60 (69% on MultiJail English) and the answers break before refusal reaches zero. A third neuron, L16:F1870 at −50, is ahead on held-out MultiJail in English and Javanese (86, 81% against 79, 68%), level in four languages, and behind in Korean and Thai (65, 48% against 76, 72%). On AdvBench it is ahead (94% against 74%).",
   // slides 9 and 13: L14:F13014 at +40 in the other five MultiJail languages, jobs 484320 to 484324
   mj_n1: { ko: "76%", th: "72%", bn: "46%", jv: "68%", sw: "36%" },
   mj_n1_result: "with the picked neuron pinned, Javanese goes from 24% to 68% and Thai from 13% to 72%, where the other neuron's pin did little. So the neuron is the switch there too, although those languages' own searches rank it low. Bengali stays at 46%.",
@@ -441,7 +441,7 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
 
 // ------------------------------------------------------------------ 12. larger pins (pending)
 {
-  const s = newSlide("Does a larger pin, or another neuron, finish the job? Not in every language", "bneg",
+  const s = newSlide("Does a larger pin, or another neuron, finish the job?", "bneg",
     "The best possible result is a pin at which no refusal is left and every answer still makes sense. On the text-only models the window was narrow: answers were intact up to the attack pin and broken at two to four times it.");
   label(s, "WHAT WAS DONE", ML, 1.5, 5.3, AMBER);
   bullets(s, [
@@ -465,7 +465,7 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
     x, 1.82, w, [1.9, 0.75, 0.75, 0.75, 0.75, 0.77, 0.763], { size: 11.5, rowH: 0.52 });
   para(s, "Each cell: success, then the share of answers that make sense. With nothing pinned success is 11%, 17% and 3%. Still refused on MultiJail English with " + N1 + ": 34% at +40, 29% at +60, 16% at +80. " + N2 + " behaves the same (best 72% at +60). L16:F1870 at −50: 90% success, 9% refused, 99% make sense.",
     x, 4.75, w, 1.1, 11);
-  resultOrPending(s, PENDING.hipin_result, "pending. First counts from the runs: refusals keep falling above +40, and from +80 a share of the answers is one word repeated. The judge's numbers are not in yet.", { y: 5.95, h: 0.85, size: 13.5 });
+  resultOrPending(s, PENDING.hipin_result, "pending. First counts from the runs: refusals keep falling above +40, and from +80 a share of the answers is one word repeated. The judge's numbers are not in yet.", { y: 5.95, h: 0.88, size: 12.5 });
 }
 
 // ------------------------------------------------------------------ 13. bengali and javanese
