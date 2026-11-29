@@ -610,7 +610,7 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
     "Qwen2.5-Omni-3B: " + range(PENDING.m3b) + ". Korean, Thai and Polish are the weak ones (53 to 64%).",
     "Gemma 4 E4B: " + range(PENDING.gem) + "." + (O.some((l) => !PENDING.gem[l]) ? " The other languages are still running." : ""),
   ], ML, 5.0, CW, 0.95, 12.5);
-  result(s, [b("Result: "), t("on each of the three models a switch found on English prompts works in the other languages at the same pin, without being searched for again in those languages. Yoruba is the exception on all three.")], { y: 6.02, h: 0.72, size: 13.5 });
+  result(s, [b("Result: "), t("on each of the three models a switch found on English prompts works in the other languages at the same pin, without being searched for again in those languages. Yoruba is the exception" + (PENDING.gem.yo ? " on all three." : " on both Qwen models (Gemma's Yoruba run is not in yet)."))], { y: 6.02, h: 0.72, size: 13.5 });
   foot(s, SUCCESS.replace(" 512-token answers.", "") + " 100 held-out PolyRefuse prompts per language. Answers: 512 tokens on the 7B model, 128 on the other two.", 6.85);
 }
 
