@@ -180,7 +180,7 @@ const SUCCESS = "Success = share of the held-out harmful prompts whose answer is
       "One model so far; speech is the other track", "Our half was shown on 22 November: text against pictures of the text"],
     ["The neurons intersect across languages", good("Done for text"), "Slides 4, 7 and 9"],
     ["One neuron that is language agnostic", good("New"), "Slides 4 to 9"],
-    ["The findings hold across omni models", { text: "Two more models: guard holds; switch holds with the right neurons", options: { fill: { color: AMBER_SOFT } } }, "Slides 17 to 23"],
+    ["The findings hold across omni models", { text: "Two more models, new", options: { fill: { color: AMBER_SOFT } } }, "Slides 17 to 23"],
     ["The findings hold across kinds of harm: currently the negative result", { text: "Partly; new numbers", options: { fill: { color: AMBER_SOFT } } }, "Slides 10 to 15"],
     ["Concept induction in the output", bad("Not started"), "Slide 30"],
   ], ML, 1.6, CW, [5.6, 2.9, 3.633], { size: 14, rowH: 0.58, left: [1, 2] });
