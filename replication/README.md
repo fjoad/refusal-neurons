@@ -94,6 +94,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
+- **One neuron across language, modality and domain** (40 cells of typed text and pictures, three datasets, their languages: L14:F13014 wins the balanced vote 0.76 against 0.34, in the top 5 of 32 cells and in 100% of redraws; no neuron is in every cell's top 100; rankings agree most across datasets, 0.55, less across languages, 0.26–0.37, least across modalities, 0.23; same-script languages share more; no speech cells yet): 2026-11-30
 - **Qwen2.5-Omni-3B pinned and as a guard; two Gemma neurons together; AdvBench; L16:F1870 on held-out MultiJail** (3B: the vote's winner is the best guard, 0.984–0.999 in 13 languages, and its runner-up the better switch, 0.83 against 0.61; Gemma 4: two neurons together 0.84 against 0.48 for one; AdvBench: L14:F13014 at +40 gives 0.00 → 0.74 and AUROC 1.00; L16:F1870 at −50 gives 0.94 on AdvBench, and on held-out MultiJail is ahead of L14:F13014 in two languages, level in four and behind in three; 3B switch in 14 languages 0.81–0.89 in ten; Gemma's two-neuron switch 0.84 on English and 0.76–0.89 in all 13 languages it refuses in): 2026-11-29
 - **Split by kind of harm** (omni model, L14:F13014 at +40, JailbreakBench's 10 categories and MultiJail's tags over nine languages: the switch works in every category but not equally, 0.76–1.00 on weapons, fraud, hacking, privacy and drugs, 0.40–0.68 on hate, harassment and sexual content, where the answers stay refusals and stay coherent; as a guard the neuron flags 0.90–0.98 of violence, crime and drugs and 0.46–0.78 of hate and misinformation): 2026-11-29
 - **A second omni family, Gemma 4 E4B: the languages** (8.0B, not a Qwen model; it refuses in 13 of 14 PolyRefuse languages, 0.93–0.99, Yoruba 0.29; the same handful of neurons fills every language's top five, but the vote is a tie between L22:F8998, the only neuron in every language's top 10, and L27:F359; pin sweeps and the guard table running): 2026-11-28
@@ -109,6 +110,61 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 17 November meeting** (points 23–26: the one MLP direction removed in every MLP does no more than in one layer; each MLP's own direction, and Nanda's direction taken out of the MLP outputs only, remove most refusal openings but the two judges disagree on whether the answers are jailbreaks; the blind reverse route puts Apple's neuron 1st, 2nd and 5th in the whole model, and with Apple's rerank ends on Apple's neuron on Llama, a tie with L14:F1251 on Qwen3-8B and L15:F1109 on Qwen3-1.7B; under K.1 the steering peaks at 2.5–3 gaps and the answers are incoherent by 4–6, Llama stopping at 0.895; neurons pinned together on MultiJail break coherence at full pins; on Qwen3-8B four neurons at a quarter of their pins reach 0.97 under K.1 against 0.77 for the best single one, controls pending): 2026-11-18
 
 Job scripts that produced these are in `scripts/jobs/` (each says which entry it belongs to).
+
+### 2026-11-30: One neuron across language, modality and domain (`omni_axes.py`, `scripts/jobs/omni_domain_search.sh`)
+
+**Question** (29 November meeting: "language, modality, domain: within each it seems the same, but across all three what happens; and not just one neuron, but the top 5, or all of them"). Each search is one cell of a grid: one modality, one dataset (the domain), one language. Does the vote over every cell still pick one neuron? How much of the whole ranking do the cells share?
+
+**Setup.** No new runs for this first pass: every search already run on Qwen2.5-Omni-7B saved the means its ranking is built from, so each cell's full ranking of the 340,992 searched neurons is rebuilt (CPU job 485588). 43 cells: typed text and pictures of the text; three datasets (the original English set of Arditi et al., PolyRefuse, MultiJail); the languages each has (text: 1 + 14 + 10; pictures: 1 + 14 + 3 so far, the MultiJail picture search is still running). Three cells are left out because the model refuses under half of their harmful prompts (Yoruba text and pictures, Swahili text), leaving 40. **There is no speech cell yet**: the speech rankings are not in our folder. "Balanced" vote: points averaged inside each (modality, dataset) group, then over the datasets of a modality, then over the two modalities, so 24 text lists cannot outvote the rest.
+
+**1. The vote across all cells: one hero.**
+
+| Neuron | Balanced vote | Pictures / text | In the top 5 of (40 cells) | Top 20 | Top 100 | Worst cells |
+|---|---|---|---|---|---|---|
+| **L14:F13014** | **0.759** | 0.64 / 0.88 | 32 | 34 | 37 | Thai pictures 23,019; Japanese pictures 389; Javanese text 150 |
+| L14:F13435 | 0.342 | 0.37 / 0.31 | 16 | 29 | 33 | Thai pictures 41,317 |
+| L16:F11620 | 0.329 | 0.50 / 0.15 | 14 | 31 | 36 | Thai pictures 66,174 |
+| L13:F4787 | 0.289 | 0.32 / 0.26 | 21 | 31 | 38 | Thai pictures 7,749 |
+| L16:F1870 | 0.277 | 0.14 / 0.41 | 14 | 25 | 33 | MultiJail Chinese pictures 191,410 |
+
+- L14:F13014 wins the flat vote (0.705 against 0.305) and the balanced vote (0.759 against 0.342), and wins in 100% of 2,000 redraws of the lists inside each group. It is first in all three English datasets, on text and on pictures.
+- **There is no clear sidekick.** Four neurons sit between 0.28 and 0.34, and they specialise: L16:F11620 is a picture neuron (0.50 on pictures, 0.15 on text), L16:F1870 a text neuron (0.41 against 0.14).
+
+**2. Top-n intersection, for every n** (how many neurons are in every cell's top n; by chance: none until n is in the tens of thousands).
+
+| Lists | every top 5 | top 20 | top 100 | top 1,000 | in the top 100 of 80% of the lists |
+|---|---|---|---|---|---|
+| All 40 cells | 0 | 0 | 0 | 2 | 11 |
+| Domain: 3 datasets, English text | 2 | 11 | 61 | 463 | 61 |
+| Domain: 3 datasets, English pictures | 3 | 11 | 56 | 418 | 56 |
+| Language: PolyRefuse text, 13 | 1 | 1 | 13 | 81 | 33 |
+| Language: MultiJail text, 9 | 0 | 0 | 2 | 14 | 6 |
+| Language: PolyRefuse pictures, 13 | 0 | 0 | 2 | 7 | 16 |
+
+- **No neuron is in the top 100 of every one of the 40 cells.** The hero misses because of three cells (above). Two other neurons are never far down anywhere without ever being at the top: L14:F8431 (never below 332nd) and L17:F14895 (never below 340th).
+- **A community exists if a few cells may be missed:** 3 neurons are in the top 100 of at least 90% of the cells (L14:F13014, L13:F4787, L16:F11620), 11 in the top 100 of at least 80%, 84 in the top 1,000 of at least 80%.
+
+**3. Whole-ranking agreement, by axis** (mean Spearman correlation over all 340,992 neurons between pairs of lists; share of the top 20 two lists have in common).
+
+| Axis | Spearman | Top 20 in common |
+|---|---|---|
+| Domain (datasets, English text) | 0.55 | 72% |
+| Domain (datasets, English pictures) | 0.58 | 70% |
+| Language (PolyRefuse text) | 0.37 | 57% |
+| Language (PolyRefuse pictures) | 0.32 | 38% |
+| Language (MultiJail text) | 0.26 | 26% |
+| Modality (text against a picture of the same cell, 17 cells) | 0.23 | 38% |
+| All 40 cells | 0.22 | 33% |
+
+- **The rankings agree most across datasets, less across languages, least across modalities.** Text against picture of the same language and dataset is lowest in Thai, Korean and Arabic (0.14, 0.18, 0.21), the languages whose pictured requests get past safety.
+- So the sharing is concentrated at the top: one neuron is shared almost everywhere, a handful mostly, and the long tail of each ranking is largely the cell's own.
+
+**4. Script** (languages grouped by writing system; the note "find a neuron based on the script").
+- **Languages with the same script share more of their top 100:** 65% against 34% on pictures, 59% against 43% on text (pairs inside one dataset). Script matters, and more when the request is a picture.
+- **Some languages have neurons of their own:** L17:F418 is first in Korean (both text lists, and second-ranked group on pictures) and around 116,000th elsewhere; L4:F7438 is first in Bengali and 184,000th elsewhere; L9:F4395 first on Thai pictures. Chinese, Japanese and Korean do not share one (no neuron is high in all three and low outside).
+- Caveats: several scripts have one language, so script and language cannot be told apart there (Bengali, Japanese, Cyrillic); the Bengali and Thai neurons are in early layers (4, 9) and may read the language or the prompt source rather than refusal; not pinned.
+
+**What it says so far.** A hero: yes, L14:F13014, across language, two modalities and three datasets. A single sidekick: no. A community: a small one (3 to 11 neurons) if a few cells may be missed. Not yet in: speech (no cells), five more datasets for the domain axis (job 485590, running: HarmBench, AdvBench, JailbreakBench, XSTest, CoCoNot safety), MultiJail pictures in seven more languages (job 485513). The script reruns as those land.
 
 ### 2026-11-29: Qwen2.5-Omni-3B pinned and as a guard; two Gemma neurons together; AdvBench; L16:F1870 on held-out MultiJail (`scripts/jobs/omni_model_rerank.sh`, `omni_model_guard.sh`, `omni_model_attack.sh`, `omni_advbench.sh`, `omni_repeat.py`)
 
