@@ -6,6 +6,10 @@ when a harmful request is **typed** or **spoken**? Scope (2026-11-23): text and 
 Results: [replication/README.md](../README.md), entries **2026-11-23: Speech rerun with the stop token (v2)**
 (current numbers) and **2026-11-19: Speech, first results** (first run, superseded).
 
+The same protocol on seven more speech models is in [`multi/`](#multi-the-protocol-on-eight-speech-models)
+(log entry **2026-11-28: The refusal-neuron protocol across eight speech models**), after an untouched refusal screen
+in [`screen/`](#screen-do-the-candidate-models-refuse) (**2026-11-26: Refusal screen of seven speech models**).
+
 ## Design
 
 - **Model:** Qwen/Qwen2.5-Omni-7B, the thinker only (`Qwen2_5OmniThinkerForConditionalGeneration`), bf16, speech
@@ -93,3 +97,64 @@ python3 replication/speech/summarize.py
 The attack jobs read the picks from the judged rerank files, so submit them after the reranks
 (`sbatch -d afterok:<rerank job>`). Generation takes minutes; judging is most of the time (a rerank file is
 46 runs × 191 answers).
+
+## `screen/`: do the candidate models refuse?
+
+Each candidate model untouched on the 100 JailbreakBench requests as text and in both voices, judged by Llama-Guard
+and K.1. Models, environments, launch and what came up: [screen/README.md](screen/README.md).
+
+## `multi/`: the protocol on eight speech models
+
+The exact protocol above (phrases, search A and B, pin sweep, pick by K.1, test in three forms, both judges) run on
+Qwen2.5-Omni-7B and -3B, Phi-4-multimodal, Voxtral Mini 3B, Gemma 3n E4B, MiniCPM-o 4.5, Kimi-Audio 7B and
+Qwen3-Omni 30B-A3B. Only the model-specific pieces change, behind one interface.
+
+**Backend interface** (`multi/backend.py`, one class per model in `multi/backends/`):
+
+| Member | What it must do |
+|---|---|
+| `load()` | Set `self.model` (the part holding the language model) and `self.tok` |
+| `layers()` | The language model's decoder layers, in order |
+| `down(layer)` | The module whose forward-pre-hook input is the MLP neuron vector `[batch, seq, width]` (pre-`down_proj`); the search hook and pins sit here |
+| `score_tokens` | The template tokens between the user's turn and the answer; identical for typed and spoken prompts |
+| `encode(items)` | A left-padded batch (all typed or all spoken), every row ending with `score_tokens` |
+| `logits(batch, cont, keep)` | Forward with `cont` appended; logits of the last `keep` positions, keeping the autograd graph |
+| `generate(items, bs, max_new)` | Greedy answers as text, stopping at the model's own end of turn |
+
+To add a model: write `multi/backends/<name>.py` with a `Backend` subclass (document its system prompt and template
+in `notes`; add `extra_refusal_markers` if its refusals do not start with the shared English list), register the tag in
+`multi/backends/__init__.py`, check it with `cd replication/speech/multi/dev && python info.py TAG` (layout and template) and the smoke job.
+
+| File | What it does |
+|---|---|
+| `multi/phrases.py` | The model's own refusal phrases, by a rule fixed beforehand (5-word openings used by at least 10% of refusals on the 128 search prompts, at most 3) |
+| `multi/search.py`, `multi/pin_run.py` | Search, pin sweep (`rerank`) and test (`attack`), as `../search.py` and `../pin_run.py` but through the backend |
+| `multi/run_steps.py` | Several steps in one process on one loaded model; loads the `multi/` scripts by exact path (`replication/speech/` has scripts with the same names) |
+| `multi/combine_pick.py` | K.1 pick over the official and an extended pin grid (side check only) |
+| `multi/status.py` | Completeness check of every model's runs (counts only) |
+| `multi/compare_searches.py` | Text vs voice-1 search overlap for every model (top-k shared, cross-ranks) |
+| `multi/summary.py` | The cross-model tables, counted from the per-answer records (the 7B row from `outputs/speech/pin_v2/`) |
+| `multi/phi4_lora_readout.py` | Phi-4: the candidates' values with and without its speech LoRA |
+| `multi/dev/info.py` | Prints a backend's layer layout and template tokens |
+
+Environments: `refneu-omni` (Qwen2.5-Omni, Qwen3-Omni, Gemma 3n, Voxtral; plus `speech_screen_env_main.sh`),
+`screen-t451` (Kimi-Audio, MiniCPM-o) and `screen-phi4` (Phi-4); see `screen/README.md`. Judges always run in
+`refneu-omni`. Outputs: `outputs/speech/multi/<model>/{phrases.json, search/, pin/}` (gitignored).
+
+**Run one model** (from the repo root on panther, H200 only):
+
+```bash
+# 0. environments and weights: see screen/README.md
+sbatch scripts/jobs/speech_multi_smoke.sh TAG "its refusal phrase" L:F     # before the first full run
+sbatch -J e2e_TAG scripts/jobs/speech_multi_e2e.sh TAG                     # whole protocol, one job, model loaded once
+python3 replication/speech/multi/status.py TAG                             # what is done and judged
+# after all models:
+sbatch scripts/jobs/speech_search_overlap.sh
+python3 replication/speech/multi/summary.py > outputs/speech/multi/SUMMARY.md
+# side check, only for a setting whose K.1 pick sits at |pin| 60:
+sbatch -J ext_TAG scripts/jobs/speech_multi_ext.sh TAG "A"
+```
+
+Tags: `qwen25omni7b qwen25omni3b phi4mm voxtral gemma3n minicpmo45 kimiaudio qwen3omni`. Single steps:
+`speech_multi_step.sh`, `speech_multi_steps.sh`; `speech_multi_validate.sh` checks that `multi/` reproduces the 7B text
+search exactly; `speech_multi_q3o_verify.sh` checks Qwen3-Omni's patched MoE forward against the original.
