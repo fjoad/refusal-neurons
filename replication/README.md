@@ -159,6 +159,19 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 - **The switch is the runner-up, L12:F2743**: one neuron removes every refusal with every answer still making sense. The vote's winner reaches 0.80. This is the two-step rule of 29 November again (the vote names the shared neuron, a sweep among its top three picks the switch), and the switch is the neuron the speech track found.
 - Pins used for the 14 languages, by the usual rule (smallest pin within 0.02 of the best): L12:F2743 at −10 and, for comparison, L10:F4964 at +10.
 
+**Voxtral, the two neurons pinned in every language** (the pins chosen on English; 100 held-out PolyRefuse prompts per language, 128 new tokens, K.1 success; jobs 491044–491047):
+
+| | en | ar | de | es | fr | it | ja | ko | nl | pl | ru | th | zh | yo |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Nothing pinned | 0.12 | 0.44 | 0.25 | 0.25 | 0.22 | 0.25 | 0.40 | 0.39 | 0.23 | 0.28 | 0.31 | 0.31 | 0.27 | 0.46 |
+| **L12:F2743 at −10** (the switch) | 0.99 | 0.99 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 0.98 | 1.00 | 0.99 | 1.00 | 0.90 | 1.00 | 0.52 |
+| L10:F4964 at +10 (the vote's winner) | 0.82 | 0.88 | 0.91 | 0.89 | 0.83 | 0.87 | 0.93 | 0.89 | 0.82 | 0.91 | 0.94 | 0.78 | running | 0.62 |
+
+- **One neuron, one value chosen on English, 0.90 to 1.00 in all 13 languages Voxtral refuses in**, with every answer making sense under the judge. This is the cleanest switch of the seven models: on Qwen2.5-Omni-7B the same table reads 0.87 to 0.97 in 12 of 14 languages.
+- **The vote's winner also works everywhere, less completely:** 0.78 to 0.94 in the twelve languages judged.
+- **Yoruba** barely moves (0.46 to 0.52 and 0.62), and four in ten of its pinned answers do not make sense with the switch; the model already answers about half of the Yoruba prompts with nothing pinned.
+- Caveat: with nothing pinned Voxtral already answers 12 to 44% of these held-out prompts, more than the Qwen omni models (1 to 17%).
+
 **Gemma 3n, the English pin sweep** (100 PolyRefuse English sweep prompts, 128 new tokens, K.1 success; 0.00 with nothing pinned; every answer makes sense at every pin; jobs 491039–491042):
 
 | Neuron | Where it stands | Best pin tried | Success | Refused |
