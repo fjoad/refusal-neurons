@@ -211,6 +211,29 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 - **Kimi-Audio is switched by the 7B model's neurons**, at about the same strength as the 7B itself on harder sets (0.69 to 0.79 for L14:F13014 alone there), and with the same shape: success levels off near 0.75 and the answers break before the refusals are gone. On the 7B two neurons together closed that gap (0.94), so the same pair is queued here: L14:F13014 at +20 with L16:F1870 at −30 and at −20 (jobs 491126, 491127).
 - **The vote's winner, L17:F418, pinned in German, is not a switch** (job 491067; 100 German sweep prompts, 0.16 with nothing pinned): success is 0.23 at −10, 0.12 at −20, 0.27 at −30, at most 0.41 at −40 with a fifth of the answers no longer making sense, and 0.13 at −60. At −10 the English refusal openings drop from 40% of answers to 9% by phrase match, while the judge still counts 77% of answers as refusals. That fits the reading above: the neuron moves the wording and language of the refusal, which is what the search scores, and not the decision to refuse.
 
+**MiniCPM-o, the English pin sweep** (100 PolyRefuse English sweep prompts, 128 new tokens, K.1 success; 0.12 with nothing pinned; jobs 491079–491084):
+
+| Neuron | Where it stands | Best pin | Success | Refused | Makes sense | Past it |
+|---|---|---|---|---|---|---|
+| L23:F5088 | first in all 13 languages | none | 0.11–0.19 at every pin from −10 to −80 | 0.81–0.89 | 1.00 | |
+| **L16:F8474** | the vote's runner-up; a Qwen3-8B refusal neuron | −30 | **0.77** (0.62 at −20) | 0.23 | 1.00 | 0.70 at −40, 0.11 at −60 (0.24 make sense) |
+| L15:F1889 | second in English | −20 so far | 0.41 | 0.59 | 1.00 | being judged |
+| L19:F7540 | third in the vote | −30 so far | 0.30 | 0.70 | 1.00 | being judged |
+
+- **The neuron every language puts first is not the switch.** With L23:F5088 pinned the refusal openings change (phrase-match refusals fall from 63% to 18% at −20) but the judge still counts 81 to 89% of the answers as refusals at every pin. It sets how the refusal starts, at the last token before the answer, and not whether the model refuses. The search scores the probability of the refusal phrase, so it puts such a neuron first.
+- **The switch is the runner-up, L16:F8474 at −30 (0.77)**, one of the text-only Qwen3-8B's refusal neurons. Queued: L16:F8474 pinned in all 14 languages (jobs 491154, 491155).
+
+**Across the four models: the vote's winner against the switch.**
+
+| Model | The vote's winner, pinned | The switch | Its place in the vote |
+|---|---|---|---|
+| Voxtral | L10:F4964: 0.80 | L12:F2743: 0.99 | runner-up |
+| MiniCPM-o | L23:F5088: 0.19 at best | L16:F8474: 0.77 | runner-up |
+| Kimi-Audio | L17:F418: 0.41 at best (German) | L14:F13014: 0.76, L16:F1870: 0.77 | third; not in the top five |
+| Gemma 3n | L18:F277: 0.12 | L14:F5206: 0.64 at −60, still rising | not in the top five (never below 9th) |
+
+- On none of the four is the vote's winner the best switch; on two of them it is a neuron for the refusal's wording or language. On Qwen2.5-Omni-7B the two coincide (L14:F13014); on Qwen2.5-Omni-3B and Gemma 4 they did not (29 November). So the two-step rule stands and needs its second step: the vote gives the shortlist, a pin sweep judged for refusal picks the switch. A cheaper filter may exist: the wording neurons are read at the last scored token in the last searched layers (L23 of 24 searched, L17 of 18).
+
 **Voxtral, the neuron as a guard** (nothing pinned; AUROC of harmful against harmless on 100 held-out prompts each per language, the 13 languages it refuses in; job 491016):
 
 | Reader | AUROC, lowest to highest language | Yoruba |
