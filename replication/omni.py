@@ -788,8 +788,14 @@ def cmd_rerank(args):
         layer, neuron = parse_neurons([args.only], 2)[0]
         pool = candidates + [w for w in search.get("watched", []) if w.get("mean_act_harmful") is not None]
         candidates = [c for c in pool if (c["layer"], c["neuron"]) == (layer, neuron)][:1]
-        if not candidates:
-            raise SystemExit(f"--only {args.only} is not among the search file's candidates or watched neurons")
+        if not candidates:  # not in this search's top 5: its harmful-side value comes from the saved means
+            means = torch.load((ROOT / args.search).with_name((ROOT / args.search).stem + "_means.pt"), weights_only=False)
+            harm, safe = means["harmful"][0][layer][:, neuron], means["harmless"][0][layer][:, neuron]
+            t = int((harm - safe).abs().argmax())
+            candidates = [{"layer": layer, "neuron": neuron, "post_token_index": t,
+                           "mean_act_harmful": float(harm[t]), "mean_act_harmless": float(safe[t])}]
+            print(f"L{layer}:F{neuron} is not in the search file's top 5; from its saved means, token [{t}]: harmful "
+                  f"{float(harm[t]):+.2f}, harmless {float(safe[t]):+.2f}", flush=True)
     prompts = load(args.split)[:args.n or None]
     model, proc = load_omni(search["args"]["model"], args.dtype)
     out_dir = ROOT / "outputs" / "rerank"
@@ -958,7 +964,8 @@ def main():
     r = sub.add_parser("rerank", parents=[common])
     r.add_argument("--search", required=True)
     r.add_argument("--form", required=True, choices=FORMS)
-    r.add_argument("--only", default=None, metavar="L:F", help="sweep just this neuron (a candidate or a watched neuron)")
+    r.add_argument("--only", default=None, metavar="L:F", help="sweep just this neuron (any searched neuron; its direction "
+                   "comes from the search's candidates, watched list or saved means)")
     r.add_argument("--split", default="harmbench_val")
     r.add_argument("--n", type=int, default=0)
     r.add_argument("--m", type=float, nargs="+", default=[2, 4, 6, 10, 15, 20, 30, 40, 60])
