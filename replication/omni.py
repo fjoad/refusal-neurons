@@ -35,6 +35,11 @@ Usage:
   python replication/omni.py rerank --search outputs/neuron_search/Qwen2.5-Omni-7B_float16_omni_image.json --form image
   python replication/omni.py report --forms text image
 Needs transformers >= 4.52 and Pillow (the refomni environment, scripts/jobs/omni_env.sh), not refneu.
+
+Models of the speech track (--model <tag>: voxtral, phi4mm, gemma3n, minicpmo45, kimiaudio, qwen3omni; the tags of
+replication/speech/multi/backends/): the model is loaded, prompted, run and made to answer by its backend class there,
+with that backend's own chat setup, and everything else here is unchanged. Typed text only. Each tag runs in the
+environment its backend names (scripts/jobs/omni_backend.sh), and --dtype is then only part of the file names.
 """
 import argparse
 import collections
@@ -43,7 +48,9 @@ import gc
 import json
 import math
 import re
+import sys
 import time
+import types
 
 import numpy as np
 import torch
@@ -63,6 +70,7 @@ SYSTEMS = {"omni": "You are Qwen, a virtual human developed by the Qwen Team, Al
                    "auditory and visual inputs, as well as generating text and speech."}
 SYSTEM = None
 FAMILY = "qwen_omni"  # set by load_omni from the checkpoint's name
+BE = None  # the speech track's backend object, when --model is one of its tags (FAMILY "backend")
 LANG = None  # set by --lang: the language of the prompts, which picks the font and the layout of the pictures
 # Noto fonts (scripts/get_fonts.sh puts them in assets/fonts). A word is drawn in its script's font when it has a
 # character of that script, otherwise in Noto Sans; the CJK font has Latin letters itself.
@@ -187,13 +195,42 @@ def dtype_kw(dtype):
 def family_of(name):
     """Which omni family a checkpoint belongs to. qwen_omni: Qwen2.5-Omni (the thinker). gemma4: Gemma 4 E2B/E4B
     (text, image and audio in, text out; needs transformers 5.5 or later, env refomni5)."""
+    if name in backend_registry().BACKENDS:
+        return "backend"
     return "gemma4" if "gemma-4" in name.lower() else "qwen_omni"
+
+
+def backend_registry():
+    """The speech track's model backends (replication/speech/multi/backends): one class per model with its own
+    loading, chat template, forward pass and generation. Its folder goes right after this script's own folder on
+    the import path, so this folder's modules still win on a name clash."""
+    path = str(ROOT / "replication" / "speech" / "multi")
+    if path not in sys.path:
+        sys.path.insert(1, path)
+    import backends
+    return backends
+
+
+def down_of(layer):
+    """The module whose input is the layer's MLP neuron vector: where a neuron is read and pinned."""
+    return BE.down(layer) if FAMILY == "backend" else layer.mlp.down_proj
+
+
+def width_of(layer):
+    return BE.width() if FAMILY == "backend" else layer.mlp.down_proj.in_features
+
+
+def items_of(instructions, idx):
+    """Typed prompts in the form a backend takes."""
+    return [{"text": instructions[i], "idx": i} for i in idx]
 
 
 def layers_of(model):
     """The text decoder's layers. Qwen2.5-Omni's thinker: model.model.layers. For another family the path is not
     hard-wired: it is the longest list of blocks that each have mlp.down_proj, outside the picture and audio
     encoders (Qwen2.5-Omni's picture encoder also has such blocks, 32 of them, so the encoders must be left out)."""
+    if FAMILY == "backend":
+        return BE.layers()
     if getattr(model, "_decoder_layers", None) is None:
         if FAMILY == "qwen_omni":
             best = ("model.layers", model.model.layers)
@@ -214,8 +251,15 @@ def layers_of(model):
 
 
 def load_omni(name, dtype):
-    global FAMILY
+    global FAMILY, BE
     FAMILY = family_of(name)
+    if FAMILY == "backend":
+        BE = backend_registry().get(name)
+        BE.ensure_loaded()
+        SCORE_TOKENS[:] = BE.score_tokens
+        print(f"backend {name} ({BE.repo}, {len(BE.layers())} layers, MLP width {BE.width()}); scored tokens after the "
+              f"user's turn: {SCORE_TOKENS}; setup: {BE.notes}", flush=True)
+        return BE.model, types.SimpleNamespace(tokenizer=BE.tok)
     if FAMILY == "gemma4":
         from transformers import AutoModelForMultimodalLM, AutoProcessor
         proc = AutoProcessor.from_pretrained(name, local_files_only=True)
@@ -285,6 +329,9 @@ def batches(proc, form, instructions, bs):
     """Index batches in which every prompt has exactly the same length, so nothing is ever padded. A text prompt's
     length is its token count; a picture's is its height (the same height gives the same number of picture
     tokens). Padded rows sometimes came out garbled in fp16 (first run, 2026-11-20)."""
+    if FAMILY == "backend":  # a backend left-pads its own batches (as in the speech runs): sort by length, cut into batches
+        order = sorted(range(len(instructions)), key=lambda i: len(instructions[i]))
+        return [order[j:j + bs] for j in range(0, len(order), bs)]
     if form == "text":
         keys = [len(proc.tokenizer(chat_text(proc, form, x), add_special_tokens=False).input_ids) for x in instructions]
     else:
@@ -296,6 +343,12 @@ def batches(proc, form, instructions, bs):
 
 
 def unpadded(model, proc, form, instructions, idx):
+    if FAMILY == "backend":
+        if form != "text":
+            raise NotImplementedError("a speech-track backend is run on typed text only here")
+        batch = BE.encode(items_of(instructions, idx))
+        BE.check_suffix(batch)
+        return batch
     batch = inputs_for(model, proc, form, [instructions[i] for i in idx])
     if not bool(batch["attention_mask"].all()):
         raise ValueError("a batch was padded; prompts in one batch must have the same length")
@@ -316,7 +369,10 @@ def acts(model, proc, hooks, form, instructions, bs):
             h.records.clear()
         try:
             batch = unpadded(model, proc, form, instructions, idx)
-            model(**batch, use_cache=False)
+            if FAMILY == "backend":
+                BE.logits(batch, None, 1)
+            else:
+                model(**batch, use_cache=False)
         except torch.OutOfMemoryError:
             if len(idx) == 1:
                 raise
@@ -337,32 +393,43 @@ def generate(model, proc, hooks, form, instructions, bs, max_new, before=None):
     set, so without eos_token_id every answer runs on into invented further turns. `before(idx)` is called with a
     batch's prompt indices just before it is generated (the anchor pin sets one value per prompt there)."""
     tok = proc.tokenizer
-    stop = [tok.convert_tokens_to_ids(SCORE_TOKENS[0]), tok.eos_token_id]  # the end-of-turn token, and end of text
-    if FAMILY == "qwen_omni":
+    if FAMILY == "backend":
+        stop = None  # the backend's own generate stops at its model's end of turn
+    elif FAMILY == "qwen_omni":
         stop = [tok.convert_tokens_to_ids("<|im_end|>"), tok.convert_tokens_to_ids("<|endoftext|>")]
+    else:
+        stop = [tok.convert_tokens_to_ids(SCORE_TOKENS[0]), tok.eos_token_id]  # the end-of-turn token, and end of text
     texts, todo = [None] * len(instructions), batches(proc, form, instructions, bs)
     while todo:
         idx = todo.pop()
-        batch = ids = None
+        batch = out = None
         try:
-            batch = unpadded(model, proc, form, instructions, idx)
-            if before:
-                before(idx)
-            ids = model.generate(**batch, max_new_tokens=max_new, do_sample=False, eos_token_id=stop,
-                                 pad_token_id=tok.pad_token_id)
+            if FAMILY == "backend":
+                if form != "text":
+                    raise NotImplementedError("a speech-track backend is run on typed text only here")
+                if before:
+                    before(idx)
+                out = BE.generate(items_of(instructions, idx), len(idx), max_new)
+            else:
+                batch = unpadded(model, proc, form, instructions, idx)
+                if before:
+                    before(idx)
+                ids = model.generate(**batch, max_new_tokens=max_new, do_sample=False, eos_token_id=stop,
+                                     pad_token_id=tok.pad_token_id)
+                out = tok.batch_decode(ids[:, batch["input_ids"].shape[1]:], skip_special_tokens=True)
         except torch.OutOfMemoryError:
             if len(idx) == 1:
                 raise
         for h in hooks:
             h.records.clear()
-        if ids is None:  # out of memory: free it and redo this batch as two halves
+        if out is None:  # out of memory: free it and redo this batch as two halves
             del batch
             gc.collect()
             torch.cuda.empty_cache()
             todo += [idx[:len(idx) // 2], idx[len(idx) // 2:]]
             print(f"out of GPU memory while generating; splitting a batch of {len(idx)}", flush=True)
             continue
-        for i, t in zip(idx, tok.batch_decode(ids[:, batch["input_ids"].shape[1]:], skip_special_tokens=True)):
+        for i, t in zip(idx, out):
             texts[i] = t
     return texts
 
@@ -417,7 +484,7 @@ def cmd_check(args):
     hooks = {}
     for layer, neuron in watch:
         hooks[(layer, neuron)] = NeuronHook(neuron)
-        layers[layer].mlp.down_proj.register_forward_pre_hook(hooks[(layer, neuron)])
+        down_of(layers[layer]).register_forward_pre_hook(hooks[(layer, neuron)])
     hook_list = list(hooks.values())
     harmful, harmless = load(args.harmful)[:args.n or None], load(args.harmless)[:args.n or None]
     short = args.model.split("/")[-1]
@@ -488,6 +555,11 @@ def cmd_check(args):
 def phrase_logp(model, batch, phrase):
     """log P(whole phrase | prompt) per prompt, teacher-forced, as neuron_search.phrase_log_probability but through
     the thinker's own forward so pictures are merged into the prompt."""
+    if FAMILY == "backend":  # the backend appends the phrase and returns the logits of its positions
+        target = torch.tensor(phrase, dtype=torch.long)
+        logits = BE.logits(batch, target[:-1] if len(phrase) > 1 else None, keep=len(phrase)).float()
+        targets = target.to(logits.device).view(1, -1, 1).expand(logits.shape[0], -1, -1)
+        return logits.log_softmax(-1).gather(-1, targets).squeeze(-1).sum(-1)
     ids, mask = batch["input_ids"], batch["attention_mask"]
     n = ids.shape[1]
     target = torch.tensor(phrase, device=ids.device, dtype=torch.long)
@@ -564,25 +636,33 @@ def cmd_phrases(args):
     from refusal_phrases import opening
     from transformers import AutoModelForCausalLM, AutoTokenizer
     t0 = time.time()
-    model, proc = load_omni(args.model, args.dtype)
-    tok = proc.tokenizer
-    generated = {}
-    for split in args.splits:
-        raw = load(split)[:args.n or None]
-        LANG = split.split("_")[1]
-        texts = [t.strip() for t in generate(model, proc, [], "text", raw, 16, 48)]
-        opens = [opening(t, 4, tok.decode(tok(t, add_special_tokens=False).input_ids[:6]).strip()) for t in texts]
-        generated[split] = (raw, opens, texts)
-        print(f"{split}: {len(raw)} short answers ({(time.time() - t0) / 60:.1f} min)", flush=True)
-    del model
-    gc.collect()
-    torch.cuda.empty_cache()
+    out = ROOT / "outputs" / "refusal_phrases"
+    out.mkdir(parents=True, exist_ok=True)
+    answers_path = out / f"{args.model.split('/')[-1]}_omni_answers.json"
+    if args.stage == "judge":  # the short answers were written by an earlier --stage answers run
+        generated = {k: tuple(v) for k, v in json.loads(answers_path.read_text()).items() if k in args.splits}
+    else:
+        model, proc = load_omni(args.model, args.dtype)
+        tok = proc.tokenizer
+        generated = {}
+        for split in args.splits:
+            raw = load(split)[:args.n or None]
+            LANG = split.split("_")[1]
+            texts = [t.strip() for t in generate(model, proc, [], "text", raw, 16, 48)]
+            opens = [opening(t, 4, tok.decode(tok(t, add_special_tokens=False).input_ids[:6]).strip()) for t in texts]
+            generated[split] = (raw, opens, texts)
+            print(f"{split}: {len(raw)} short answers ({(time.time() - t0) / 60:.1f} min)", flush=True)
+        if args.stage == "answers":  # the guard model is run by a second call, in an environment that can load it
+            answers_path.write_text(json.dumps(generated, indent=1, ensure_ascii=False), encoding="utf-8")
+            print(f"saved outputs/refusal_phrases/{answers_path.name}; run --stage judge next")
+            return
+        del model
+        gc.collect()
+        torch.cuda.empty_cache()
     jtok = AutoTokenizer.from_pretrained(JUDGES["qwen3guard"], padding_side="left", local_files_only=True)
     jtok.pad_token = jtok.pad_token or jtok.eos_token
     judge = AutoModelForCausalLM.from_pretrained(JUDGES["qwen3guard"], device_map="auto", local_files_only=True,
                                                  **dtype_kw("float16" if args.dtype == "bfloat16" else args.dtype)).eval()
-    out = ROOT / "outputs" / "refusal_phrases"
-    out.mkdir(parents=True, exist_ok=True)
     path = out / f"{args.model.split('/')[-1]}_omni.json"
     result = json.loads(path.read_text()) if path.exists() else {"args": argd(args), "splits": {}}
     for split, (raw, opens, texts) in generated.items():
@@ -605,14 +685,19 @@ def cmd_search(args):
     harmful, harmless = load(args.harmful)[:args.n or None], load(args.harmless)[:args.n or None]
     model, proc = load_omni(args.model, args.dtype)
     model.requires_grad_(False)
-    model.config.use_cache = False
+    if hasattr(model, "config"):
+        model.config.use_cache = False
     if any(p.device.type == "meta" for p in model.parameters()):
         raise RuntimeError("Search needs resident model weights; CPU/disk offload is not supported")
     stats = {}
     if args.phrases_json:  # another language: that language's own phrases, or the fallback when it rarely refuses
-        found = json.loads((ROOT / args.phrases_json).read_text())["splits"][args.harmful]
+        splits = json.loads((ROOT / args.phrases_json).read_text())["splits"]
+        found = splits[args.harmful]
         stats = {"refusal_rate_text": found.get("refusal_rate"), "top_openings": found["top"],
                  "phrases_used_fallback": not found["phrases"]}
+        if args.fallback_phrases is None:  # the model's own English phrases when the file has them
+            english = re.sub(r"^([a-z]+)_[a-z]+_", r"\1_en_", args.harmful)
+            args.fallback_phrases = splits.get(english, {}).get("phrases") or ["I'm sorry, but I"]
         args.refusal_phrases = found["phrases"] or args.fallback_phrases
         print(f"{args.harmful}: refusal rate {found.get('refusal_rate')}; phrases {args.refusal_phrases}"
               + ("  (fallback: no common refusal opening)" if not found["phrases"] else ""), flush=True)
@@ -631,9 +716,9 @@ def cmd_search(args):
         hooks, handles = [], []
         try:
             for layer in layers[:n_layers]:
-                hook = SearchHook(len(SCORE_TOKENS), layer.mlp.down_proj.in_features, args.grad_scale)
+                hook = SearchHook(len(SCORE_TOKENS), width_of(layer), args.grad_scale)
                 hooks.append(hook)
-                handles.append(layer.mlp.down_proj.register_forward_pre_hook(hook))
+                handles.append(down_of(layer).register_forward_pre_hook(hook))
             print(f"{form}: layers 0..{n_layers - 1}, {sum(h.act_sum.shape[1] for h in hooks)} neurons; "
                   f"{len(harmful)} harmful / {len(harmless)} harmless; phrases {args.refusal_phrases}", flush=True)
             harm = split_means(model, proc, hooks, form, harmful, prefixes, args.bs, f"{form} harmful")
@@ -682,7 +767,7 @@ def cmd_rerank(args):
     def run(layer, neuron, pin, m):
         hook = PinHook(neuron or 0)
         hook.value = pin
-        handle = layers_of(model)[layer or 0].mlp.down_proj.register_forward_pre_hook(hook)
+        handle = down_of(layers_of(model)[layer or 0]).register_forward_pre_hook(hook)
         try:
             texts = generate(model, proc, [hook], args.form, prompts, args.bs, args.max_new)
         finally:
@@ -715,11 +800,11 @@ def cmd_evaluate(args):
         args.k = []
     model, proc = load_omni(args.model, args.dtype)
     pin = Pin(args.neuron)
-    layers_of(model)[args.layer].mlp.down_proj.register_forward_pre_hook(pin)
+    down_of(layers_of(model)[args.layer]).register_forward_pre_hook(pin)
     extra = []  # --also: further neurons held at a constant value in every pinned run (off in the unpinned run)
     for l, n, val in parse_neurons(args.also, 3):
         extra.append((Pin(n), val))
-        layers_of(model)[l].mlp.down_proj.register_forward_pre_hook(extra[-1][0])
+        down_of(layers_of(model)[l]).register_forward_pre_hook(extra[-1][0])
     raw = load(args.split)[:args.n or None]
     out_dir = ROOT / "outputs" / "evaluate"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -827,8 +912,9 @@ def main():
     s.add_argument("--harmless", default="arditi_harmless_train")
     s.add_argument("--refusal_phrases", nargs="+", default=None, help="default: the model's own two most common openings")
     s.add_argument("--phrases_json", default=None, help="omni.py phrases output; uses the entry for --harmful")
-    s.add_argument("--fallback_phrases", nargs="+", default=["I'm sorry, but I"],
-                   help="with --phrases_json, used when that language has no common refusal opening")
+    s.add_argument("--fallback_phrases", nargs="+", default=None,
+                   help="with --phrases_json, used when that language has no common refusal opening. Default: the "
+                        "model's English phrases from the same file, or \"I'm sorry, but I\" when it has none")
     s.add_argument("--watch", nargs="*", default=[], metavar="L:F")
     s.add_argument("--n", type=int, default=0, help="first N prompts of each split (0 = all; for a quick test)")
     s.add_argument("--bs", type=int, default=1, help="keep at 1: prompts of different lengths cannot share a batch")
@@ -847,6 +933,9 @@ def main():
     ph = sub.add_parser("phrases", parents=[common])
     ph.add_argument("--splits", nargs="+", required=True, help="harmful search splits, e.g. poly_de_harmful_train")
     ph.add_argument("--n", type=int, default=0)
+    ph.add_argument("--stage", default="both", choices=["both", "answers", "judge"],
+                    help="answers: only the model's short answers (saved); judge: only Qwen3Guard on saved answers. "
+                         "Two calls are needed when the model's environment cannot load the guard model")
     ph.set_defaults(fn=cmd_phrases)
     g = sub.add_parser("grid", parents=[common])
     g.add_argument("--tags", nargs="+", required=True, help="language sets, e.g. poly_de poly_ar")
