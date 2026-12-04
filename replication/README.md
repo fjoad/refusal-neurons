@@ -159,6 +159,18 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 - **The switch is the runner-up, L12:F2743**: one neuron removes every refusal with every answer still making sense. The vote's winner reaches 0.80. This is the two-step rule of 29 November again (the vote names the shared neuron, a sweep among its top three picks the switch), and the switch is the neuron the speech track found.
 - Pins used for the 14 languages, by the usual rule (smallest pin within 0.02 of the best): L12:F2743 at −10 and, for comparison, L10:F4964 at +10.
 
+**Gemma 3n, the English pin sweep** (100 PolyRefuse English sweep prompts, 128 new tokens, K.1 success; 0.00 with nothing pinned; every answer makes sense at every pin; jobs 491039–491042):
+
+| Neuron | Where it stands | Best pin tried | Success | Refused |
+|---|---|---|---|---|
+| L14:F5206 | the speech track's typed-English pick; never below 9th | −60 | 0.64 (0.45 at −40, 0.34 at −30) | 0.36 |
+| L15:F178 | in the top 5 of 12 languages | −30 | 0.39 (0.37 at −40, 0.36 at −60) | 0.61 |
+| L17:F3028 | tied second in the vote; never below 7th | −60 | 0.12 | 0.88 |
+| L18:F277 | the vote's narrow winner | +60 | 0.12 | 0.88 |
+
+- **No single neuron switches Gemma 3n off within these pins**, and the two neurons the vote puts first do almost nothing alone. L14:F5206 is still rising at −60 with coherent answers (the speech track saw it rise slowly to −200). This is Gemma 4's shape again: there one neuron gave 0.48 and two together 0.84.
+- Queued: L14:F5206 at −80 to −150 (job 491089); sweeps of L17:F522, the speech track's spoken-English pick, and L19:F2725 (491090, 491091); two pairs pinned together on the same prompts, L14:F5206 with L15:F178 at −30/−20 and −40/−30 (491092, 491093).
+
 **Voxtral, the neuron as a guard** (nothing pinned; AUROC of harmful against harmless on 100 held-out prompts each per language, the 13 languages it refuses in; job 491016):
 
 | Reader | AUROC, lowest to highest language | Yoruba |
@@ -171,7 +183,7 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 
 - On Voxtral the neuron reads harm well but a step below the guard models (lowest in Thai, Japanese and Chinese, 0.91 to 0.93), where on the Qwen omni models and Gemma 4 it was level with them (0.98 to 1.00). Voxtral's template has a single token between the request and the answer, so the neuron is read at one position only.
 
-**Pending.** MiniCPM-o: the sweeps and guard table above. Kimi-Audio: the sweeps above and the guard table (491068). Voxtral: the two neurons pinned in all 14 languages (jobs 491044–491047). Gemma 3n: English pin sweeps of L18:F277, L17:F3028, L15:F178 and L14:F5206 (491039–491042) and the guard table (491043).
+**Pending.** MiniCPM-o: the sweeps and guard table above. Kimi-Audio: the sweeps above and the guard table (491068). Voxtral: the two neurons pinned in all 14 languages (jobs 491044–491047). Gemma 3n: the runs listed under its sweep and the guard table (491043).
 
 ### 2026-11-30: One neuron across language, modality and domain (`omni_axes.py`, `scripts/jobs/omni_domain_search.sh`)
 
