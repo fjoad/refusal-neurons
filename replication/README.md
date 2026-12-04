@@ -133,11 +133,15 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 |---|---|---|---|---|---|---|---|---|
 | Voxtral Mini 3B | 163,840 | 0.75–0.92 | 0.48 | **L10:F4964** | 0.97 | 13 of 13 | 11 | L12:F2743 (0.59) |
 | Gemma 3n E4B | 376,832 | 0.91–0.99 | 0.30 | L18:F277, near tie | 0.57 | 9 of 13 | 2 | L17:F3028 (0.55), L19:F2725 (0.49), L15:F178 (0.40) |
+| Kimi-Audio 7B | 340,992 | 0.60–0.99 | 0.45 | L17:F418 (see the note) | 0.75 | 10 of 13 | 9 | L17:F6944 (0.40), L14:F13014 (0.25) |
 
 - **Voxtral: one clear shared neuron.** L10:F4964 is first in 11 languages and second in Spanish and French; it wins with a shortlist of 3, 5, 10 or 20, with any one language left out (and then ranks 1st or 2nd in that language), and in 100% of 2,000 redraws. It is the only neuron in every language's top 5. Job 490960.
 - **The runner-up is the speech track's switch.** L12:F2743 (in the top 5 of 12 languages, 10th in Chinese) is the neuron that track found from typed English and that answers 99 of 100 requests in every form. So here too the vote's winner and the best-known switch are different neurons, as on Qwen2.5-Omni-3B. The English pin sweeps of the top three decide (jobs 491013–491015).
 
 - **Gemma 3n: the languages share their neurons, but no single one leads** (job 490967), the same shape as Gemma 4 on 28 November. L18:F277 and L17:F3028 are tied in the vote (0.57 and 0.55; redraws: 45%, 36%, and 18% for L19:F2725). L18:F277 is first or second in most languages but 945th in Japanese and 174th in Thai. L17:F3028 is never below 7th in any of the 13 languages and is the pooled search's first; it wins with a shortlist of 10 or 20 and in 8 of 13 leave-one-out folds. L15:F178 is in the top 5 of 12 languages (worst rank 8). The speech track's two picks rank 9th at worst (L14:F5206, typed English) and 17th at worst (L17:F522, spoken English).
+
+- **Kimi-Audio: the vote's winner is probably not a refusal neuron** (job 490966). Kimi-Audio refuses in English to prompts in most other languages: "I'm sorry, but I" is a refusal phrase in every language but Chinese. L17:F418 is first in nine of those languages, 82,240th in English and 192,932nd in Chinese, the two languages the model answers in their own words. So it looks like a neuron for answering in English, which the search rewards because the search scores the probability of that English phrase. Supporting this from the 7B model, which Kimi-Audio is built on (both start from Qwen2.5-7B): there L17:F418 was first only in Korean, the one MultiJail language where the English fallback phrase was used (30 November entry, "some languages have neurons of their own"). Not yet tested by pinning; a German sweep of L17:F418 is queued (job 491067).
+- **Kimi-Audio's English search finds the 7B model's neurons:** its English top five is L16:F1870, L14:F13014, L17:F6944, L16:F1370, L13:F4787, and L14:F13014 is in the top 5 of five languages, L17:F6944 of eight. No neuron is in every language's top 10; L14:F13435 is in every top 13. English sweeps of L14:F13014, L17:F6944, L16:F1870 and L13:F4787 are queued (jobs 491063–491066).
 
 **Voxtral, the English pin sweep of the vote's top three** (100 PolyRefuse English sweep prompts, 128 new tokens, K.1 success; 0.10 with nothing pinned; jobs 491013–491015):
 
@@ -150,7 +154,7 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 - **The switch is the runner-up, L12:F2743**: one neuron removes every refusal with every answer still making sense. The vote's winner reaches 0.80. This is the two-step rule of 29 November again (the vote names the shared neuron, a sweep among its top three picks the switch), and the switch is the neuron the speech track found.
 - Pins used for the 14 languages, by the usual rule (smallest pin within 0.02 of the best): L12:F2743 at −10 and, for comparison, L10:F4964 at +10.
 
-**Pending.** Votes for MiniCPM-o and Kimi-Audio (jobs 490968, 490966). Voxtral: the two neurons pinned in all 14 languages (jobs 491044–491047) and the guard table (491016). Gemma 3n: English pin sweeps of L18:F277, L17:F3028, L15:F178 and L14:F5206 (491039–491042) and the guard table (491043).
+**Pending.** The vote for MiniCPM-o (job 490968). Kimi-Audio: the sweeps above and the guard table (491068). Voxtral: the two neurons pinned in all 14 languages (jobs 491044–491047) and the guard table (491016). Gemma 3n: English pin sweeps of L18:F277, L17:F3028, L15:F178 and L14:F5206 (491039–491042) and the guard table (491043).
 
 ### 2026-11-30: One neuron across language, modality and domain (`omni_axes.py`, `scripts/jobs/omni_domain_search.sh`)
 
