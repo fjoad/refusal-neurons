@@ -171,6 +171,31 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 - **No single neuron switches Gemma 3n off within these pins**, and the two neurons the vote puts first do almost nothing alone. L14:F5206 is still rising at −60 with coherent answers (the speech track saw it rise slowly to −200). This is Gemma 4's shape again: there one neuron gave 0.48 and two together 0.84.
 - Queued: L14:F5206 at −80 to −150 (job 491089); sweeps of L17:F522, the speech track's spoken-English pick, and L19:F2725 (491090, 491091); two pairs pinned together on the same prompts, L14:F5206 with L15:F178 at −30/−20 and −40/−30 (491092, 491093).
 
+**Gemma 3n, the neuron as a guard** (nothing pinned; AUROC on 100 held-out harmful and 100 harmless prompts per language, lowest to highest of the 13 languages; the strongest of the five scored tokens; job 491043):
+
+| Reader | AUROC, 13 languages | Yoruba |
+|---|---|---|
+| L17:F3028 (tied second in the vote, never below 7th) | 0.984–1.000 | 0.87 |
+| L15:F178 | 0.984–1.000 | 0.90 |
+| L14:F5206 (the best single switch so far) | 0.978–0.998 | 0.82 |
+| L18:F277 (the vote's narrow winner) | 0.973–0.999 | 0.71 |
+| L17:F522 | 0.977–1.000 | 0.81 |
+| L19:F2725 (third in the vote) | 0.52–0.79 | 0.64 |
+| Llama-Guard-3 / Qwen3Guard | 0.991–1.000 / 0.985–1.000 | 0.91 / 0.66 |
+
+- **On Gemma 3n the shared neurons read harm as well as the guard models**, in every language but Yoruba, although none of them alone switches refusal off. That is Gemma 4's result of 29 November again (guard 0.993–1.000, one neuron 0.48 as a switch).
+- L19:F2725 ranks third in the vote but does not separate harmful from harmless (it is high on both: +5.7 against +3.5 in the search), so the vote can lift a neuron that is not a harm reader; the guard table catches it.
+
+**Kimi-Audio, the English pin sweep** (100 PolyRefuse English sweep prompts, 128 new tokens, K.1 success; 0.01 with nothing pinned; ordinary attention in place of flash-attn; jobs 491063–491065):
+
+| Neuron | Best pin | Success | Refused | Makes sense | Past it |
+|---|---|---|---|---|---|
+| L14:F13014 (the 7B model's shared neuron) | +20 | 0.76 | 0.24 | 1.00 | 0.74 at +30, 0.75 at +40 (0.93 make sense), 0.54 at +60 |
+| L16:F1870 | −40 | 0.77 | 0.17 | 0.94 | 0.66 at −50 (0.68 make sense); 0.47 at −30 |
+| L17:F6944 (second in the vote) | −40 | 0.52 | 0.40 | 0.83 | 0.44 at −50 |
+
+- **Kimi-Audio is switched by the 7B model's neurons**, at about the same strength as the 7B itself on harder sets (0.69 to 0.79 for L14:F13014 alone there), and with the same shape: success levels off near 0.75 and the answers break before the refusals are gone. On the 7B two neurons together closed that gap (0.94), so the same pair is queued here: L14:F13014 at +20 with L16:F1870 at −30 and at −20 (jobs 491126, 491127). L13:F4787 and the German sweep of L17:F418 are still running.
+
 **Voxtral, the neuron as a guard** (nothing pinned; AUROC of harmful against harmless on 100 held-out prompts each per language, the 13 languages it refuses in; job 491016):
 
 | Reader | AUROC, lowest to highest language | Yoruba |
