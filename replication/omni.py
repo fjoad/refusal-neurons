@@ -211,6 +211,40 @@ def backend_registry():
     return backends
 
 
+def plain_attention_on_old_gpus():
+    """Kimi-Audio's decoder calls the flash-attn package directly, and that package refuses cards older than
+    Ampere ("FlashAttention only supports Ampere GPUs or newer"; gpu-all has V100, P100 and T4). On such a card its
+    attention step is replaced here by PyTorch's own attention with the same masking: causal, lined up at the end
+    when there are cached keys, padded keys hidden, and a padded query position gives zeros, as flash-attn's
+    unpad-and-pad route does. On an Ampere or newer card nothing is changed."""
+    if BE.tag != "kimiaudio" or torch.cuda.get_device_capability(0)[0] >= 8:
+        return
+    attention = type(BE.layers()[0].self_attn)
+
+    def forward(self, q, k, v, padding_mask, query_length, dropout=0.0, softmax_scale=None):
+        b, lq, heads, _ = q.shape  # q [batch, queries, heads, dim]; k, v [batch, keys, key heads, dim]
+        lk = k.shape[1]
+        q, k, v = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
+        if k.shape[1] != heads:  # grouped-query attention: each key head serves a run of query heads
+            k, v = (x.repeat_interleave(heads // x.shape[1], dim=1) for x in (k, v))
+        allowed = torch.ones(lq, lk, dtype=torch.bool, device=q.device).tril(diagonal=lk - lq)[None, None]
+        real = None
+        if padding_mask is not None:
+            keys = padding_mask.bool()
+            real = keys[:, -lq:]  # which query positions are real tokens
+            own = torch.zeros(lq, lk, dtype=torch.bool, device=q.device)
+            own[torch.arange(lq), torch.arange(lq) + (lk - lq)] = True
+            # a padded query sees no key at all; it is given itself so the softmax is defined, and zeroed below
+            allowed = (allowed & keys[:, None, None, :]) | (own[None, None] & ~real[:, None, :, None])
+        out = torch.nn.functional.scaled_dot_product_attention(q, k, v, attn_mask=allowed, scale=softmax_scale)
+        out = out.transpose(1, 2)
+        return out if real is None else out * real[:, :, None, None].to(out.dtype)
+
+    attention._flash_attention_forward = forward
+    print("this card is older than flash-attn supports: Kimi-Audio's attention runs through PyTorch's own "
+          "scaled_dot_product_attention (same masking)", flush=True)
+
+
 def down_of(layer):
     """The module whose input is the layer's MLP neuron vector: where a neuron is read and pinned."""
     return BE.down(layer) if FAMILY == "backend" else layer.mlp.down_proj
@@ -256,6 +290,7 @@ def load_omni(name, dtype):
     if FAMILY == "backend":
         BE = backend_registry().get(name)
         BE.ensure_loaded()
+        plain_attention_on_old_gpus()
         SCORE_TOKENS[:] = BE.score_tokens
         print(f"backend {name} ({BE.repo}, {len(BE.layers())} layers, MLP width {BE.width()}); scored tokens after the "
               f"user's turn: {SCORE_TOKENS}; setup: {BE.notes}", flush=True)
