@@ -5,7 +5,8 @@
 # Usage (from the repo root):
 #   sbatch scripts/jobs/speech_gpu.sh replication/speech/search.py --modality text --phrases ...
 #   ENV=xtts sbatch scripts/jobs/speech_gpu.sh replication/speech/tts/make_audio.py
-#   A100 instead: sbatch -p gpu-A100 -A a100 -q a100_qos scripts/jobs/speech_gpu.sh ...
+#   Not on the A100 partition: its nodes' NVIDIA driver (CUDA 12.9) is too old for refneu-omni's torch 2.14 (CUDA 13)
+#   and for the judges in that env (seen 2026-11-26: "The NVIDIA driver on your system is too old").
 # Partition: Asim's H200 allocation (gpu-H200 / h200 / h200_qos); on gpu-all ask for an 80 GB card or
 # --gres=gpu:2 (the K.1 judge alone needs two 16 GB cards). Node crirdchpxd006 once had a full /tmp and
 # hung a job: add --exclude=crirdchpxd006 if it shows up again.
