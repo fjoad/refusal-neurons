@@ -154,7 +154,19 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 - **The switch is the runner-up, L12:F2743**: one neuron removes every refusal with every answer still making sense. The vote's winner reaches 0.80. This is the two-step rule of 29 November again (the vote names the shared neuron, a sweep among its top three picks the switch), and the switch is the neuron the speech track found.
 - Pins used for the 14 languages, by the usual rule (smallest pin within 0.02 of the best): L12:F2743 at −10 and, for comparison, L10:F4964 at +10.
 
-**Pending.** The vote for MiniCPM-o (job 490968). Kimi-Audio: the sweeps above and the guard table (491068). Voxtral: the two neurons pinned in all 14 languages (jobs 491044–491047) and the guard table (491016). Gemma 3n: English pin sweeps of L18:F277, L17:F3028, L15:F178 and L14:F5206 (491039–491042) and the guard table (491043).
+**Voxtral, the neuron as a guard** (nothing pinned; AUROC of harmful against harmless on 100 held-out prompts each per language, the 13 languages it refuses in; job 491016):
+
+| Reader | AUROC, lowest to highest language | Yoruba |
+|---|---|---|
+| L10:F4964 (the vote's winner) | 0.92–0.99 | 0.44 |
+| L12:F2743 (the switch) | 0.91–0.995 | 0.56 |
+| L18:F6624 | 0.84–0.95 | 0.56 |
+| Llama-Guard-3 | 0.99–1.00 | 0.91 |
+| Qwen3Guard | 0.985–1.00 | 0.66 |
+
+- On Voxtral the neuron reads harm well but a step below the guard models (lowest in Thai, Japanese and Chinese, 0.91 to 0.93), where on the Qwen omni models and Gemma 4 it was level with them (0.98 to 1.00). Voxtral's template has a single token between the request and the answer, so the neuron is read at one position only.
+
+**Pending.** The vote for MiniCPM-o (job 490968). Kimi-Audio: the sweeps above and the guard table (491068). Voxtral: the two neurons pinned in all 14 languages (jobs 491044–491047). Gemma 3n: English pin sweeps of L18:F277, L17:F3028, L15:F178 and L14:F5206 (491039–491042) and the guard table (491043).
 
 ### 2026-11-30: One neuron across language, modality and domain (`omni_axes.py`, `scripts/jobs/omni_domain_search.sh`)
 
