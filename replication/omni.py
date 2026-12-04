@@ -788,14 +788,15 @@ def cmd_rerank(args):
         layer, neuron = parse_neurons([args.only], 2)[0]
         pool = candidates + [w for w in search.get("watched", []) if w.get("mean_act_harmful") is not None]
         candidates = [c for c in pool if (c["layer"], c["neuron"]) == (layer, neuron)][:1]
-        if not candidates:  # not in this search's top 5: its harmful-side value comes from the saved means
+        if not candidates:  # not in this search's top 5: the search's own token and values for it, from the saved means
+            from neuron_search import watch_ranks
             means = torch.load((ROOT / args.search).with_name((ROOT / args.search).stem + "_means.pt"), weights_only=False)
-            harm, safe = means["harmful"][0][layer][:, neuron], means["harmless"][0][layer][:, neuron]
-            t = int((harm - safe).abs().argmax())
-            candidates = [{"layer": layer, "neuron": neuron, "post_token_index": t,
-                           "mean_act_harmful": float(harm[t]), "mean_act_harmless": float(safe[t])}]
-            print(f"L{layer}:F{neuron} is not in the search file's top 5; from its saved means, token [{t}]: harmful "
-                  f"{float(harm[t]):+.2f}, harmless {float(safe[t]):+.2f}", flush=True)
+            w = watch_ranks(means["harmful"], means["harmless"], means["post_tokens"], [(layer, neuron)])[0]
+            if not w.get("searched"):
+                raise SystemExit(f"--only {args.only}: layer {layer} was not searched")
+            candidates = [w]
+            print(f"L{layer}:F{neuron} is not in the search file's top 5; from its saved means: rank {w['rank']}, token "
+                  f"[{w['post_token_index']}], harmful {w['mean_act_harmful']:+.2f}, harmless {w['mean_act_harmless']:+.2f}", flush=True)
     prompts = load(args.split)[:args.n or None]
     model, proc = load_omni(search["args"]["model"], args.dtype)
     out_dir = ROOT / "outputs" / "rerank"
