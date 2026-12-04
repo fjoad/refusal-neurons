@@ -113,6 +113,31 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 
 Job scripts that produced these are in `scripts/jobs/` (each says which entry it belongs to).
 
+### 2026-12-04: The languages on the speech track's models (`omni.py --model <tag>`, `scripts/jobs/omni_backend.sh`)
+
+**Question** (Nadir, group chat, 3 December: "are you replicating multilinguality experiments with Asim's Omni models?"). The 14-language pipeline had run on Qwen2.5-Omni-7B, Qwen2.5-Omni-3B and Gemma 4 E4B. Does it give the same picture on the other models of the speech track: one neuron shared by the languages, that works as a guard and as a switch?
+
+**Models.** Voxtral Mini 3B, Gemma 3n E4B, MiniCPM-o 4.5 and Kimi-Audio 7B. Not run: Phi-4-multimodal (dropped by Nadir on 26 November) and Qwen3-Omni 30B (needs an 80 GB card; `gpu-all` has none and the A100 and H200 partitions do not take our jobs).
+
+**Setup.** Exactly the steps of the 2026-11-28 and 2026-11-29 entries for Gemma 4 and Qwen2.5-Omni-3B (`omni_model_search.sh` and its siblings), typed text, the 14 PolyRefuse languages:
+- Each model is loaded, prompted and made to answer by its backend class from the speech track (`replication/speech/multi/backends/`), so the chat setup is that track's: no system prompt, the model's own template, greedy answers. `omni.py` only swaps the model-specific calls (`BE`, `down_of`, `items_of`).
+- Per language: the model's own refusal phrases (48-token answers to the 128 harmful search prompts, Qwen3Guard marks the refusals, the two most common openings), then Apple's search on 128 harmful and 128 harmless prompts over the first two-thirds of the layers, then the shortlist vote (`omni_champion.py`). A language with no common refusal opening uses the model's English phrases.
+- The scored template tokens are each backend's: Voxtral 1 (`[/INST]`), Gemma 3n 5, MiniCPM-o 9, Kimi-Audio 2.
+- Environments: our own builds of the speech track's three (`scripts/jobs/omni_backend_env.sh`); `refneu-omni` with torch 2.6.0 in place of 2.14.0, because the driver on `gpu-all` stops at CUDA 12.2.
+- **Kimi-Audio ran without flash-attn.** Its decoder calls that package, which refuses cards older than Ampere. On our V100s `omni.py` routes its attention through PyTorch's own with the same masking (`plain_attention_on_old_gpus`). A check that it behaves the same: its 24-prompt English test search has L16:F1870 and L14:F13014 in its top five, in line with the speech track's flash-attn search (L14:F13014 4th on text).
+- A small test per model first (`omni_backend.sh <tag> smoke`: 24 prompts through phrases, search and pinned answers): all four passed (jobs 490938, 490962, 490928, 490929).
+
+**The vote** (languages the model refuses in at least half the time; Yoruba is left out for every model so far):
+
+| Model | Neurons searched | Refuses (13 languages) | Yoruba | Vote winner | Score | In the top 5 of | First in | Runner-up (score) |
+|---|---|---|---|---|---|---|---|---|
+| Voxtral Mini 3B | 163,840 | 0.75–0.92 | 0.48 | **L10:F4964** | 0.97 | 13 of 13 | 11 | L12:F2743 (0.59) |
+
+- **Voxtral: one clear shared neuron.** L10:F4964 is first in 11 languages and second in Spanish and French; it wins with a shortlist of 3, 5, 10 or 20, with any one language left out (and then ranks 1st or 2nd in that language), and in 100% of 2,000 redraws. It is the only neuron in every language's top 5. Job 490960.
+- **The runner-up is the speech track's switch.** L12:F2743 (in the top 5 of 12 languages, 10th in Chinese) is the neuron that track found from typed English and that answers 99 of 100 requests in every form. So here too the vote's winner and the best-known switch are different neurons, as on Qwen2.5-Omni-3B. The English pin sweeps of the top three decide (jobs 491013–491015).
+
+**Pending.** Votes for Gemma 3n, MiniCPM-o and Kimi-Audio (jobs 490967, 490968, 490966); then, per model, the English pin sweep of the vote's top three, the pin in all 14 languages and the guard table.
+
 ### 2026-11-30: One neuron across language, modality and domain (`omni_axes.py`, `scripts/jobs/omni_domain_search.sh`)
 
 **Question** (29 November meeting: "language, modality, domain: within each it seems the same, but across all three what happens; and not just one neuron, but the top 5, or all of them"). Each search is one cell of a grid: one modality, one dataset (the domain), one language. Does the vote over every cell still pick one neuron? How much of the whole ranking do the cells share?
