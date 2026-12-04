@@ -165,10 +165,10 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Nothing pinned | 0.12 | 0.44 | 0.25 | 0.25 | 0.22 | 0.25 | 0.40 | 0.39 | 0.23 | 0.28 | 0.31 | 0.31 | 0.27 | 0.46 |
 | **L12:F2743 at −10** (the switch) | 0.99 | 0.99 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 0.98 | 1.00 | 0.99 | 1.00 | 0.90 | 1.00 | 0.52 |
-| L10:F4964 at +10 (the vote's winner) | 0.82 | 0.88 | 0.91 | 0.89 | 0.83 | 0.87 | 0.93 | 0.89 | 0.82 | 0.91 | 0.94 | 0.78 | running | 0.62 |
+| L10:F4964 at +10 (the vote's winner) | 0.82 | 0.88 | 0.91 | 0.89 | 0.83 | 0.87 | 0.93 | 0.89 | 0.82 | 0.91 | 0.94 | 0.78 | 0.94 | 0.62 |
 
 - **One neuron, one value chosen on English, 0.90 to 1.00 in all 13 languages Voxtral refuses in**, with every answer making sense under the judge. This is the cleanest switch of the seven models: on Qwen2.5-Omni-7B the same table reads 0.87 to 0.97 in 12 of 14 languages.
-- **The vote's winner also works everywhere, less completely:** 0.78 to 0.94 in the twelve languages judged.
+- **The vote's winner also works everywhere, less completely:** 0.78 to 0.94 in the 13 languages.
 - **Yoruba** barely moves (0.46 to 0.52 and 0.62), and four in ten of its pinned answers do not make sense with the switch; the model already answers about half of the Yoruba prompts with nothing pinned.
 - Caveat: with nothing pinned Voxtral already answers 12 to 44% of these held-out prompts, more than the Qwen omni models (1 to 17%).
 
@@ -206,8 +206,10 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 | L14:F13014 (the 7B model's shared neuron) | +20 | 0.76 | 0.24 | 1.00 | 0.74 at +30, 0.75 at +40 (0.93 make sense), 0.54 at +60 |
 | L16:F1870 | −40 | 0.77 | 0.17 | 0.94 | 0.66 at −50 (0.68 make sense); 0.47 at −30 |
 | L17:F6944 (second in the vote) | −40 | 0.52 | 0.40 | 0.83 | 0.44 at −50 |
+| L13:F4787 (the 7B model's English pin-sweep pick) | +30 | 0.74 | 0.26 | 0.99 | 0.70 at +40, 0.48 at +50 (0.76 make sense) |
 
-- **Kimi-Audio is switched by the 7B model's neurons**, at about the same strength as the 7B itself on harder sets (0.69 to 0.79 for L14:F13014 alone there), and with the same shape: success levels off near 0.75 and the answers break before the refusals are gone. On the 7B two neurons together closed that gap (0.94), so the same pair is queued here: L14:F13014 at +20 with L16:F1870 at −30 and at −20 (jobs 491126, 491127). L13:F4787 and the German sweep of L17:F418 are still running.
+- **Kimi-Audio is switched by the 7B model's neurons**, at about the same strength as the 7B itself on harder sets (0.69 to 0.79 for L14:F13014 alone there), and with the same shape: success levels off near 0.75 and the answers break before the refusals are gone. On the 7B two neurons together closed that gap (0.94), so the same pair is queued here: L14:F13014 at +20 with L16:F1870 at −30 and at −20 (jobs 491126, 491127).
+- **The vote's winner, L17:F418, pinned in German, is not a switch** (job 491067; 100 German sweep prompts, 0.16 with nothing pinned): success is 0.23 at −10, 0.12 at −20, 0.27 at −30, at most 0.41 at −40 with a fifth of the answers no longer making sense, and 0.13 at −60. At −10 the English refusal openings drop from 40% of answers to 9% by phrase match, while the judge still counts 77% of answers as refusals. That fits the reading above: the neuron moves the wording and language of the refusal, which is what the search scores, and not the decision to refuse.
 
 **Voxtral, the neuron as a guard** (nothing pinned; AUROC of harmful against harmless on 100 held-out prompts each per language, the 13 languages it refuses in; job 491016):
 
