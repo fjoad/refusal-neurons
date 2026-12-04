@@ -22,9 +22,10 @@
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
 # Usage: sbatch -J ob_<tag>_<step> scripts/jobs/omni_backend.sh <tag> <step> [arguments as above]
-#   tags: voxtral phi4mm gemma3n minicpmo45 kimiaudio (qwen3omni needs a card of 80 GB or more)
-#   One 32 GB card holds every model here and both judges. A model under 6B (voxtral, phi4mm) also runs on 16 GB cards:
-#   add --gres=gpu:2 so that the K.1 judge has two.
+#   tags: voxtral gemma3n minicpmo45 kimiaudio (qwen3omni needs a card of 80 GB or more). phi4mm also loads, but
+#   Phi-4 was dropped from the paper's models on 26 November (group chat), so it is not run.
+#   One 32 GB card holds every model here and both judges. Voxtral (under 6B) also runs on 16 GB cards: add
+#   --gres=gpu:2 so that the K.1 judge has two.
 #   Options, as environment variables in front of sbatch: N (prompts per language), MAX_NEW, TAG, ALSO, SPLIT as in
 #   omni_model_attack.sh and omni_model_rerank.sh.
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1 TOKENIZERS_PARALLELISM=false
