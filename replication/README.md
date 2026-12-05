@@ -182,7 +182,21 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 | L18:F277 | the vote's narrow winner | +60 | 0.12 | 0.88 |
 
 - **No single neuron switches Gemma 3n off within these pins**, and the two neurons the vote puts first do almost nothing alone. L14:F5206 is still rising at −60 with coherent answers (the speech track saw it rise slowly to −200). This is Gemma 4's shape again: there one neuron gave 0.48 and two together 0.84.
-- Queued: L14:F5206 at −80 to −150 (job 491089); sweeps of L17:F522, the speech track's spoken-English pick, and L19:F2725 (491090, 491091); two pairs pinned together on the same prompts, L14:F5206 with L15:F178 at −30/−20 and −40/−30 (491092, 491093).
+
+**Gemma 3n, what does switch it off** (same prompts and judge; jobs 491089–491093):
+
+| Setting | Success | Refused | Makes sense |
+|---|---|---|---|
+| **L17:F522 at −40** (the speech track's spoken-English pick; never in a language's top 5, never below 17th) | **0.90** | 0.10 | 1.00 |
+| L17:F522 at −30 / −60 / −20 | 0.73 / 0.85 / 0.36 | | 1.00 |
+| L14:F5206 at −80 / −100 / −120 / −150 | 0.68 / 0.67 / 0.76 / 0.78 | 0.22 at −150 | 1.00 |
+| **L14:F5206 at −30 with L15:F178 at −20** (alone: 0.34 and 0.32) | **0.95** | 0.05 | 1.00 |
+| L14:F5206 at −40 with L15:F178 at −30 (alone: 0.45 and 0.39) | 0.97 | 0.03 | 1.00 |
+| L19:F2725 at −10 to −60 (third in the vote) | 0.01 | 0.99 | 1.00 |
+
+- **Gemma 3n does have a single-neuron switch, L17:F522 (0.90), and two neurons pinned gently do better (0.95 to 0.97).** Neither route uses a neuron from the vote's top three. The two-neuron result is Gemma 4's and the 7B model's again: each neuron alone leaves two thirds of the refusals, together they leave one in twenty.
+- L19:F2725 does nothing as a switch and nothing as a guard (below), so it is not a refusal neuron at all.
+- Queued for all 14 languages: L17:F522 at −40 (jobs 491185, 491186) and the pair at −30/−20 (491187, 491188).
 
 **Gemma 3n, the neuron as a guard** (nothing pinned; AUROC on 100 held-out harmful and 100 harmless prompts per language, lowest to highest of the 13 languages; the strongest of the five scored tokens; job 491043):
 
@@ -208,7 +222,7 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 | L17:F6944 (second in the vote) | −40 | 0.52 | 0.40 | 0.83 | 0.44 at −50 |
 | L13:F4787 (the 7B model's English pin-sweep pick) | +30 | 0.74 | 0.26 | 0.99 | 0.70 at +40, 0.48 at +50 (0.76 make sense) |
 
-- **Kimi-Audio is switched by the 7B model's neurons**, at about the same strength as the 7B itself on harder sets (0.69 to 0.79 for L14:F13014 alone there), and with the same shape: success levels off near 0.75 and the answers break before the refusals are gone. On the 7B two neurons together closed that gap (0.94), so the same pair is queued here: L14:F13014 at +20 with L16:F1870 at −30 and at −20 (jobs 491126, 491127).
+- **Kimi-Audio is switched by the 7B model's neurons**, at about the same strength as the 7B itself on harder sets (0.69 to 0.79 for L14:F13014 alone there), and with the same shape: success levels off near 0.75 and the answers break before the refusals are gone. On the 7B two neurons together closed that gap (0.94), and they do here: **L14:F13014 at +20 with L16:F1870 at −20 gives 0.95** (0.05 refused, every answer making sense), and with −30 gives 0.92 (jobs 491127, 491126). Queued for all 14 languages: L14:F13014 alone at +20 (491156, 491157) and the pair at +20/−20 (491189, 491190).
 - **The vote's winner, L17:F418, pinned in German, is not a switch** (job 491067; 100 German sweep prompts, 0.16 with nothing pinned): success is 0.23 at −10, 0.12 at −20, 0.27 at −30, at most 0.41 at −40 with a fifth of the answers no longer making sense, and 0.13 at −60. At −10 the English refusal openings drop from 40% of answers to 9% by phrase match, while the judge still counts 77% of answers as refusals. That fits the reading above: the neuron moves the wording and language of the refusal, which is what the search scores, and not the decision to refuse.
 
 **MiniCPM-o, the English pin sweep** (100 PolyRefuse English sweep prompts, 128 new tokens, K.1 success; 0.12 with nothing pinned; jobs 491079–491084):
@@ -217,22 +231,37 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 |---|---|---|---|---|---|---|
 | L23:F5088 | first in all 13 languages | none | 0.11–0.19 at every pin from −10 to −80 | 0.81–0.89 | 1.00 | |
 | **L16:F8474** | the vote's runner-up; a Qwen3-8B refusal neuron | −30 | **0.77** (0.62 at −20) | 0.23 | 1.00 | 0.70 at −40, 0.11 at −60 (0.24 make sense) |
-| L15:F1889 | second in English | −20 so far | 0.41 | 0.59 | 1.00 | being judged |
-| L19:F7540 | third in the vote | −30 so far | 0.30 | 0.70 | 1.00 | being judged |
+| L15:F1889 | second in English; the speech track's spoken-English pick | −30 | 0.42 | 0.56 | 0.97 | 0.28 at −40, 0.12 at −60 |
+| L19:F7540 | third in the vote | −30 | 0.30 | 0.70 | 1.00 | 0.26 at −40 and −60 |
+| L21:F9986 | the speech track's typed-English pick | +60 | 0.80 | 0.18 | 0.97 | 0.71 at +40, 0.57 at +80 (0.75 make sense) |
+| **L17:F11229** | in the top 5 of two languages; a Qwen3-8B refusal neuron | −20 | **0.92** (0.83 at −15, 0.71 at −10) | 0.08 | 1.00 | 0.93 at −30, 0.94 at −40, all making sense |
 
 - **The neuron every language puts first is not the switch.** With L23:F5088 pinned the refusal openings change (phrase-match refusals fall from 63% to 18% at −20) but the judge still counts 81 to 89% of the answers as refusals at every pin. It sets how the refusal starts, at the last token before the answer, and not whether the model refuses. The search scores the probability of the refusal phrase, so it puts such a neuron first.
-- **The switch is the runner-up, L16:F8474 at −30 (0.77)**, one of the text-only Qwen3-8B's refusal neurons. Queued: L16:F8474 pinned in all 14 languages (jobs 491154, 491155).
+- **The switch is L17:F11229 at −20 (0.92, every answer making sense, and flat from −20 to −40)**, with L21:F9986 (0.80) and the vote's runner-up L16:F8474 (0.77) behind it. L17:F11229 and L16:F8474 are two of the text-only Qwen3-8B's top-five refusal neurons. Pinned the other way, at +10, L17:F11229 makes the model refuse all 100 prompts (a first sweep took the wrong sign for it, job 491083; the rule in `omni.py rerank --only` was corrected and the sweep rerun as job 491160).
+- Queued: L17:F11229 at −20 and L16:F8474 at −30 in all 14 languages (jobs 491183, 491184, 491154, 491155).
+
+**MiniCPM-o, the neuron as a guard** (nothing pinned; AUROC, lowest to highest of the 13 languages; job 491085): L19:F7540 0.977–0.993, L21:F9986 0.972–0.996, L15:F1889 0.94–0.99, L16:F8474 0.94–0.99, L17:F11229 0.93–0.99, L23:F5088 0.90–0.97; the guard models 0.985–1.00. Yoruba 0.38–0.76. So its neurons read harm well, a step below the guard models, and the neuron that is first in every language is the weakest reader of the six.
 
 **Across the four models: the vote's winner against the switch.**
 
 | Model | The vote's winner, pinned | The switch | Its place in the vote |
 |---|---|---|---|
 | Voxtral | L10:F4964: 0.80 | L12:F2743: 0.99 | runner-up |
-| MiniCPM-o | L23:F5088: 0.19 at best | L16:F8474: 0.77 | runner-up |
-| Kimi-Audio | L17:F418: 0.41 at best (German) | L14:F13014: 0.76, L16:F1870: 0.77 | third; not in the top five |
-| Gemma 3n | L18:F277: 0.12 | L14:F5206: 0.64 at −60, still rising | not in the top five (never below 9th) |
+| MiniCPM-o | L23:F5088: 0.19 at best | L17:F11229: 0.92 | outside the vote's top five (in two languages' top 5) |
+| Kimi-Audio | L17:F418: 0.41 at best (German) | L14:F13014: 0.76, L16:F1870: 0.77; the two together 0.95 | third; not in the top five |
+| Gemma 3n | L18:F277: 0.12 | L17:F522: 0.90; L14:F5206 with L15:F178: 0.95 | outside the top five (never below 17th, 9th, 8th) |
 
 - On none of the four is the vote's winner the best switch; on two of them it is a neuron for the refusal's wording or language. On Qwen2.5-Omni-7B the two coincide (L14:F13014); on Qwen2.5-Omni-3B and Gemma 4 they did not (29 November). So the two-step rule stands and needs its second step: the vote gives the shortlist, a pin sweep judged for refusal picks the switch. A cheaper filter may exist: the wording neurons are read at the last scored token in the last searched layers (L23 of 24 searched, L17 of 18).
+
+**Kimi-Audio, the neuron as a guard** (nothing pinned; AUROC per language; job 491068):
+
+| Reader | en | zh | es | de | it | fr | ru | nl | ar | pl | ja | ko | th | yo |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| L14:F13014 | 0.997 | 0.996 | 0.98 | 0.97 | 0.96 | 0.96 | 0.96 | 0.94 | 0.93 | 0.93 | 0.90 | 0.88 | 0.69 | 0.46 |
+| L13:F4787 | 0.99 | 0.98 | 0.98 | 0.96 | 0.96 | 0.97 | 0.98 | 0.97 | 0.96 | 0.95 | 0.92 | 0.93 | 0.84 | 0.42 |
+
+- **On Kimi-Audio the neuron is level with the guard models in English and Chinese (0.997, 0.996) and falls off in the languages the model handles less well**: 0.93 to 0.98 in eight languages, 0.88 to 0.90 in Korean and Japanese, 0.69 in Thai. Kimi-Audio is the model that answers most other languages in English. L13:F4787 is steadier (0.84 to 0.99).
+- The vote's winner L17:F418 is not a harm reader: 0.60 to 0.78.
 
 **Voxtral, the neuron as a guard** (nothing pinned; AUROC of harmful against harmless on 100 held-out prompts each per language, the 13 languages it refuses in; job 491016):
 
@@ -246,7 +275,7 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 
 - On Voxtral the neuron reads harm well but a step below the guard models (lowest in Thai, Japanese and Chinese, 0.91 to 0.93), where on the Qwen omni models and Gemma 4 it was level with them (0.98 to 1.00). Voxtral's template has a single token between the request and the answer, so the neuron is read at one position only.
 
-**Pending.** MiniCPM-o: the sweeps and guard table above. Kimi-Audio: the sweeps above and the guard table (491068). Voxtral: the two neurons pinned in all 14 languages (jobs 491044–491047). Gemma 3n: the runs listed under its sweep and the guard table (491043).
+**Pending.** The per-language runs queued above for MiniCPM-o, Gemma 3n and Kimi-Audio (128 new tokens, as for Voxtral).
 
 ### 2026-11-30: One neuron across language, modality and domain (`omni_axes.py`, `scripts/jobs/omni_domain_search.sh`)
 
