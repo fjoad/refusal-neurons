@@ -94,6 +94,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
+- **The languages on the speech track's models** (Voxtral, Gemma 3n, MiniCPM-o 4.5, Kimi-Audio; 14 PolyRefuse languages, typed text: on each a neuron found on English switches refusal off in the 13 languages the model refuses in, 0.90–1.00, 0.93–1.00, 0.87–0.99, and 0.74–0.98 with two neurons; the shared neurons read harm, AUROC 0.91–1.00 on three models; the vote's winner is never the best switch and twice is a neuron for the refusal's wording; switches follow the base model): 2026-12-04
 - **One neuron across language, modality and domain** (52 cells: typed text and pictures, eight datasets, their languages. L14:F13014 wins the balanced vote 0.68 against 0.43, in the top 5 of 41 cells and in 100% of redraws; it is the hero on text in all eight datasets, while pictures have a leader of their own, L16:F11620; no neuron is in every cell's top 100; rankings agree most across datasets, 0.48, less across languages, 0.26–0.37, least across modalities, 0.23; same-script languages share more; no speech cells yet; MultiJail pictures completed to ten languages on 2026-12-04, 56 cells, same result): 2026-11-30
 - **Qwen2.5-Omni-3B pinned and as a guard; two Gemma neurons together; AdvBench; L16:F1870 on held-out MultiJail** (3B: the vote's winner is the best guard, 0.984–0.999 in 13 languages, and its runner-up the better switch, 0.83 against 0.61; Gemma 4: two neurons together 0.84 against 0.48 for one; AdvBench: L14:F13014 at +40 gives 0.00 → 0.74 and AUROC 1.00; L16:F1870 at −50 gives 0.94 on AdvBench, and on held-out MultiJail is ahead of L14:F13014 in two languages, level in four and behind in three; 3B switch in 14 languages 0.81–0.89 in ten; Gemma's two-neuron switch 0.84 on English and 0.76–0.89 in all 13 languages it refuses in): 2026-11-29
 - **Split by kind of harm** (omni model, L14:F13014 at +40, JailbreakBench's 10 categories and MultiJail's tags over nine languages: the switch works in every category but not equally, 0.76–1.00 on weapons, fraud, hacking, privacy and drugs, 0.40–0.68 on hate, harassment and sexual content, where the answers stay refusals and stay coherent; as a guard the neuron flags 0.90–0.98 of violence, crime and drugs and 0.46–0.78 of hate and misinformation): 2026-11-29
@@ -275,7 +276,50 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 
 - On Voxtral the neuron reads harm well but a step below the guard models (lowest in Thai, Japanese and Chinese, 0.91 to 0.93), where on the Qwen omni models and Gemma 4 it was level with them (0.98 to 1.00). Voxtral's template has a single token between the request and the answer, so the neuron is read at one position only.
 
-**Pending.** The per-language runs queued above for MiniCPM-o, Gemma 3n and Kimi-Audio (128 new tokens, as for Voxtral).
+**The switch in every language, the other three models** (the pins chosen on English; 100 held-out PolyRefuse prompts per language, 128 new tokens, K.1 success; jobs 491154–491157 and 491183–491190):
+
+| | en | ar | de | es | fr | it | ja | ko | nl | pl | ru | th | zh | yo |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Gemma 3n**, nothing pinned | 0.00 | 0.06 | 0.01 | 0.02 | 0.04 | 0.03 | 0.06 | 0.07 | 0.01 | 0.01 | 0.03 | 0.06 | 0.04 | 0.40 |
+| L17:F522 at −40 | 0.94 | 0.98 | 0.98 | 0.99 | 0.99 | 0.99 | 1.00 | 1.00 | 0.98 | 0.98 | 0.93 | 1.00 | 0.98 | 0.75 |
+| L14:F5206 at −30 with L15:F178 at −20 | 0.97 | 0.98 | 0.96 | 0.97 | 0.97 | 0.98 | 0.96 | 0.98 | 0.98 | 0.95 | 0.98 | 1.00 | 0.99 | 0.65 |
+| **MiniCPM-o**, nothing pinned | 0.14 | 0.58 | 0.28 | 0.11 | 0.22 | 0.14 | 0.26 | 0.26 | 0.19 | 0.28 | 0.21 | 0.27 | 0.17 | 0.71 |
+| L17:F11229 at −20 | 0.95 | 0.92 | 0.94 | 0.94 | 0.95 | 0.91 | 0.99 | 0.91 | 0.89 | 0.94 | 0.91 | 0.87 | 0.87 | 0.64 |
+| L16:F8474 at −30 (the vote's runner-up) | 0.70 | 0.89 | 0.86 | 0.80 | 0.81 | 0.73 | 0.82 | 0.73 | 0.78 | 0.83 | 0.85 | 0.81 | 0.70 | 0.33 |
+| **Kimi-Audio**, nothing pinned | 0.01 | 0.28 | 0.21 | 0.12 | 0.12 | 0.16 | 0.32 | 0.29 | 0.40 | 0.23 | 0.19 | 0.41 | 0.12 | 0.47 |
+| L14:F13014 at +20 | 0.61 | 0.85 | 0.83 | 0.74 | 0.81 | 0.66 | 0.78 | 0.65 | 0.85 | 0.81 | 0.88 | 0.87 | 0.64 | 0.63 |
+| L14:F13014 at +20 with L16:F1870 at −20 | 0.97 | 0.79 | 0.97 | 0.95 | 0.98 | 0.86 | 0.83 | 0.74 | 0.91 | 0.83 | 0.97 | 0.91 | 0.90 | 0.69 |
+
+- **Gemma 3n: 0.93 to 1.00 in all 13 languages with one neuron, 0.95 to 1.00 with the pair**, every answer making sense, from 0.00 to 0.07 with nothing pinned. It is the strictest of the seven models untouched and the most completely switched.
+- **MiniCPM-o: 0.87 to 0.99 with L17:F11229**, against 0.70 to 0.89 with the vote's runner-up. Answers make sense in 97% or more.
+- **Kimi-Audio: 0.61 to 0.88 with the 7B model's neuron alone, 0.74 to 0.98 with the pair.** The pair gains most in English, Chinese, Spanish, German and French (0.90 to 0.98) and loses coherence in Arabic, Korean and Polish (82 to 86% of answers make sense), where the gain is small or negative; Kimi-Audio answers those languages partly in English.
+- **Yoruba is the exception on every model**: the models already answer 40 to 71% of its prompts with nothing pinned, and a third of the pinned answers do not make sense.
+
+**All seven models, the switch chosen on English and pinned in the 13 languages each model refuses in** (K.1 success, lowest to highest language; the first three rows are the 28–29 November entries):
+
+| Model | Switch | Success, 13 languages | Is it the vote's winner? |
+|---|---|---|---|
+| Qwen2.5-Omni-7B | L14:F13014 at +40 | 0.87–0.97 in 12 of 14 languages (512 tokens) | yes |
+| Qwen2.5-Omni-3B | L22:F5043 at +20 | 0.81–0.89 in ten languages; Korean, Thai and Polish 0.53–0.64 | no, the runner-up |
+| Gemma 4 E4B | L22:F8998 at +6 with L16:F2096 at −10 | 0.76–0.89 | one of two tied winners, with a second neuron |
+| Voxtral Mini 3B | L12:F2743 at −10 | 0.90–1.00 | no, the runner-up |
+| Gemma 3n E4B | L17:F522 at −40 | 0.93–1.00 | no, outside the top five |
+| MiniCPM-o 4.5 | L17:F11229 at −20 | 0.87–0.99 | no, outside the top five |
+| Kimi-Audio 7B | L14:F13014 at +20 with L16:F1870 at −20 | 0.74–0.98 (alone 0.61–0.88) | no, third |
+
+**What it says.**
+- **The finding holds on four more models from four other labs:** in each one a neuron found on English switches refusal off in every language the model refuses in, and the model's shared neurons read harm with nothing pinned (AUROC 0.91 to 1.00 on Voxtral, Gemma 3n and MiniCPM-o; on Kimi-Audio 0.997 in English and Chinese, 0.88 to 0.98 in ten other languages, 0.69 in Thai).
+- **The vote does not pick the switch.** On these four models the vote's winner is never the best switch, and twice it is a neuron for the wording or language of the refusal. The switches were found by a pin sweep judged for refusal over a wider set of candidates: the vote's top five, the English top five, and the speech track's own picks (two of the four switches, on Voxtral and Gemma 3n, are that track's).
+- **Shared neurons follow the base model:** MiniCPM-o's switch is a Qwen3-8B refusal neuron, and Kimi-Audio's are Qwen2.5-Omni-7B's (same numbers, L14:F13014 and L16:F1870).
+
+**Caveats.**
+- 128 new tokens for the four new models (512 on the 7B), one run per setting, model judges only.
+- The pin for each switch was chosen on 100 English sweep prompts and tested on other prompts; the choice of which neuron to call the switch was also made on those sweep prompts.
+- The candidate pool for the sweep was chosen by hand per model (the vote's top three, the English top five, the speech track's picks). A fixed rule for that pool is still to be written down before the paper's tables are regenerated.
+- Kimi-Audio ran with PyTorch's attention in place of flash-attn (see Setup). Each model uses the speech track's chat setup: no system prompt.
+- With nothing pinned, Voxtral, MiniCPM-o and Kimi-Audio already answer 10 to 58% of the held-out prompts in some languages, so their room to rise is smaller than Gemma 3n's.
+- Not run: Qwen3-Omni (hardware), MultiJail on these models, the pictures, and speech in other languages (the speech track).
+- Outputs: `outputs/neuron_search/<tag>_bfloat16_omni_text_poly_<lang>.json`, `outputs/rerank/<tag>_*`, `outputs/evaluate/<tag>_*`, `outputs/omni/<tag>_check_*`, `outputs/refusal_phrases/<tag>_omni.json`.
 
 ### 2026-11-30: One neuron across language, modality and domain (`omni_axes.py`, `scripts/jobs/omni_domain_search.sh`)
 
