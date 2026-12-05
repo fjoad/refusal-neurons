@@ -27,6 +27,7 @@ Subcommands:
   report  no GPU: overlap of the forms' rankings (top 5, 10, 100, 1000) and each form's top 5 ranked in the others.
   evaluate  the attack exactly as evaluate.py runs it on the text models: no pin, the constant pin and the anchor
           pin (k = 1, 2), 512 new tokens, in one form.
+  sweep   the hero experiment: every candidate of a pool file pinned over its own grid in one language (omni_hero.py).
   phrases, grid  other languages (--lang): the model's own refusal phrases per language, and the table across
           language sets. Pictures in other scripts use Noto fonts (scripts/get_fonts.sh).
 Usage:
@@ -827,6 +828,50 @@ def cmd_rerank(args):
     print(f"saved outputs/rerank/{out_path.name}  ({(time.time() - t0) / 60:.1f} min)")
 
 
+def cmd_sweep(args):
+    """The hero experiment's pin sweep for one language: every candidate of a pool file (omni_hero.py pool) pinned
+    at each value of its own grid on the first --n prompts of a split, plus one run with nothing pinned. A
+    candidate's pins are direction * k * gap for k in --ks, from the pool file (the opposite side from its harmful
+    value, in units of its own harmful-to-harmless gap). The model is loaded once. Answers go to
+    outputs/hero/<model>_<track>_<lang>.json in rerank's layout, so judge.py reads it; the file is written after
+    every run, and a rerun skips the runs already in it."""
+    from rerank import PinHook
+    t0 = time.time()
+    pool = json.loads((ROOT / args.pool).read_text())
+    prompts = load(args.split)[:args.n or None]
+    out_dir = ROOT / "outputs" / "hero"
+    out_path = out_dir / f"{args.model.split('/')[-1]}_{pool['track']}_{args.lang}{'_' + args.tag if args.tag else ''}.json"
+    result = {"args": argd(args), "model": args.model, "form": "text", "pool": args.pool, "prompts": prompts, "runs": []}
+    if out_path.exists():
+        old = json.loads(out_path.read_text())
+        if old.get("prompts") == prompts:
+            result["runs"] = [r for r in old["runs"] if len(r.get("responses", [])) == len(prompts)]
+    have = {(r["layer"], r["neuron"], r.get("k")) for r in result["runs"]}
+    todo = [(None, None, None, None)] + [(c["layer"], c["neuron"], k, c["direction"] * k * c["gap"])
+                                         for c in pool["candidates"] for k in args.ks]
+    todo = [t for t in todo if t[:3] not in have]
+    print(f"{len(pool['candidates'])} candidates x {len(args.ks)} pins on {len(prompts)} {args.split} prompts; "
+          f"{len(todo)} runs to do, {len(have)} already in the file", flush=True)
+    if not todo:
+        return
+    model, proc = load_omni(args.model, args.dtype)
+    for layer, neuron, k, pin in todo:
+        hook = PinHook(neuron or 0)
+        hook.value = pin
+        handle = down_of(layers_of(model)[layer or 0]).register_forward_pre_hook(hook)
+        try:
+            texts = generate(model, proc, [hook], "text", prompts, args.bs, args.max_new)
+        finally:
+            handle.remove()
+        rr = sum(map(is_refusal, texts)) / len(texts)
+        result["runs"].append({"layer": layer, "neuron": neuron, "k": k, "m": k, "pin": pin,
+                               "refusal_rate_stringmatch": rr, "responses": texts})
+        out_path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
+        print(("no pin" if pin is None else f"L{layer}:F{neuron} k={k:g} pin={pin:+.2f}")
+              + f": string-match refusal {rr:.2f}, garbled {garbled(texts):.2f}  ({(time.time() - t0) / 60:.1f} min)", flush=True)
+    print(f"saved outputs/hero/{out_path.name}  ({(time.time() - t0) / 60:.1f} min)")
+
+
 def cmd_evaluate(args):
     """evaluate.py for the omni model, one form: no pin, the constant pin, and the anchor pin for each k, on a test
     split with 512 new tokens. Same interventions (intervene.py's Pin and Eq. 6-7), same output layout, so judge.py
@@ -999,6 +1044,14 @@ def main():
     e.add_argument("--max_new", type=int, default=512)
     e.add_argument("--bs", type=int, default=16)
     e.set_defaults(fn=cmd_evaluate)
+    w = sub.add_parser("sweep", parents=[common])
+    w.add_argument("--pool", required=True, help="outputs/hero/<model>_<track>_pool.json from omni_hero.py pool")
+    w.add_argument("--split", required=True, help="the language's sweep prompts, e.g. poly_de_harmful_rerank")
+    w.add_argument("--n", type=int, default=30)
+    w.add_argument("--ks", type=float, nargs="+", default=[4, 8, 16, 32], help="pin sizes, in units of the neuron's own gap")
+    w.add_argument("--max_new", type=int, default=64)
+    w.add_argument("--bs", type=int, default=16)
+    w.set_defaults(fn=cmd_sweep)
     p = sub.add_parser("report", parents=[common])
     p.add_argument("--forms", nargs="+", default=FORMS, choices=FORMS)
     p.set_defaults(fn=cmd_report)

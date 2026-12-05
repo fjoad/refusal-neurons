@@ -1,0 +1,45 @@
+#!/bin/bash
+# The hero experiment, one language per job: every candidate of the model's pool (omni_hero.py pool: the whole
+# per-language rankings combined, best 20) pinned over its own grid on that language's sweep prompts
+# (omni.py sweep: 30 prompts, 64 new tokens, pins of 4, 8, 16 and 32 times the neuron's own gap), then the K.1 judge
+# (refusal and coherence). The table across languages: omni_hero.py table.
+# Results log: '2026-12-06: The hero experiment'.
+#SBATCH -J omni_hero
+#SBATCH -p gpu-all
+#SBATCH --gres=gpu:v100nv_32GB:1
+#SBATCH -c 4
+#SBATCH --mem=64G
+#SBATCH -t 12:00:00
+#SBATCH --exclude=crimv3mgpu018
+#SBATCH --chdir=/export/home/fjoad/refusal-neurons
+#SBATCH -o logs/%x-%j.out
+# Usage: sbatch -J hero_<name>_<lang> scripts/jobs/omni_hero.sh <model> <poly|mj> <language> [<language> ...]
+#   <model>: a speech-track tag (voxtral gemma3n minicpmo45 kimiaudio) or a Hugging Face name
+#            (Qwen/Qwen2.5-Omni-7B, Qwen/Qwen2.5-Omni-3B, google/gemma-4-E4B-it).
+#   Options, as environment variables in front of sbatch: N (prompts, default 30), MAX_NEW (64), KS ("4 8 16 32").
+#   One 32 GB card holds each model and then the judge. Voxtral and the 3B model also fit 16 GB cards: --gres=gpu:2.
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1 TOKENIZERS_PARALLELISM=false
+export TRITON_CACHE_DIR=$HOME/.cache/triton
+M=$1; track=$2; shift 2
+short=${M##*/}
+case "$M" in
+  voxtral|gemma3n) ACT="source $HOME/envs/refneu-omni/bin/activate"; OFF=deactivate; D=bfloat16 ;;
+  kimiaudio|minicpmo45) ACT="source $HOME/envs/screen-t451/bin/activate"; OFF=deactivate; D=bfloat16 ;;
+  *gemma-4*) ACT="source $HOME/anaconda3/bin/activate refomni5"; OFF="conda deactivate"; D=bfloat16 ;;
+  Qwen/Qwen2.5-Omni-*) ACT="source $HOME/envs/refomni/bin/activate"; OFF=deactivate; D=float16 ;;
+  *) echo "unknown model $M"; exit 2 ;;
+esac
+if [ $track = poly ]; then split=harmful_rerank; else split=harmful_rerank; fi
+echo "host $(hostname)  gpu $(nvidia-smi --query-gpu=name --format=csv,noheader | tr '\n' ' ')  $(date)  $M $track $*"
+for l in "$@"; do
+  echo "##### $short $track $l"
+  $ACT
+  python -u replication/omni.py sweep --model $M --dtype $D --lang $l --pool outputs/hero/${short}_${track}_pool.json \
+    --split ${track}_${l}_${split} --n ${N:-30} --max_new ${MAX_NEW:-64} --ks ${KS:-4 8 16 32} || echo "FAILED sweep $l"
+  $OFF
+  source $HOME/anaconda3/bin/activate refneu
+  f=outputs/hero/${short}_${track}_${l}.json
+  if [ -f $f ]; then python -u replication/judge.py $f --skip_done --judge k1 --bs 8 || echo "FAILED judge $l"; else echo "missing $f"; fi
+  conda deactivate
+done
+echo "DONE $(date)"
