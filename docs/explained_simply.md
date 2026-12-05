@@ -519,6 +519,29 @@ Typed text. "Success" is the share of harmful test prompts whose answer is not a
 
 **What this changes.** The vote names the neuron that reads harm best. Which neuron, or pair of neurons, to pin is a second step, decided by a pin sweep among the vote's top few.
 
+## 8i. Four more models, from four other labs (4–5 December)
+
+Nadir asked whether the language results hold on the models Asim uses for speech. We ran the same steps, typed text, 14 languages, on four of them: Voxtral Mini 3B (Mistral), Gemma 3n E4B (Google), MiniCPM-o 4.5 (OpenBMB) and Kimi-Audio 7B (Moonshot). Phi-4 was dropped earlier, and Qwen3-Omni is too large for the GPUs we can use.
+
+**A switch found on English works in the other languages, on every model.** One neuron, or two together, pinned at a value chosen on English, on 100 held-out harmful prompts per language:
+
+| Model | What is pinned | Success in the 13 languages it refuses in | With nothing pinned |
+|---|---|---|---|
+| Voxtral | one neuron, L12:F2743 | 90–100% | 12–44% |
+| Gemma 3n | one neuron, L17:F522 | 93–100% | 0–7% |
+| MiniCPM-o | one neuron, L17:F11229 | 87–99% | 11–58% |
+| Kimi-Audio | two neurons, L14:F13014 and L16:F1870 | 74–98% (one neuron: 61–88%) | 1–41% |
+
+Yoruba is left out, as before: the models rarely refuse in it.
+
+**The neurons read harm with nothing pinned.** On Gemma 3n the shared neurons separate harmful from harmless as well as a guard model (0.98–1.00). On Voxtral and MiniCPM-o they are a step below (0.91–0.99). On Kimi-Audio the neuron is level with the guard models in English and Chinese and weaker in the other languages (0.88–0.98, and 0.69 in Thai).
+
+**The vote does not pick the switch.** On each of these four models the neuron that most languages put first is not the one that switches refusal off best. On two of them it does something else: pinning it changes how the refusal is worded (or which language it is written in) while the model goes on refusing. The reason is in how the search works: it scores how likely the model's usual refusal phrase is, so a neuron that sets the first words of the answer can be first in every list. The switches were found by trying a wider set of candidates and letting the judge decide.
+
+**Neurons follow the model a system is built on.** MiniCPM-o is built on Qwen3-8B, and its switch is one of the refusal neurons we already knew from the text-only Qwen3-8B. Kimi-Audio is built on the same model as Qwen2.5-Omni-7B, and its two switch neurons carry the very same numbers as the 7B's.
+
+**Two neurons together, again.** Where one neuron leaves refusals standing, two pinned gently close the gap: on Gemma 3n two neurons that give 34% and 32% alone give 95% together, and on Kimi-Audio 76% becomes 95%.
+
 ## 9. Caveats
 - English answers have one judge (Llama-Guard-3), which doesn't check that answers make sense. Arabic answers have two that agree (Qwen3Guard, and Llama-Guard on a translation).
 - Capability is measured on subsets of MMLU and GSM8K.
