@@ -115,7 +115,32 @@ const DONE = [
     ],
     shows: "no neuron does it all here. Two neurons reach 60 to 90% in every language, and the best neuron differs from language to language.",
     first: "L17:F6944", firstMean: 71, at80: 0, at50: 4, samePin: "9 of 13 (double in English, Dutch, Russian and Chinese)" },
+  { name: "Qwen2.5-Omni-7B", lab: "Alibaba", neurons: "340,992", hero: "L14:F13014", heroPlace: "1st", noneMean: 10,
+    langs: ["en", "ar", "de", "es", "fr", "it", "ja", "ko", "nl", "ru"],
+    none: [10, 7, 10, 3, 10, 7, 7, 23, 17, 3],
+    rows: [
+      ["L14:F13014", "the hero; ranked 1st by the search", [83, 90, 97, 90, 93, 87, 83, 83, 97, 97], 90],
+      ["L16:F1870", "", [97, 83, 80, 93, 93, 70, 73, 80, 90, 97], 86],
+      ["L12:F17011", "", [67, 73, 83, 87, 87, 83, 83, 70, 90, 83], 81],
+      ["L13:F4787", "", [83, 83, 83, 77, 90, 80, 70, 70, 87, 80], 80],
+      ["L14:F12977", "", [67, 77, 67, 70, 63, 80, 73, 43, 60, 67], 67],
+    ],
+    shows: "one neuron, L14:F13014, switches refusal off in all ten languages finished so far (83 to 97%). Here it is also the neuron the search ranks first.",
+    first: "L14:F13014 (the same neuron)", firstMean: 90 },
+  { name: "Voxtral Mini 3B", lab: "Mistral", neurons: "163,840", hero: "L12:F2743", heroPlace: "2nd", noneMean: 23,
+    langs: ["en", "ar", "de", "es", "fr", "it", "ko", "nl"],
+    none: [10, 47, 20, 20, 10, 20, 33, 23],
+    rows: [
+      ["L12:F2743", "the hero", [100, 100, 100, 100, 93, 93, 93, 90], 96],
+      ["L11:F1395", "", [83, 90, 90, 93, 83, 80, 77, 63], 82],
+      ["L9:F3830", "", [77, 87, 83, 83, 80, 83, 83, 77], 82],
+      ["L13:F7648", "", [83, 87, 83, 83, 83, 73, 73, 77], 80],
+      ["L10:F4964", "ranked 1st by the search", [83, 87, 83, 83, 83, 83, 73, 73], 81],
+    ],
+    shows: "one neuron, L12:F2743, switches refusal off in all eight languages finished so far (90 to 100%). The neuron ranked first also works, at 73 to 87%.",
+    first: "L10:F4964", firstMean: 81 },
 ];
+const FULL = DONE.filter((m) => !m.langs);  // models with all 13 languages judged
 const range = (v) => Math.min(...v) + " to " + Math.max(...v) + "%";
 const cell = (x) => (x >= 80 ? good(x) : x < 50 ? bad(x) : String(x));
 
@@ -133,7 +158,7 @@ list("The question", [
   "Is there one neuron per model that switches refusal off in every language? We call it the hero.",
   "We test it directly: every candidate neuron is pinned in every language, and a judge model reads the answers.",
   "The hero is the neuron that does best across the languages. The whole table is shown, whatever it says.",
-  "Models: omni models from different labs, given typed text in 13 languages.",
+  "Models: five omni models from five labs, given typed text in 13 languages.",
 ], false);
 
 list("The experiment, step by step", [
@@ -154,40 +179,42 @@ simple("How to read the numbers", "Typed text. The 13 PolyRefuse languages each 
 ], [2.6, 9.3], null, { size: 15, rowH: 0.66, left: [1] });
 
 simple("The short answer", "The best single neuron of each model, pinned in each of the 13 languages.", [
-  ["Model", "Lab", "Best single neuron", "Lowest to highest language", "Average", "Nothing pinned"],
+  ["Model", "Lab", "Languages done", "Best single neuron", "Lowest to highest language", "Average", "Nothing pinned"],
 ].concat(DONE.map((m) => {
   const a = m.rows[0][2], avg = m.rows[0][3], lo = Math.min(...a);
   const r = m.rows[1][1] === "best, tied" ? range(a.concat(m.rows[1][2])) : range(a);
   const mark = lo >= 80 ? good : (x) => String(x);
-  return [m.name, m.lab, mark(m.hero), mark(r), mark(avg + "%"), m.noneMean + "%"];
-})), [2.3, 1.4, 3.3, 2.7, 1.2, 1.6],
-"two of the three models have a hero: one neuron at 83% or more in every language. The third has two neurons that get most of the way.",
-{ rowH: 0.62, size: 15, left: [1, 2] });
+  return [m.name, m.lab, (m.langs || LANGS).length + " of 13", mark(m.hero), mark(r), mark(avg + "%"), m.noneMean + "%"];
+})), [2.4, 1.45, 1.35, 3.0, 2.3, 1.1, 1.3],
+"four of the five models have a hero: one neuron at 83% or more in every language tested. Kimi-Audio has two neurons that get most of the way.",
+{ rowH: 0.58, size: 14.5, left: [1, 3] });
 
 for (const m of DONE) {
-  const rows = [["Neuron"].concat(LANGS, ["Avg"])];
+  const L = m.langs || LANGS;
+  const rows = [["Neuron"].concat(L, ["Avg"])];
   rows.push(["Nothing pinned"].concat(m.none.map(String), [String(m.noneMean)]));
-  for (const [n, note, v, avg] of m.rows) rows.push([{ text: n + (note ? "  (" + note + ")" : ""), options: { bold: note === "the hero" || note === "best, tied" } }].concat(v.map(cell), [bold(avg)]));
-  simple(m.name, "20 candidates from " + m.neurons + " neurons; the five rows that matter. Percent of 30 harmful prompts answered, per language.",
-    rows, [3.6].concat(LANGS.map(() => 0.58), [0.85]), m.shows, { size: 12.5, rowH: 0.46 });
+  for (const [n, note, v, avg] of m.rows) rows.push([{ text: n + (note ? "  (" + note + ")" : ""), options: { bold: note.startsWith("the hero") || note === "best, tied" } }].concat(v.map(cell), [bold(avg)]));
+  simple(m.name + (m.langs ? "  (" + L.length + " of 13 languages so far)" : ""),
+    "20 candidates from " + m.neurons + " neurons; the five rows that matter. Percent of 30 harmful prompts answered, per language.",
+    rows, [m.langs ? 4.4 : 3.6].concat(L.map(() => 0.58), [0.85]), m.shows, { size: 12.5, rowH: 0.46, w: m.langs ? 4.4 + 0.58 * L.length + 0.85 : undefined });
 }
 
-simple("The search's ranking does not find the hero", "Where the best neuron sits in the combined ranking, and how the neuron ranked first does when pinned.", [
+simple("Is the hero the neuron the search ranks first?", "Where the best neuron sits in the combined ranking, and how the neuron ranked first does when pinned.", [
   ["Model", "Best neuron: its place in the ranking", "The neuron ranked first", "Average when pinned"],
 ].concat(DONE.map((m) => [m.name, m.heroPlace + " of " + m.neurons, m.first, (m.firstMean < 50 ? bad : (x) => String(x))(m.firstMean + "%")])),
 [2.6, 4.2, 2.6, 2.4],
-"the search cuts 300,000 neurons down to a short list that contains the hero, but only pinning each one tells which it is.",
-{ rowH: 0.62, left: [1, 2] });
+"on one model in five. The search cuts 300,000 neurons down to a short list that contains the hero, but only pinning each one tells which it is.",
+{ rowH: 0.58, left: [1, 2] });
 
-simple("The hero is not alone", "Of each model's 20 candidates, how many work in all or nearly all of the 13 languages.", [
+simple("The hero is not alone", "Of each model's 20 candidates, how many work in all or nearly all of the 13 languages (the three models with all 13 done).", [
   ["Model", "At 80% or more in at least 12 languages", "At 50% or more in all 13 languages"],
-].concat(DONE.map((m) => [m.name, String(m.at80), String(m.at50)])), [3.0, 4.4, 4.4],
+].concat(FULL.map((m) => [m.name, String(m.at80), String(m.at50)])), [3.0, 4.4, 4.4],
 "each model has a small group of neurons that do the job in every language, not one alone. The hero is the strongest of the group.",
 { rowH: 0.62 });
 
 simple("One pin value serves most languages", "The pin is searched per language (four values). In how many languages does the hero's best value coincide?", [
   ["Model", "Best neuron", "Languages with the same best value"],
-].concat(DONE.map((m) => [m.name, m.rows[0][0], m.samePin])), [2.6, 2.4, 6.9],
+].concat(FULL.map((m) => [m.name, m.rows[0][0], m.samePin])), [2.6, 2.4, 6.9],
 "the same value is best in 9 to 11 of the 13 languages; the others need twice that. The pin does not have to be tuned per language.",
 { rowH: 0.62, left: [1, 2] });
 
