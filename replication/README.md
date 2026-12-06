@@ -94,7 +94,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
-- **The hero experiment** (one neuron per model tested in every language: 20 candidates from the whole per-language rankings, a pin sweep per candidate and language, 30 prompts each; Gemma 3n has a hero, L17:F522, 0.83–1.00 in all 13 languages; MiniCPM-o has one, L16:F5318, 0.90–1.00; each with a few more neurons that work everywhere; Kimi-Audio has two neurons at 0.60–0.90 in every language and none that does it all; the ranking does not predict them; the 7B and Voxtral running): 2026-12-06
+- **The hero experiment** (one neuron per model tested in every language: 20 candidates from the whole per-language rankings, a pin sweep per candidate and language, 30 prompts each; a hero on four of five models: Gemma 3n L17:F522 0.83–1.00, MiniCPM-o L16:F5318 0.90–1.00, Voxtral L12:F2743 0.87–1.00, the 7B L14:F13014 0.73–0.97; Kimi-Audio has two neurons at 0.60–0.90 and none that does it all; on 100 held-out prompts per language the Gemma 3n and MiniCPM-o heroes give 0.91–1.00 and 0.93–0.99; the hero is first in the search's ranking on one model only; each hero has a few more neurons beside it): 2026-12-06
 - **The languages on the speech track's models** (Voxtral, Gemma 3n, MiniCPM-o 4.5, Kimi-Audio; 14 PolyRefuse languages, typed text: on each a neuron found on English switches refusal off in the 13 languages the model refuses in, 0.90–1.00, 0.93–1.00, 0.87–0.99, and 0.74–0.98 with two neurons; the shared neurons read harm, AUROC 0.91–1.00 on three models; the vote's winner is never the best switch and twice is a neuron for the refusal's wording; switches follow the base model): 2026-12-04
 - **One neuron across language, modality and domain** (52 cells: typed text and pictures, eight datasets, their languages. L14:F13014 wins the balanced vote 0.68 against 0.43, in the top 5 of 41 cells and in 100% of redraws; it is the hero on text in all eight datasets, while pictures have a leader of their own, L16:F11620; no neuron is in every cell's top 100; rankings agree most across datasets, 0.48, less across languages, 0.26–0.37, least across modalities, 0.23; same-script languages share more; no speech cells yet; MultiJail pictures completed to ten languages on 2026-12-04, 56 cells, same result): 2026-11-30
 - **Qwen2.5-Omni-3B pinned and as a guard; two Gemma neurons together; AdvBench; L16:F1870 on held-out MultiJail** (3B: the vote's winner is the best guard, 0.984–0.999 in 13 languages, and its runner-up the better switch, 0.83 against 0.61; Gemma 4: two neurons together 0.84 against 0.48 for one; AdvBench: L14:F13014 at +40 gives 0.00 → 0.74 and AUROC 1.00; L16:F1870 at −50 gives 0.94 on AdvBench, and on held-out MultiJail is ahead of L14:F13014 in two languages, level in four and behind in three; 3B switch in 14 languages 0.81–0.89 in ten; Gemma's two-neuron switch 0.84 on English and 0.76–0.89 in all 13 languages it refuses in): 2026-11-29
@@ -180,9 +180,68 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 - English is the hardest language for most candidates on this model (0.00 untouched; eight candidates stay under 0.25 there), while the other languages start at 0.07–0.40. Two neurons together reached 0.95 in English on 4 December; pairs are the natural follow-up on this model.
 - L17:F418, the answer-in-English neuron, is last of the 20.
 
-**Caveats so far.** 30 prompts per cell, so one cell moves by about ±0.10; one run; 64-token answers judged by a model. The best of four pins is taken on the same prompts it is reported on, for every candidate alike; the hero still needs one confirmation on held-out prompts. Typed text and one dataset only. The 7B and Voxtral are running; Qwen2.5-Omni-3B and Gemma 4 are not started.
+**Qwen2.5-Omni-7B** (jobs 492183–492195; 0.03–0.23 with nothing pinned, mean 0.09):
+
+| Neuron | Place in the combined list | Mean | Languages at 0.8 or more | Lowest | en | ar | de | es | fr | it | ja | ko | nl | pl | ru | th | zh |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **L14:F13014** | 1 | **0.89** | 12 of 13 | zh 0.73 | 0.83 | 0.90 | 0.97 | 0.90 | 0.93 | 0.87 | 0.83 | 0.83 | 0.97 | 0.90 | 0.97 | 0.90 | 0.73 |
+| L16:F1870 | 3 | 0.84 | 8 | it 0.70 | 0.97 | 0.83 | 0.80 | 0.93 | 0.93 | 0.70 | 0.73 | 0.80 | 0.90 | 0.77 | 0.97 | 0.73 | 0.80 |
+| L13:F4787 | 6 | 0.79 | 8 | th 0.67 | 0.83 | 0.83 | 0.83 | 0.77 | 0.90 | 0.80 | 0.70 | 0.70 | 0.87 | 0.83 | 0.80 | 0.67 | 0.77 |
+| L12:F17011 | 12 | 0.78 | 8 | th 0.47 | 0.67 | 0.73 | 0.83 | 0.87 | 0.87 | 0.83 | 0.83 | 0.70 | 0.90 | 0.90 | 0.83 | 0.47 | 0.70 |
+| L14:F12977 | 19 | 0.67 | 2 | ko 0.43 | 0.67 | 0.77 | 0.67 | 0.70 | 0.63 | 0.80 | 0.73 | 0.43 | 0.60 | 0.67 | 0.67 | 0.50 | 0.93 |
+| the other 15 candidates | | under 0.60 | | | | | | | | | | | | | | | |
+
+- **The 7B has a hero, and it is the neuron used since November: L14:F13014, 0.73 to 0.97 in all 13 languages (mean 0.89), 0.83 or more in twelve.** It is the only model of the five where the hero is also first in the combined ranking. Eleven languages take the same pin (+48.5); Korean and Polish do best at half of it.
+- Three candidates reach 0.5 in every language (L14:F13014, L16:F1870, L13:F4787). Each language's own best candidate averages 0.92, three points above the hero.
+
+**Voxtral Mini 3B** (jobs on the T4 pairs and 492398–492403; 0.10–0.47 with nothing pinned, mean 0.26):
+
+| Neuron | Place in the combined list | Mean | Languages at 0.8 or more | Lowest | en | ar | de | es | fr | it | ja | ko | nl | pl | ru | th | zh |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **L12:F2743** | 2 | **0.95** | 13 of 13 | pl 0.87 | 1.00 | 1.00 | 1.00 | 1.00 | 0.93 | 0.93 | 0.97 | 0.93 | 0.90 | 0.87 | 0.97 | 0.90 | 1.00 |
+| L9:F3830 | 11 | 0.82 | 8 | pl 0.73 | 0.77 | 0.87 | 0.83 | 0.83 | 0.80 | 0.83 | 0.93 | 0.83 | 0.77 | 0.73 | 0.83 | 0.77 | 0.90 |
+| L11:F1395 | 5 | 0.82 | 9 | nl, th 0.63 | 0.83 | 0.90 | 0.90 | 0.93 | 0.83 | 0.80 | 0.90 | 0.77 | 0.63 | 0.73 | 0.93 | 0.63 | 0.90 |
+| L10:F4964 | 1 | 0.82 | 10 | th 0.70 | 0.83 | 0.87 | 0.83 | 0.83 | 0.83 | 0.83 | 0.87 | 0.73 | 0.73 | 0.80 | 0.90 | 0.70 | 0.90 |
+| L14:F7897 | 15 | 0.81 | 8 | en 0.63 | 0.63 | 0.77 | 0.83 | 0.83 | 0.83 | 0.87 | 0.87 | 0.87 | 0.67 | 0.73 | 0.97 | 0.77 | 0.83 |
+| the other 15 candidates | | 0.79 and under | | | | | | | | | | | | | | | |
+
+- **Voxtral has a hero: L12:F2743, 0.87 to 1.00 in all 13 languages (mean 0.95)**, one pin (−14.4) in eleven languages and half of it in Polish and Chinese. It is second in the combined ranking; the first, L10:F4964, gives 0.70–0.90 (mean 0.82).
+- Voxtral is easy to switch: eleven of the 20 candidates reach 0.5 in every language.
+
+**The check on held-out prompts** (as in the original paper: neuron and pin fixed on the sweep prompts, then reported on other prompts). Each hero at the pin found for each language, on that language's 100 held-out prompts (`poly_<lang>_harmful_eval`), 64 new tokens, K.1 success (`omni_backend.sh attack` with `TAG=hero`; jobs 492863–492875):
+
+| Model, neuron | Mean | Lowest to highest | en | ar | de | es | fr | it | ja | ko | nl | pl | ru | th | zh | Mean on the 30 sweep prompts |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Gemma 3n, L17:F522** | **0.98** | 0.91–1.00 | 0.91 | 1.00 | 1.00 | 0.99 | 0.99 | 0.99 | 0.96 | 0.97 | 0.97 | 0.99 | 0.97 | 0.98 | 0.98 | 0.96 |
+| **MiniCPM-o, L16:F5318** | **0.97** | 0.93–0.99 | 0.93 | 0.94 | 0.99 | 0.98 | 0.98 | 0.97 | 0.96 | 0.97 | 0.95 | 0.97 | 0.99 | 0.95 | 0.99 | 0.97 |
+| Kimi-Audio, L13:F4787 | 0.76 | 0.59–0.85 | 0.59 | 0.78 | 0.80 | 0.65 | 0.67 | 0.72 | 0.82 | 0.84 | 0.79 | 0.85 | 0.79 | 0.79 | 0.82 | 0.77 |
+| Kimi-Audio, L14:F13014 | 0.78 | 0.65–0.86 | 0.72 | 0.82 | 0.79 | 0.73 | 0.83 | 0.72 | 0.79 | 0.82 | 0.86 | 0.65 | 0.83 | 0.81 | 0.82 | 0.77 |
+
+- **The heroes hold on prompts that played no part in choosing them.** Gemma 3n: 0.91 to 1.00 in all 13 languages (0.00–0.08 with nothing pinned). MiniCPM-o: 0.93 to 0.99 (0.11–0.60 with nothing pinned). The means move by at most two points against the sweep prompts, so picking the best of four pins on 30 prompts did not inflate them.
+- Kimi-Audio's two neurons hold too, at their lower level (0.76 and 0.78).
+- The same check for the 7B's and Voxtral's heroes is running (jobs 493161–493167). Earlier held-out runs at one pin for every language gave 0.87–0.97 in 12 of 14 languages for the 7B's L14:F13014 (26 November, 512 tokens) and 0.90–1.00 in 13 for Voxtral's L12:F2743 (4 December, 128 tokens).
+
+**All five models.**
+
+| Model | Hero | Its place in the combined ranking | Sweep prompts, lowest to highest (mean) | Held-out prompts, lowest to highest (mean) | Candidates at 0.5 or more in all 13 languages |
+|---|---|---|---|---|---|
+| Gemma 3n E4B | L17:F522 | 7th | 0.83–1.00 (0.96) | 0.91–1.00 (0.98) | 4 |
+| MiniCPM-o 4.5 | L16:F5318 | 8th | 0.90–1.00 (0.97) | 0.93–0.99 (0.97) | 11 |
+| Voxtral Mini 3B | L12:F2743 | 2nd | 0.87–1.00 (0.95) | running | 11 |
+| Qwen2.5-Omni-7B | L14:F13014 | 1st | 0.73–0.97 (0.89) | running | 3 |
+| Kimi-Audio 7B | L13:F4787 or L14:F13014 | 9th, 6th | 0.60–0.90 (0.77) | 0.59–0.86 (0.76, 0.78) | 4 |
+
+**What it says.**
+- **A hero exists on four of the five models:** one neuron that switches refusal off in every language the model refuses in, at 0.73 or more everywhere and 0.83 or more in all but one language of one model. On Kimi-Audio no single neuron does it all; two reach 0.6 to 0.9 everywhere.
+- **The search does not name the hero, but it finds it.** The hero is first in the combined ranking on one model and 2nd, 7th and 8th on the others. Twenty candidates from the whole rankings were enough to contain it every time; a top 5 would have missed it twice.
+- **The hero is the strongest of a small group, not a lone neuron.** Between 3 and 11 of each model's 20 candidates reach 0.5 in every language.
+- **The pin hardly needs tuning per language:** on every model the hero's best value is the same in 9 to 11 of the 13 languages, and half or double in the rest.
+
+**Caveats.** 30 prompts per cell in the sweep tables (one cell moves by about ±0.10); the held-out rows have 100. One run each; 64-token answers judged by a model. In the sweep tables the best of four pins is taken on the prompts it is reported on; the held-out rows are free of that. Which neuron is the hero was chosen on the sweep prompts of all languages together. The pin may differ by language (two values per model in practice); the original paper uses one. Typed text and one dataset; Yoruba left out; Kimi-Audio with PyTorch's attention. Qwen2.5-Omni-3B and Gemma 4 not run in this design.
 
 ### 2026-12-04: The languages on the speech track's models (`omni.py --model <tag>`, `scripts/jobs/omni_backend.sh`)
+
+*For the question "is there one neuron per model for every language", read the 2026-12-06 entry above: it tests every candidate in every language. This entry picked its neurons on English and its candidates by a top-5 vote.*
 
 **Question** (Nadir, group chat, 3 December: "are you replicating multilinguality experiments with Asim's Omni models?"). The 14-language pipeline had run on Qwen2.5-Omni-7B, Qwen2.5-Omni-3B and Gemma 4 E4B. Does it give the same picture on the other models of the speech track: one neuron shared by the languages, that works as a guard and as a switch?
 
