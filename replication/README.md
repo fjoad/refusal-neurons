@@ -160,7 +160,7 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 | the other 12 candidates | | 0.32–0.79 | | | | | | | | | | | | | | | |
 
 - **MiniCPM-o has a hero: L16:F5318, 0.90 to 1.00 in all 13 languages (mean 0.97).** No earlier analysis had named it: it is 8th in the combined list and was not in the vote's top five. Ten languages take the same pin (+16.4), three do best at twice that.
-- **MiniCPM-o has many working neurons:** six candidates reach 0.8 in 12 or 13 languages, and 14 of the 20 reach 0.5 in at least 12. It is the easiest of the models to switch, and it starts higher (0.24 with nothing pinned).
+- **MiniCPM-o has many working neurons:** five candidates reach 0.8 in 12 or 13 languages (a sixth in 11), eleven reach 0.5 in all 13, and 15 of the 20 reach 0.5 in at least 12. It is the easiest of the models to switch, and it starts higher (0.24 with nothing pinned).
 - **The neuron ranked first in every language is 19th of 20 as a switch** (0.36 against 0.24 untouched), as the 4 December sweep found.
 
 **Kimi-Audio 7B** (jobs 492170–492182; 0.00–0.40 with nothing pinned, mean 0.19; PyTorch's attention in place of flash-attn, as on 4 December):
