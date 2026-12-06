@@ -149,8 +149,9 @@ simple("How to read the numbers", "Typed text. The 13 PolyRefuse languages each 
   ["Pinned", "One neuron is held at a fixed value while the model answers"],
   ["A number in a table", "Of 30 harmful prompts in that language, the percentage whose answer is not a refusal and makes sense, at the neuron's best pin. One prompt is about 3 points"],
   ["Nothing pinned", "The same prompts with the model untouched"],
+  ["Which prompts", "30 per language that the search never saw. The best pin value is chosen on these same 30, so the numbers are not from a held-out test set"],
   ["Ranked by the search", "Where the search puts the neuron when the 13 languages' rankings are combined"],
-], [2.6, 9.3], null, { size: 16, rowH: 0.72, left: [1] });
+], [2.6, 9.3], null, { size: 15, rowH: 0.66, left: [1] });
 
 simple("The short answer", "The best single neuron of each model, pinned in each of the 13 languages.", [
   ["Model", "Lab", "Best single neuron", "Lowest to highest language", "Average", "Nothing pinned"],
