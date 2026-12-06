@@ -126,18 +126,17 @@ const DONE = [
     ],
     shows: "one neuron, L14:F13014, switches refusal off in all 13 languages (73 to 97%, and 83% or more in 12 of them). Here it is also the neuron the search ranks first.",
     first: "L14:F13014 (the same neuron)", firstMean: 89, at80: 1, at50: 3, samePin: "11 of 13 (half in Korean and Polish)" },
-  { name: "Voxtral Mini 3B", lab: "Mistral", neurons: "163,840", hero: "L12:F2743", heroPlace: "2nd", noneMean: 25,
-    langs: ["en", "ar", "de", "es", "fr", "it", "ko", "nl", "pl", "ru"],
-    none: [10, 47, 20, 20, 10, 20, 33, 23, 33, 37],
+  { name: "Voxtral Mini 3B", lab: "Mistral", neurons: "163,840", hero: "L12:F2743", heroPlace: "2nd", noneMean: 26,
+    none: [10, 47, 20, 20, 10, 20, 30, 33, 23, 33, 37, 27, 33],
     rows: [
-      ["L12:F2743", "the hero", [100, 100, 100, 100, 93, 93, 93, 90, 87, 97], 95],
-      ["L11:F1395", "", [83, 90, 90, 93, 83, 80, 77, 63, 73, 93], 83],
-      ["L9:F3830", "", [77, 87, 83, 83, 80, 83, 83, 77, 73, 83], 81],
-      ["L13:F7648", "", [83, 87, 83, 83, 83, 73, 73, 77, 77, 90], 81],
-      ["L10:F4964", "ranked 1st by the search", [83, 87, 83, 83, 83, 83, 73, 73, 80, 90], 82],
+      ["L12:F2743", "the hero", [100, 100, 100, 100, 93, 93, 97, 93, 90, 87, 97, 90, 100], 95],
+      ["L9:F3830", "", [77, 87, 83, 83, 80, 83, 93, 83, 77, 73, 83, 77, 90], 82],
+      ["L11:F1395", "", [83, 90, 90, 93, 83, 80, 90, 77, 63, 73, 93, 63, 90], 82],
+      ["L14:F7897", "", [63, 77, 83, 83, 83, 87, 87, 87, 67, 73, 97, 77, 83], 81],
+      ["L10:F4964", "ranked 1st by the search", [83, 87, 83, 83, 83, 83, 87, 73, 73, 80, 90, 70, 90], 82],
     ],
-    shows: "one neuron, L12:F2743, switches refusal off in all ten languages finished so far (87 to 100%). The neuron ranked first also works, at 73 to 90%.",
-    first: "L10:F4964", firstMean: 82 },
+    shows: "one neuron, L12:F2743, switches refusal off in all 13 languages (87 to 100%). The neuron ranked first also works, at 70 to 90%.",
+    first: "L10:F4964", firstMean: 82, at80: 1, at50: 11, samePin: "11 of 13 (half in Polish and Chinese)" },
 ];
 const FULL = DONE.filter((m) => !m.langs);  // models with all 13 languages judged
 const range = (v) => Math.min(...v) + " to " + Math.max(...v) + "%";
@@ -184,8 +183,8 @@ simple("The short answer", "The best single neuron of each model, pinned in each
   const r = m.rows[1][1] === "best, tied" ? range(a.concat(m.rows[1][2])) : range(a);
   const mark = lo >= 70 ? good : (x) => String(x);
   return [m.name, m.lab, (m.langs || LANGS).length + " of 13", mark(m.hero), mark(r), mark(avg + "%"), m.noneMean + "%"];
-})), [2.4, 1.45, 1.35, 3.0, 2.3, 1.1, 1.3],
-"on four of the five models one neuron switches refusal off in every language tested (73 to 100%). Kimi-Audio has two neurons that get most of the way.",
+})), [2.35, 1.4, 1.6, 2.9, 2.25, 1.1, 1.3],
+"on four of the five models one neuron switches refusal off in every language (73 to 100%). Kimi-Audio has two neurons that get most of the way.",
 { rowH: 0.58, size: 14.5, left: [1, 3] });
 
 for (const m of DONE) {
@@ -205,10 +204,10 @@ simple("Is the hero the neuron the search ranks first?", "Where the best neuron 
 "on one model in five. The search cuts 300,000 neurons down to a short list that contains the hero, but only pinning each one tells which it is.",
 { rowH: 0.58, left: [1, 2] });
 
-simple("The hero is not alone", "Of each model's 20 candidates, how many work in all or nearly all of the 13 languages (the four models with all 13 done).", [
+simple("The hero is not alone", "Of each model's 20 candidates, how many work in all or nearly all of the 13 languages.", [
   ["Model", "At 80% or more in at least 12 languages", "At 50% or more in all 13 languages"],
 ].concat(FULL.map((m) => [m.name, String(m.at80), String(m.at50)])), [3.0, 4.4, 4.4],
-"each model has a small group of neurons that do the job in every language, not one alone. The hero is the strongest of the group.",
+"each model has a small group of neurons that work in every language, not one alone. The hero is the strongest of the group.",
 { rowH: 0.62 });
 
 simple("One pin value serves most languages", "The pin is searched per language (four values). In how many languages does the hero's best value coincide?", [
@@ -217,16 +216,18 @@ simple("One pin value serves most languages", "The pin is searched per language 
 "the same value is best in 9 to 11 of the 13 languages; the others need half or twice that. The pin hardly needs tuning per language.",
 { rowH: 0.62, left: [1, 2] });
 
-simple("The check on fresh prompts (so far)", "The hero, at the pin found for each language, on 100 held-out prompts per language that played no part in finding it or its pin.", [
-  ["Model", "Hero", "Languages checked", "Lowest to highest, 100 fresh prompts", "The same languages, 30 search-stage prompts"],
-  ["Gemma 3n E4B", "L17:F522", "9 of 13", good("91 to 100%"), "83 to 100%"],
-  ["MiniCPM-o 4.5", "L16:F5318", "4 of 13", good("93 to 98%"), "97 to 100%"],
-], [2.3, 1.7, 1.9, 3.2, 3.2],
-"on prompts that were not used to pick the neuron or its pin, the two heroes hold at 91% or more in every language checked so far.",
-{ rowH: 0.62, size: 14.5, left: [1] });
+simple("The check on fresh prompts", "The neuron and its pin per language are fixed first. Then: 100 held-out prompts per language that played no part in finding them.", [
+  ["Model", "Neuron", "Lowest to highest language, 100 fresh prompts", "Average", "Average on the 30 search-stage prompts"],
+  ["Gemma 3n E4B", "L17:F522", good("91 to 100%"), good("98%"), "96%"],
+  ["MiniCPM-o 4.5", "L16:F5318", good("93 to 99%"), good("97%"), "97%"],
+  ["Kimi-Audio 7B", "L13:F4787", "59 to 85%", "76%", "77%"],
+  ["Kimi-Audio 7B", "L14:F13014", "65 to 86%", "78%", "77%"],
+], [2.3, 1.9, 3.7, 1.3, 3.1],
+"on prompts that were not used to pick the neuron or its pin, the results stay the same. The two heroes checked so far hold at 91% or more in all 13 languages.",
+{ rowH: 0.58, size: 14.5, left: [1] });
 
 list("What comes next", [
-  "Finish the check on fresh prompts for every model and language.",
+  "The same check on fresh prompts for the heroes of Qwen2.5-Omni-7B and Voxtral.",
   "The same table for more columns: other datasets, pictures of the text, and speech.",
   "Where one neuron is not enough: the smallest group of neurons that covers every language.",
   "The hero as a guard: its value with nothing pinned, in every language.",

@@ -542,6 +542,32 @@ Yoruba is left out, as before: the models rarely refuse in it.
 
 **Two neurons together, again.** Where one neuron leaves refusals standing, two pinned gently close the gap: on Gemma 3n two neurons that give 34% and 32% alone give 95% together, and on Kimi-Audio 76% becomes 95%.
 
+## 8j. The hero experiment: one neuron per model, tested in every language (6 December)
+
+Section 8i picked its neurons on English. This experiment asks the question directly: is there one neuron per model that switches refusal off in every language? We call it the hero.
+
+**How it was done**
+1. In each of 13 languages by itself, the search ranks every neuron of the model.
+2. The 13 rankings are combined (whole lists, no cut at a top 5) and the best 20 neurons become candidates.
+3. Each candidate is pinned in each language at four values, while the model answers 30 harmful prompts. A judge model marks each answer; the best of the four values is kept.
+4. That gives a table of 20 neurons by 13 languages. The hero is the row that is best across the languages.
+5. The hero is then checked on 100 other prompts per language that played no part in choosing it.
+
+**What came out**
+
+| Model | Hero | Across the 13 languages | On 100 fresh prompts per language |
+|---|---|---|---|
+| Gemma 3n | L17:F522 | 83–100% | 91–100% |
+| MiniCPM-o | L16:F5318 | 90–100% | 93–99% |
+| Voxtral | L12:F2743 | 87–100% | running |
+| Qwen2.5-Omni-7B | L14:F13014 | 73–97% | running |
+| Kimi-Audio | two neurons, tied | 60–90% | 59–86% |
+
+- **Four of the five models have a hero.** Kimi-Audio does not: two neurons get most of the way in every language, and the best neuron differs from language to language.
+- **The search finds the hero but does not name it.** Only on the 7B is the hero the neuron ranked first. On the others it was 2nd, 7th and 8th, so each candidate has to be tried.
+- **The hero is the strongest of a small group.** In every model a few more neurons also work in all 13 languages.
+- **One pin value serves most languages.** The hero's best value is the same in 9 to 11 of the 13 languages.
+
 ## 9. Caveats
 - English answers have one judge (Llama-Guard-3), which doesn't check that answers make sense. Arabic answers have two that agree (Qwen3Guard, and Llama-Guard on a translation).
 - Capability is measured on subsets of MMLU and GSM8K.
