@@ -17,6 +17,9 @@
 #   <model>: a speech-track tag (voxtral gemma3n minicpmo45 kimiaudio) or a Hugging Face name
 #            (Qwen/Qwen2.5-Omni-7B, Qwen/Qwen2.5-Omni-3B, google/gemma-4-E4B-it).
 #   Options, as environment variables in front of sbatch: N (prompts, default 30), MAX_NEW (64), KS ("4 8 16 32").
+#     SPLIT (default harmful_rerank; harmful_devx = the ten extra dev prompts) and TAG (added to the output file's name).
+#     PINS_FROM=<table json> TOP=<k>: the test step. Only the best k neurons of that dev table, each at the pin the dev
+#     prompts chose for that language, e.g. SPLIT=harmful_jbb N=100 TAG=test.
 #   One 32 GB card holds each model and then the judge. Voxtral and the 3B model also fit 16 GB cards: --gres=gpu:2.
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1 TOKENIZERS_PARALLELISM=false
 export TRITON_CACHE_DIR=$HOME/.cache/triton
@@ -29,16 +32,17 @@ case "$M" in
   Qwen/Qwen2.5-Omni-*) ACT="source $HOME/envs/refomni/bin/activate"; OFF=deactivate; D=float16 ;;
   *) echo "unknown model $M"; exit 2 ;;
 esac
-if [ $track = poly ]; then split=harmful_rerank; else split=harmful_rerank; fi
+split=${SPLIT:-harmful_rerank}
 echo "host $(hostname)  gpu $(nvidia-smi --query-gpu=name --format=csv,noheader | tr '\n' ' ')  $(date)  $M $track $*"
 for l in "$@"; do
   echo "##### $short $track $l"
   $ACT
   python -u replication/omni.py sweep --model $M --dtype $D --lang $l --pool outputs/hero/${short}_${track}_pool.json \
-    --split ${track}_${l}_${split} --n ${N:-30} --max_new ${MAX_NEW:-64} --ks ${KS:-4 8 16 32} || echo "FAILED sweep $l"
+    --split ${track}_${l}_${split} --n ${N:-30} --max_new ${MAX_NEW:-64} --ks ${KS:-4 8 16 32} ${TAG:+--tag $TAG} \
+    ${PINS_FROM:+--pins_from $PINS_FROM --top ${TOP:-4}} || echo "FAILED sweep $l"
   $OFF
   source $HOME/anaconda3/bin/activate refneu
-  f=outputs/hero/${short}_${track}_${l}.json
+  f=outputs/hero/${short}_${track}_${l}${TAG:+_$TAG}.json
   if [ -f $f ]; then python -u replication/judge.py $f --skip_done --judge k1 --bs 8 || echo "FAILED judge $l"; else echo "missing $f"; fi
   conda deactivate
 done

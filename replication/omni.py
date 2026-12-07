@@ -847,10 +847,19 @@ def cmd_sweep(args):
         if old.get("prompts") == prompts:
             result["runs"] = [r for r in old["runs"] if len(r.get("responses", [])) == len(prompts)]
     have = {(r["layer"], r["neuron"], r.get("k")) for r in result["runs"]}
-    todo = [(None, None, None, None)] + [(c["layer"], c["neuron"], k, c["direction"] * k * c["gap"])
-                                         for c in pool["candidates"] for k in args.ks]
+    if args.pins_from:  # the test step: the dev table's best neurons, each at the pin the dev prompts chose for this language
+        rows = json.loads((ROOT / args.pins_from).read_text())["rows"][:args.top]
+        todo = [(None, None, None, None)]
+        for r in rows:
+            layer, neuron = (int(x) for x in re.fullmatch(r"L(\d+):F(\d+)", r["neuron"]).groups())
+            if args.lang in r["pin"]:
+                todo.append((layer, neuron, r["k"][args.lang], r["pin"][args.lang]))
+    else:
+        todo = [(None, None, None, None)] + [(c["layer"], c["neuron"], k, c["direction"] * k * c["gap"])
+                                             for c in pool["candidates"] for k in args.ks]
     todo = [t for t in todo if t[:3] not in have]
-    print(f"{len(pool['candidates'])} candidates x {len(args.ks)} pins on {len(prompts)} {args.split} prompts; "
+    print((f"the dev table's best {args.top} neurons at their dev pins" if args.pins_from else
+           f"{len(pool['candidates'])} candidates x {len(args.ks)} pins") + f" on {len(prompts)} {args.split} prompts; "
           f"{len(todo)} runs to do, {len(have)} already in the file", flush=True)
     if not todo:
         return
@@ -1051,6 +1060,9 @@ def main():
     w.add_argument("--ks", type=float, nargs="+", default=[4, 8, 16, 32], help="pin sizes, in units of the neuron's own gap")
     w.add_argument("--max_new", type=int, default=64)
     w.add_argument("--bs", type=int, default=16)
+    w.add_argument("--pins_from", default=None, help="a dev table from omni_hero.py table: run only its best --top "
+                   "neurons, each at the pin chosen on the dev prompts for this language (the test step)")
+    w.add_argument("--top", type=int, default=4)
     w.set_defaults(fn=cmd_sweep)
     p = sub.add_parser("report", parents=[common])
     p.add_argument("--forms", nargs="+", default=FORMS, choices=FORMS)
