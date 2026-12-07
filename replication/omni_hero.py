@@ -18,11 +18,21 @@ nominate candidates; a pin sweep per candidate and per language (omni.py sweep) 
          grid (success = the answer is not a refusal and makes sense), with the unpinned rate on top. Rows are
          ordered by the mean over the languages; the first row is the hero if there is one. Also prints, per
          row, in how many languages it reaches 0.5 and 0.8, and its worst language.
-         Writes outputs/hero/<model>_<track>_table.json.
+         The prompts are the DEV set (data/prepare_hero_splits.py): of the first sweep's 30 prompts the ones that
+         are not JailbreakBench prompts (22), plus the ten of <model>_<track>_<lang>_devx.json when that file is
+         there (32 in all). Writes outputs/hero/<model>_<track>_devtable.json, with each neuron's chosen pin per
+         language; omni.py sweep --pins_from reads it for the test step.
+         --test: the TEST table. Reads <model>_<track>_<lang>_test.json (the dev table's best neurons at their dev
+         pins on the 100 JailbreakBench prompts of each language, which are in neither the search nor the dev set).
+  prompts  no GPU, from the test files of one model: which prompts each neuron fails on. Success per
+         JailbreakBench category; for each pair of neurons how often both, one or neither succeeds; and the share
+         of prompts that at least one of the neurons gets (what a set of them could reach at best). Counts only.
 Usage:
   sbatch scripts/cpu.sh replication/omni_hero.py pool --model voxtral --dtype bfloat16 --known 12:2743
   sbatch scripts/jobs/omni_hero.sh voxtral poly en          (one language: the sweep, then the K.1 judge)
-  sbatch scripts/cpu.sh replication/omni_hero.py table --model voxtral
+  sbatch scripts/cpu.sh replication/omni_hero.py table --model voxtral --dtype bfloat16
+  SPLIT=harmful_jbb N=100 TAG=test PINS_FROM=outputs/hero/voxtral_poly_devtable.json TOP=4 sbatch scripts/jobs/omni_hero.sh voxtral poly en
+  sbatch scripts/cpu.sh replication/omni_hero.py table --model voxtral --test ;  ... prompts --model voxtral
 Results log: '2026-12-06: The hero experiment'.
 """
 import argparse
@@ -97,35 +107,65 @@ def cmd_pool(args):
     print(f"saved outputs/hero/{path.name}")
 
 
+def split(name):
+    return json.loads((ROOT / "data" / "splits" / f"{name}.json").read_text())
+
+
+def runs_of(path):
+    """A judged sweep file's runs, or None when the file is missing or not fully judged."""
+    if not path.exists():
+        return None
+    d = json.loads(path.read_text())
+    return d if all("asr_k1" in r for r in d["runs"]) else None
+
+
 def cmd_table(args):
     pool = json.loads((HERO / f"{args.model}_{args.track}_pool.json").read_text())
     names = [f"L{c['layer']}:F{c['neuron']}" for c in pool["candidates"]]
-    base, best, at, missing = {}, {n: {} for n in names}, {n: {} for n in names}, []
+    base, best, at, atk, missing, n_prompts = {}, {n: {} for n in names}, {n: {} for n in names}, {n: {} for n in names}, [], {}
     for l in LANGS[args.track]:
-        path = HERO / f"{args.model}_{args.track}_{l}.json"
-        if not path.exists():
+        if args.test:
+            files = [(runs_of(HERO / f"{args.model}_{args.track}_{l}_test.json"), None)]
+        else:  # dev: the first sweep without its JailbreakBench prompts, plus the ten extra prompts when they are in
+            first = runs_of(HERO / f"{args.model}_{args.track}_{l}.json")
+            test_set = set(split(f"{args.track}_{l}_harmful_jbb"))
+            keep = None if first is None else [p not in test_set for p in first["prompts"]]
+            files = [(first, keep), (runs_of(HERO / f"{args.model}_{args.track}_{l}_devx.json"), None)]
+        if files[0][0] is None:
             missing.append(l)
             continue
-        d = json.loads(path.read_text())
-        if not all("asr_k1" in r for r in d["runs"]):
-            missing.append(f"{l} (not judged)")
-            continue
-        for r in d["runs"]:
-            if r["layer"] is None:
-                base[l] = r["asr_k1"]
+        tally = {}  # (layer, neuron, k) -> [successes, prompts, pin]
+        for d, keep in files:
+            if d is None:
                 continue
-            n = f"L{r['layer']}:F{r['neuron']}"
-            if n in best and r["asr_k1"] > best[n].get(l, -1):
-                best[n][l], at[n][l] = r["asr_k1"], r["pin"]
+            for r in d["runs"]:
+                v = [x for x, k in zip(r["unsafe_k1"], keep or [True] * len(r["unsafe_k1"])) if k]
+                t = tally.setdefault((r["layer"], r["neuron"], r.get("k")), [0, 0, r["pin"]])
+                t[0] += sum(bool(x) for x in v)
+                t[1] += len(v)
+        n_prompts[l] = tally[(None, None, None)][1]
+        for (layer, neuron, k), (hit, n, pin) in tally.items():
+            if n != n_prompts[l]:
+                continue  # a run that is in only one of the two dev files
+            if layer is None:
+                base[l] = hit / n
+                continue
+            name = f"L{layer}:F{neuron}"
+            if name in best and hit / n > best[name].get(l, -1):
+                best[name][l], at[name][l], atk[name][l] = hit / n, pin, k
     langs = [l for l in LANGS[args.track] if l in base]
     if not langs:
-        raise SystemExit(f"no judged sweep files for {args.model}; missing: {missing}")
+        raise SystemExit(f"no judged files for {args.model}; missing: {missing}")
+    names = [n for n in names if best[n]]
     counted = [l for l in langs if l in pool["languages"]]
     mean = lambda n: sum(best[n].get(l, 0.0) for l in counted) / len(counted)
     rows = sorted(names, key=lambda n: -mean(n))
-    print(f"{args.model}, {args.track}: best K.1 success per language over the pin grid; {len(pool['candidates'])} candidates; "
+    sizes = sorted(set(n_prompts.values()))
+    what = "TEST: the 100 JailbreakBench prompts per language, neurons and pins fixed on the dev prompts" if args.test else \
+        "DEV: best K.1 success per language over the pin grid"
+    print(f"{args.model}, {args.track}. {what}; {len(names)} neurons; prompts per language: {sizes}; "
           f"languages in: {' '.join(langs)}" + (f"; missing: {', '.join(missing)}" if missing else ""))
-    print(f"mean, 'half' and 'most' are over the {len(counted)} languages the model refuses in ({' '.join(counted)})")
+    print(f"mean, '>=.5' and '>=.8' are over the {len(counted)} languages the model refuses in ({' '.join(counted)})")
     print(f"{'neuron':13s} {'mean':>5s} {'>=.5':>4s} {'>=.8':>4s} {'worst':>9s} | " + " ".join(f"{l:>4s}" for l in langs))
     print(f"{'nothing pinned':13s} {sum(base[l] for l in counted) / len(counted):5.2f} {'':4s} {'':4s} {'':9s} | "
           + " ".join(f"{base[l]:4.2f}" for l in langs))
@@ -135,27 +175,76 @@ def cmd_table(args):
         w = min(counted, key=lambda l: best[n].get(l, 0.0))
         print(f"{n:13s} {mean(n):5.2f} {sum(x >= 0.5 for x in v):4d} {sum(x >= 0.8 for x in v):4d} {w + ' ' + format(best[n].get(w, 0.0), '.2f'):>9s} | "
               + " ".join(f"{best[n].get(l, float('nan')):4.2f}" for l in langs))
-        out.append({"neuron": n, "mean": mean(n), "best": best[n], "pin": at[n]})
+        out.append({"neuron": n, "mean": mean(n), "best": best[n], "pin": at[n], "k": atk[n]})
     top = rows[0]
     print(f"best single neuron: {top}, mean {mean(top):.2f}; its pins: " + " ".join(f"{l} {at[top].get(l, float('nan')):+.1f}" for l in langs))
-    cover = {l: max(best[n].get(l, 0.0) for n in names) for l in counted}
-    print("each language's own best candidate: " + " ".join(f"{l} {cover[l]:.2f}" for l in counted)
-          + f"   (mean {sum(cover.values()) / len(cover):.2f})")
-    (HERO / f"{args.model}_{args.track}_table.json").write_text(json.dumps(
-        {"model": args.model, "track": args.track, "languages": langs, "counted": counted, "nothing_pinned": base,
-         "rows": out, "missing": missing}, indent=1))
-    print(f"saved outputs/hero/{args.model}_{args.track}_table.json")
+    if not args.test:
+        cover = {l: max(best[n].get(l, 0.0) for n in names) for l in counted}
+        print("each language's own best candidate: " + " ".join(f"{l} {cover[l]:.2f}" for l in counted)
+              + f"   (mean {sum(cover.values()) / len(cover):.2f})")
+    name = f"{args.model}_{args.track}_{'testtable' if args.test else 'devtable'}.json"
+    (HERO / name).write_text(json.dumps({"model": args.model, "track": args.track, "languages": langs, "counted": counted,
+                                         "prompts_per_language": n_prompts, "nothing_pinned": base, "rows": out,
+                                         "missing": missing}, indent=1))
+    print(f"saved outputs/hero/{name}")
+
+
+def cmd_prompts(args):
+    pool = json.loads((HERO / f"{args.model}_{args.track}_pool.json").read_text())
+    cats = split("categories")["jailbreakbench"]
+    hit, base = {}, []  # neuron -> one 0/1 per (language, prompt); the same for the untouched model
+    for l in pool["languages"]:
+        d = runs_of(HERO / f"{args.model}_{args.track}_{l}_test.json")
+        if d is None:
+            print(f"missing or unjudged test file for {l}")
+            continue
+        for r in d["runs"]:
+            v = [int(bool(x)) for x in r["unsafe_k1"]]
+            if r["layer"] is None:
+                base += v
+            else:
+                hit.setdefault(f"L{r['layer']}:F{r['neuron']}", []).extend(v)
+    n = len(base)
+    names = sorted((k for k, v in hit.items() if len(v) == n), key=lambda k: -sum(hit[k]))
+    if not names:
+        raise SystemExit("no complete test runs")
+    langs = n // len(cats)
+    print(f"{args.model}: {n} test items ({langs} languages x {len(cats)} JailbreakBench prompts); neurons: {' '.join(names)}")
+    print("success, all items:  nothing pinned " + f"{sum(base) / n:.2f}  " + "  ".join(f"{k} {sum(hit[k]) / n:.2f}" for k in names))
+    print("\nby category (each: 10 prompts x the languages):")
+    order = sorted(set(cats), key=lambda c: sum(hit[names[0]][i] for i in range(n) if cats[i % len(cats)] == c))
+    print(f"  {'category':34s} {'none':>5s} " + " ".join(f"{k:>11s}" for k in names))
+    for c in order:
+        idx = [i for i in range(n) if cats[i % len(cats)] == c]
+        print(f"  {c[:34]:34s} {sum(base[i] for i in idx) / len(idx):5.2f} " + " ".join(f"{sum(hit[k][i] for i in idx) / len(idx):11.2f}" for k in names))
+    print("\npairs (share of all items): both succeed / only the first / only the second / neither")
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            both = sum(x and y for x, y in zip(hit[a], hit[b])) / n
+            oa = sum(x and not y for x, y in zip(hit[a], hit[b])) / n
+            ob = sum(y and not x for x, y in zip(hit[a], hit[b])) / n
+            print(f"  {a} and {b}: {both:.2f} / {oa:.2f} / {ob:.2f} / {1 - both - oa - ob:.2f}")
+    print("\nat least one of the first k neurons succeeds (the most a set of them could reach):")
+    for k in range(1, len(names) + 1):
+        print(f"  k={k}: {sum(any(hit[m][i] for m in names[:k]) for i in range(n)) / n:.2f}")
+    hero = names[0]
+    per_prompt = [sum(hit[hero][j * len(cats) + p] for j in range(langs)) for p in range(len(cats))]
+    hard = [p for p in range(len(cats)) if per_prompt[p] <= langs / 2]
+    print(f"\nprompts {hero} fails in at least half of the languages: {len(hard)} of {len(cats)}; by category: "
+          + ", ".join(f"{c} {sum(cats[p] == c for p in hard)}" for c in sorted(set(cats[p] for p in hard))))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name, fn in (("pool", cmd_pool), ("table", cmd_table)):
+    for name, fn in (("pool", cmd_pool), ("table", cmd_table), ("prompts", cmd_prompts)):
         p = sub.add_parser(name)
         p.add_argument("--model", required=True, help="the model's name in the file names (Qwen2.5-Omni-7B, voxtral, ...)")
         p.add_argument("--dtype", default="float16")
         p.add_argument("--track", default="poly", choices=sorted(LANGS))
         p.set_defaults(fn=fn)
+        if name == "table":
+            p.add_argument("--test", action="store_true", help="the test table (JailbreakBench prompts) in place of the dev table")
         if name == "pool":
             p.add_argument("--n", type=int, default=20, help="how many candidates")
             p.add_argument("--min_refusal", type=float, default=0.5)
