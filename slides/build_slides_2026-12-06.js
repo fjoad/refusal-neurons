@@ -220,14 +220,15 @@ simple("The check on fresh prompts", "The neuron and its pin per language are fi
   ["Model", "Neuron", "Lowest to highest language, 100 fresh prompts", "Average", "Average on the 30 search-stage prompts"],
   ["Gemma 3n E4B", "L17:F522", good("91 to 100%"), good("98%"), "96%"],
   ["MiniCPM-o 4.5", "L16:F5318", good("93 to 99%"), good("97%"), "97%"],
+  ["Voxtral Mini 3B", "L12:F2743", good("88 to 100%"), good("97%"), "95%"],
+  ["Qwen2.5-Omni-7B", "L14:F13014", good("75 to 95%"), good("88%"), "89%"],
   ["Kimi-Audio 7B", "L13:F4787", "59 to 85%", "76%", "77%"],
   ["Kimi-Audio 7B", "L14:F13014", "65 to 86%", "78%", "77%"],
 ], [2.3, 1.9, 3.7, 1.3, 3.1],
-"on prompts that were not used to pick the neuron or its pin, the results stay the same. The two heroes checked so far hold at 91% or more in all 13 languages.",
-{ rowH: 0.58, size: 14.5, left: [1] });
+"on prompts that were not used to pick the neuron or its pin, the results stay the same: every average is within two points.",
+{ rowH: 0.52, size: 14.5, left: [1] });
 
 list("What comes next", [
-  "The same check on fresh prompts for the heroes of Qwen2.5-Omni-7B and Voxtral.",
   "The same table for more columns: other datasets, pictures of the text, and speech.",
   "Where one neuron is not enough: the smallest group of neurons that covers every language.",
   "The hero as a guard: its value with nothing pinned, in every language.",

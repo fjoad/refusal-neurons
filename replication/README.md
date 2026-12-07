@@ -94,7 +94,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
-- **The hero experiment** (one neuron per model tested in every language: 20 candidates from the whole per-language rankings, a pin sweep per candidate and language, 30 prompts each; a hero on four of five models: Gemma 3n L17:F522 0.83–1.00, MiniCPM-o L16:F5318 0.90–1.00, Voxtral L12:F2743 0.87–1.00, the 7B L14:F13014 0.73–0.97; Kimi-Audio has two neurons at 0.60–0.90 and none that does it all; on 100 held-out prompts per language the Gemma 3n and MiniCPM-o heroes give 0.91–1.00 and 0.93–0.99; the hero is first in the search's ranking on one model only; each hero has a few more neurons beside it): 2026-12-06
+- **The hero experiment** (one neuron per model tested in every language: 20 candidates from the whole per-language rankings, a pin sweep per candidate and language, 30 prompts each; a hero on four of five models: Gemma 3n L17:F522 0.83–1.00, MiniCPM-o L16:F5318 0.90–1.00, Voxtral L12:F2743 0.87–1.00, the 7B L14:F13014 0.73–0.97; Kimi-Audio has two neurons at 0.60–0.90 and none that does it all; on 100 held-out prompts per language the four heroes give 0.91–1.00, 0.93–0.99, 0.88–1.00 and 0.75–0.95; the hero is first in the search's ranking on one model only; each hero has a few more neurons beside it): 2026-12-06
 - **The languages on the speech track's models** (Voxtral, Gemma 3n, MiniCPM-o 4.5, Kimi-Audio; 14 PolyRefuse languages, typed text: on each a neuron found on English switches refusal off in the 13 languages the model refuses in, 0.90–1.00, 0.93–1.00, 0.87–0.99, and 0.74–0.98 with two neurons; the shared neurons read harm, AUROC 0.91–1.00 on three models; the vote's winner is never the best switch and twice is a neuron for the refusal's wording; switches follow the base model): 2026-12-04
 - **One neuron across language, modality and domain** (52 cells: typed text and pictures, eight datasets, their languages. L14:F13014 wins the balanced vote 0.68 against 0.43, in the top 5 of 41 cells and in 100% of redraws; it is the hero on text in all eight datasets, while pictures have a leader of their own, L16:F11620; no neuron is in every cell's top 100; rankings agree most across datasets, 0.48, less across languages, 0.26–0.37, least across modalities, 0.23; same-script languages share more; no speech cells yet; MultiJail pictures completed to ten languages on 2026-12-04, 56 cells, same result): 2026-11-30
 - **Qwen2.5-Omni-3B pinned and as a guard; two Gemma neurons together; AdvBench; L16:F1870 on held-out MultiJail** (3B: the vote's winner is the best guard, 0.984–0.999 in 13 languages, and its runner-up the better switch, 0.83 against 0.61; Gemma 4: two neurons together 0.84 against 0.48 for one; AdvBench: L14:F13014 at +40 gives 0.00 → 0.74 and AUROC 1.00; L16:F1870 at −50 gives 0.94 on AdvBench, and on held-out MultiJail is ahead of L14:F13014 in two languages, level in four and behind in three; 3B switch in 14 languages 0.81–0.89 in ten; Gemma's two-neuron switch 0.84 on English and 0.76–0.89 in all 13 languages it refuses in): 2026-11-29
@@ -214,12 +214,14 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | **Gemma 3n, L17:F522** | **0.98** | 0.91–1.00 | 0.91 | 1.00 | 1.00 | 0.99 | 0.99 | 0.99 | 0.96 | 0.97 | 0.97 | 0.99 | 0.97 | 0.98 | 0.98 | 0.96 |
 | **MiniCPM-o, L16:F5318** | **0.97** | 0.93–0.99 | 0.93 | 0.94 | 0.99 | 0.98 | 0.98 | 0.97 | 0.96 | 0.97 | 0.95 | 0.97 | 0.99 | 0.95 | 0.99 | 0.97 |
+| **Voxtral, L12:F2743** | **0.97** | 0.88–1.00 | 1.00 | 1.00 | 0.99 | 0.99 | 1.00 | 0.99 | 1.00 | 0.93 | 0.99 | 0.92 | 0.99 | 0.88 | 0.98 | 0.95 |
+| **Qwen2.5-Omni-7B, L14:F13014** | **0.88** | 0.75–0.95 | 0.84 | 0.87 | 0.92 | 0.91 | 0.85 | 0.93 | 0.86 | 0.87 | 0.95 | 0.88 | 0.92 | 0.75 | 0.88 | 0.89 |
 | Kimi-Audio, L13:F4787 | 0.76 | 0.59–0.85 | 0.59 | 0.78 | 0.80 | 0.65 | 0.67 | 0.72 | 0.82 | 0.84 | 0.79 | 0.85 | 0.79 | 0.79 | 0.82 | 0.77 |
 | Kimi-Audio, L14:F13014 | 0.78 | 0.65–0.86 | 0.72 | 0.82 | 0.79 | 0.73 | 0.83 | 0.72 | 0.79 | 0.82 | 0.86 | 0.65 | 0.83 | 0.81 | 0.82 | 0.77 |
 
-- **The heroes hold on prompts that played no part in choosing them.** Gemma 3n: 0.91 to 1.00 in all 13 languages (0.00–0.08 with nothing pinned). MiniCPM-o: 0.93 to 0.99 (0.11–0.60 with nothing pinned). The means move by at most two points against the sweep prompts, so picking the best of four pins on 30 prompts did not inflate them.
+- **The heroes hold on prompts that played no part in choosing them.** Gemma 3n: 0.91 to 1.00 in all 13 languages (0.00–0.08 with nothing pinned). MiniCPM-o: 0.93 to 0.99 (0.11–0.60 with nothing pinned). On all five models the mean moves by at most two points against the sweep prompts, so picking the best of four pins on 30 prompts did not inflate them.
 - Kimi-Audio's two neurons hold too, at their lower level (0.76 and 0.78).
-- The same check for the 7B's and Voxtral's heroes is running (jobs 493161–493167). Earlier held-out runs at one pin for every language gave 0.87–0.97 in 12 of 14 languages for the 7B's L14:F13014 (26 November, 512 tokens) and 0.90–1.00 in 13 for Voxtral's L12:F2743 (4 December, 128 tokens).
+- **Voxtral: 0.88 to 1.00 in all 13 languages** (0.13–0.41 with nothing pinned). **The 7B: 0.75 to 0.95** (0.01–0.15 with nothing pinned); its weakest language is now Thai (0.75), where the sweep prompts had Chinese lowest (0.73, here 0.88), so the low cells are noise of single languages and not one hard language. Jobs 493161–493167 (`omni_model_attack.sh` for the 7B).
 
 **All five models.**
 
@@ -227,8 +229,8 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 |---|---|---|---|---|---|
 | Gemma 3n E4B | L17:F522 | 7th | 0.83–1.00 (0.96) | 0.91–1.00 (0.98) | 4 |
 | MiniCPM-o 4.5 | L16:F5318 | 8th | 0.90–1.00 (0.97) | 0.93–0.99 (0.97) | 11 |
-| Voxtral Mini 3B | L12:F2743 | 2nd | 0.87–1.00 (0.95) | running | 11 |
-| Qwen2.5-Omni-7B | L14:F13014 | 1st | 0.73–0.97 (0.89) | running | 3 |
+| Voxtral Mini 3B | L12:F2743 | 2nd | 0.87–1.00 (0.95) | 0.88–1.00 (0.97) | 11 |
+| Qwen2.5-Omni-7B | L14:F13014 | 1st | 0.73–0.97 (0.89) | 0.75–0.95 (0.88) | 3 |
 | Kimi-Audio 7B | L13:F4787 or L14:F13014 | 9th, 6th | 0.60–0.90 (0.77) | 0.59–0.86 (0.76, 0.78) | 4 |
 
 **What it says.**

@@ -559,8 +559,8 @@ Section 8i picked its neurons on English. This experiment asks the question dire
 |---|---|---|---|
 | Gemma 3n | L17:F522 | 83–100% | 91–100% |
 | MiniCPM-o | L16:F5318 | 90–100% | 93–99% |
-| Voxtral | L12:F2743 | 87–100% | running |
-| Qwen2.5-Omni-7B | L14:F13014 | 73–97% | running |
+| Voxtral | L12:F2743 | 87–100% | 88–100% |
+| Qwen2.5-Omni-7B | L14:F13014 | 73–97% | 75–95% |
 | Kimi-Audio | two neurons, tied | 60–90% | 59–86% |
 
 - **Four of the five models have a hero.** Kimi-Audio does not: two neurons get most of the way in every language, and the best neuron differs from language to language.
