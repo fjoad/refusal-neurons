@@ -20,6 +20,7 @@ Read in this order:
 3. **[AGENTS.md](AGENTS.md):** operational rules (panther, harmful content, keeping docs current). Required for AI agents.
 4. **[replication/README.md](replication/README.md):** the method in detail, every deviation from the paper, and the dated **results log** with all numbers.
 5. **[docs/glossary.md](docs/glossary.md):** plain-language definitions of every term used here.
+6. **[PLAN.md](PLAN.md) and [BOARD.md](BOARD.md):** the one design for the typed and the speech experiments (models, languages, prompt files, how the hero is chosen, the ten experiments) and the task board with an owner and a state for every task. Both sides work from these two files (set up 2026-12-08; the plan is a proposal until Nadir and Asim answer).
 
 ## Where things stand (updated 2026-12-08)
 
@@ -156,6 +157,8 @@ Models above 8B are out of scope (decided at the start). The early Arabic pieces
 | Concept induction in the output | ⬜ | Nothing | Everything |
 
 Also asked by Nadir on 26 November: access to the folder with the outputs, so he can run analyses himself. Done 2026-11-29: `/export/home/fjoad/refusal-neurons` on panther (code, `outputs/`, `logs/`) is readable by every panther user (`chmod -R o+rX`, at Faaiz's request). `ls /export/home/fjoad` itself is not allowed, so the full path has to be typed. Speech is Asim's part; ours is the languages (Faaiz, 28 November).
+
+**The plan and the tasks are now in [PLAN.md](PLAN.md) and [BOARD.md](BOARD.md)** (8 December). The tables below record where each ask came from and what existed when it was made; for what to run next and who runs it, read the board.
 
 **Asked on 8 December** (group chat; nothing below is run yet):
 

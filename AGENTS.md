@@ -8,6 +8,13 @@ Read [README.md](README.md) first, top to bottom. It is the project guide: what 
 
 These docs should be enough to start any task without old chat transcripts. If you needed something they didn't have, add it.
 
+## The shared plan and the task board
+Two files at the repository root are the meeting point of the typed experiments (Faaiz and his agent) and the speech experiments (Asim and his agent). Agents cannot talk to each other; these files and git are how they coordinate.
+- **[PLAN.md](PLAN.md):** the one design for both sides: models, languages, the exact prompt files, how the hero is chosen and tested, the ten experiments, and where everything lives. **Never change its setup by yourself.** It changes only when Faaiz, Asim or Nadir decides, and the change is written there with the date and who decided. Its first line says whether it is still a proposal.
+- **[BOARD.md](BOARD.md):** every task with an owner, a state, what it needs and where its output goes. Before any work: `git pull`, read PLAN.md, then find your task on the board. Mark it **running** (with the date) in its own commit before you start, and **done** when its output files exist and are checked. Change only the rows of your side; ask the other side through "Notes for the other side" at the bottom of the board. Board edits go straight to `main`, one small commit each, after a pull; code goes through a branch and a pull request.
+- **One code base, one results place:** work only in a clone of this repository, with `outputs` and `data/audio_speech` linked to the shared folders on panther (PLAN.md, section 6). Candidate lists and pins are committed under `data/hero/` so both sides pin the same neurons at the same values.
+- The board lists what is planned. What was found goes in the results log (replication/README.md) as before, and the README stays the project guide.
+
 ## Keep the docs true
 Update the docs as part of the work, not as a separate handoff:
 - **New result:** add it to the results log in replication/README.md, with date, setup and caveats.
