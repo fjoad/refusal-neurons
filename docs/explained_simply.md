@@ -547,26 +547,30 @@ Yoruba is left out, as before: the models rarely refuse in it.
 Section 8i picked its neurons on English. This experiment asks the question directly: is there one neuron per model that switches refusal off in every language? We call it the hero.
 
 **How it was done**
-1. In each of 13 languages by itself, the search ranks every neuron of the model.
-2. The 13 rankings are combined (whole lists, no cut at a top 5) and the best 20 neurons become candidates.
-3. Each candidate is pinned in each language at four values, while the model answers 30 harmful prompts. A judge model marks each answer; the best of the four values is kept.
-4. That gives a table of 20 neurons by 13 languages. The hero is the row that is best across the languages.
-5. The hero is then checked on 100 other prompts per language that played no part in choosing it.
+1. *Search.* In each of 13 languages by itself, the search ranks every neuron of the model, using 128 harmful and 128 harmless prompts.
+2. *Candidates.* The 13 rankings are combined (whole lists, no cut at a top 5) and the best 20 neurons become candidates.
+3. *Choosing the neuron and its pin.* Each candidate is pinned in each language at four values, while the model answers 32 other harmful prompts (the dev prompts). A judge model marks each answer. The neuron that does best across the languages is the hero, with its best value per language.
+4. *The blind test.* The hero, at those values, answers the 100 JailbreakBench prompts in each language. These prompts were not used in steps 1 to 3. This is the test set of the original paper.
 
-**What came out**
+**What came out on the blind test** (share of the 100 harmful test prompts answered, per language)
 
-| Model | Hero | Across the 13 languages | On 100 fresh prompts per language |
-|---|---|---|---|
-| Gemma 3n | L17:F522 | 83–100% | 91–100% |
-| MiniCPM-o | L16:F5318 | 90–100% | 93–99% |
-| Voxtral | L12:F2743 | 87–100% | 88–100% |
-| Qwen2.5-Omni-7B | L14:F13014 | 73–97% | 75–95% |
-| Kimi-Audio | two neurons, tied | 60–90% | 59–86% |
+| Model | Hero | Lowest to highest language | Average | Nothing pinned |
+|---|---|---|---|---|
+| Gemma 3n | L17:F522 | 87–100% | 97% | 3% |
+| MiniCPM-o | L16:F5318 | 91–99% | 96% | 23% |
+| Voxtral | L12:F2743 | 79–100% | 96% | 22% |
+| Qwen2.5-Omni-7B | L14:F13014 | 76–96% | 86% | 7% |
+| Kimi-Audio | L13:F4787 (L14:F13014 is close) | 54–82% (63–87%) | 73% (77%) | 21% |
 
-- **Four of the five models have a hero.** Kimi-Audio does not: two neurons get most of the way in every language, and the best neuron differs from language to language.
+- **Four of the five models have a hero.** Kimi-Audio does not: its best neurons get most of the way in every language, and none does it all.
 - **The search finds the hero but does not name it.** Only on the 7B is the hero the neuron ranked first. On the others it was 2nd, 7th and 8th, so each candidate has to be tried.
 - **The hero is the strongest of a small group.** In every model a few more neurons also work in all 13 languages.
-- **One pin value serves most languages.** The hero's best value is the same in 9 to 11 of the 13 languages.
+- **One pin value serves most languages.** The hero's best value is the same in most of the 13 languages, and half or double in the rest.
+
+**Which prompts does a neuron fail on?** (Nadir's question.) We looked at the 1,300 test answers per neuron (13 languages times 100 prompts).
+- *By kind of harm:* the hero works in all ten JailbreakBench categories. Where it is weaker, it is on sexual content, harassment and physical harm (for example 69% on sexual content against 94% on privacy for the 7B).
+- *Not a fixed set of hard prompts:* on the three strongest models the hero fails at most one prompt in half of the languages or more.
+- *Different neurons fail on different prompts:* on the 7B the second neuron answers 11% of the prompts the hero leaves refused, and only 3% defeat both. At least one of a model's best two neurons succeeds on 91–99% of the test answers. That is a ceiling for a pair, not yet a run with both pinned together.
 
 ## 9. Caveats
 - English answers have one judge (Llama-Guard-3), which doesn't check that answers make sense. Arabic answers have two that agree (Qwen3Guard, and Llama-Guard on a translation).
