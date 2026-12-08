@@ -22,7 +22,7 @@ Tasks marked † depend on the plan being agreed by Nadir; the others are needed
 | ID | Task | Owner | State | Needs | Output |
 |---|---|---|---|---|---|
 | S1 | Work in a clone of this repository on panther, with `outputs` and `data/audio_speech` linked to the shared folders (PLAN.md, section 6). No more work in a folder that is not a clone | Asim | ready | | the clone's path, written here |
-| S2 | The speech code written since 30 November (the 8 December changes and the RedVox code) into git | Faaiz's side opens the pull request; Asim reviews and merges | running (8 Dec) | | pull request `speech-redvox-sync` |
+| S2 | The speech code written since 30 November (the 8 December changes and the RedVox code) into git | Faaiz's side opened the pull request; Asim reviews and merges | review (8 Dec) | | [fjoad/refusal-neurons#3](https://github.com/fjoad/refusal-neurons/pull/3): 22 files, nothing run, compile checks only. Its description lists what was left alone and eight points in the code for Asim to look at |
 | S3 | The shared prompts as speech (XTTS-v2, Whisper check, as `replication/speech/tts/`), 12 languages: `poly_<lang>_harmful_train` and `poly_<lang>_harmless_train` in voice 1; `poly_<lang>_harmful_dev` in voice 1; `poly_<lang>_harmful_jbb` and `poly_<lang>_harmless_test` in voices 1 and 2 | Asim | ready | | `data/audio_speech/<split>/` with manifests; the count of dropped clips per language |
 | S4 | Phi-4-multimodal on typed prompts: finish the download, refusal phrases and the search in 14 languages (`scripts/jobs/omni_backend.sh phi4mm ...`) | Faaiz | ready | | `outputs/` search files for `phi4mm` |
 | S5 | Qwen2.5-Omni-7B and -3B typed through the speech backends (`qwen25omni7b`, `qwen25omni3b`), so each model has one chat setup: phrases and the search in 14 languages | Faaiz | ready | | search files for both tags |
@@ -117,6 +117,11 @@ for that model is the hero.
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- 2026-12-08, Faaiz's side, for Asim: pull request 3 is your working folder's code as of today, adapted to the repo's
+  layout. Two things changed on purpose: `redvox/prepare.py --src` has no default (the dataset's folder on panther is not
+  written into this public repo; pass `--src` or set `REDVOX_SRC`), and two example texts from the dataset in `PLAN.md`
+  were replaced by descriptions. Please check the eight points listed in its description before merging.
 
 - 2026-12-08, Faaiz's side: the speech working folder was copied into the shared folder on panther today
   (`outputs/speech/`, `data/audio_speech/`, and the code as it was in `outputs/speech/_source/`), by
