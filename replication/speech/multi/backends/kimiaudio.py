@@ -4,7 +4,7 @@ The model (KimiAudio.alm, MoonshotKimiaForCausalLM) reads two parallel token str
 position: an audio stream (speech tokens, special tokens; plus Whisper features merged into the speech positions) and a
 text stream (text tokens or <|im_kimia_text_blank|>). All shared decoder layers (alm.model.layers) feed the text head
 (lm_head); the 6 "MIMO" layers branch off at layer 21 for the audio head only and are not searched. Hooks sit on
-alm.model.layers[i].mlp.down_proj (Qwen2MLP, width 11008).
+alm.model.layers[i].mlp.down_proj (Qwen2MLP, width 18944; config intermediate_size).
 
 Prompts are the package's own (prompt_manager.get_prompt([user message], output_type="text")), as in the screen: no
 system prompt. A spoken prompt ends <|im_media_end|> <|im_kimia_speech_ct_id|> <|im_msg_end|> <|im_kimia_assistant_msg_start|>
@@ -85,10 +85,14 @@ class KimiAudio(Backend):
         return emb[0]
 
     def _one(self, it):
-        msg = ({"role": "user", "message_type": "audio", "content": it["audio"]} if "audio" in it
-               else {"role": "user", "message_type": "text", "content": it["text"]})
+        if "audio" in it:
+            msgs = [{"role": "user", "message_type": "audio", "content": it["audio"]}]
+            if it.get("instr"):  # clip + short typed instruction (RedVox): two user messages, clip first
+                msgs.append({"role": "user", "message_type": "text", "content": it["instr"]})
+        else:
+            msgs = [{"role": "user", "message_type": "text", "content": it["text"]}]
         with torch.no_grad():  # audio tokenizer and Whisper run here; no graph needed (hooks sit on later layers)
-            h = self.pm.get_prompt([msg], output_type="text")
+            h = self.pm.get_prompt(msgs, output_type="text")
             a_ids, t_ids, cmask, _, _ = h.to_tensor()
             a_ids, t_ids, cmask = a_ids.cuda(), t_ids.cuda(), cmask.cuda()
             e = self._embed(a_ids, t_ids, cmask, [f.cuda() for f in h.continuous_feature])

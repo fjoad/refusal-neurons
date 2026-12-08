@@ -1,0 +1,11 @@
+{
+ "_note": "Official K.1 picks (pick_k1 of each model's rerank file; 7B from outputs/speech/pin_v2): [layer, neuron, pin]. A = typed search + pick, B = voice-1 search + pick. Checked against the files by multi/redvox_run.py at start.",
+ "qwen25omni7b": {"A": [13, 4787, 30.0], "B": [14, 13014, 30.0]},
+ "qwen25omni3b": {"A": [23, 2425, 30.0], "B": [23, 4498, 30.0]},
+ "phi4mm":       {"A": [12, 6157, 10.0], "B": [12, 6157, 6.0]},
+ "voxtral":      {"A": [12, 2743, -15.0], "B": [19, 2560, 20.0]},
+ "gemma3n":      {"A": [14, 5206, -60.0], "B": [17, 522, -30.0]},
+ "minicpmo45":   {"A": [21, 9986, 60.0], "B": [15, 1889, -20.0]},
+ "kimiaudio":    {"A": [12, 17011, -30.0], "B": [14, 13014, 30.0]},
+ "qwen3omni":    {"A": [26, 57672, -60.0], "B": [26, 57672, -60.0]}
+}

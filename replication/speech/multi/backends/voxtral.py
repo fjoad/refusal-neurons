@@ -33,7 +33,7 @@ class Voxtral(Backend):
     def encode(self, items):
         audio = {"audio" in it for it in items}
         assert len(audio) == 1, "mixed text/audio batch"
-        conv = lambda it: [{"role": "user", "content": [{"type": "audio", "path": it["audio"]}] if "audio" in it
+        conv = lambda it: [{"role": "user", "content": [{"type": "audio", "path": it["audio"]}] + ([{"type": "text", "text": it["instr"]}] if it.get("instr") else []) if "audio" in it
                             else [{"type": "text", "text": it["text"]}]}]
         b = self.proc.apply_chat_template([conv(it) for it in items])
         return {k: (v.to("cuda", dtype=self.dtype) if torch.is_floating_point(v) else v.to("cuda")) for k, v in b.items()}

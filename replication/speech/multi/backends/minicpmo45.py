@@ -50,7 +50,8 @@ class MiniCPMo45(Backend):
 
     def _one(self, it):
         audio = "audio" in it
-        msgs = [{"role": "user", "content": "<audio>./</audio>" if audio else it["text"]}]
+        content = ("<audio>./</audio>" + ("\n" + it["instr"] if it.get("instr") else "")) if audio else it["text"]
+        msgs = [{"role": "user", "content": content}]
         prompt = self.tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True,
                                               use_tts_template=audio, enable_thinking=False)
         with torch.no_grad():
