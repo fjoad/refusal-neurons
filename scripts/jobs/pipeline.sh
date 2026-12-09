@@ -18,6 +18,8 @@
 #   AUDIO=<job id> bash scripts/jobs/pipeline.sh spoken_datasets <tag>
 #       the hero on HarmBench and AdvBench spoken in English (AUDIO: the job that made those clips).
 # Every submitted job id is printed with its step, and appended to logs/pipeline_<model>.txt.
+# AFTER may carry a second condition, e.g. AFTER="101:102,afterany:201:202" (wait for 201 and 202 to end, however they end).
+# DRY=1 in front prints the chain without submitting anything.
 set -eu   # a step that cannot be submitted stops the script: later steps would wait for nothing
 umask 002
 cd /export/home/fjoad/refusal-neurons || exit 1
@@ -29,8 +31,12 @@ HS=scripts/jobs/omni_hero.sh; BS=scripts/jobs/omni_backend.sh; CPU=scripts/cpu.s
 LONG="-t 2-00:00:00 ${SB:-}"; NICE="--nice=${NICE_BY:-300}"
 TYPED="en ar de es fr it ja ko nl pl ru th zh"; SPOKEN="en ar de es fr it ja ko nl pl ru zh"
 LOG=logs/pipeline_$S.txt
+DRYF=$(mktemp); echo 900000 > $DRYF; trap 'rm -f $DRYF' EXIT
 # sub "<ids this job waits for, colon-separated, or empty>" <step name> <sbatch arguments...>: prints the job id
+# DRY=1: nothing is submitted; each step is printed with made-up ids, to read the chain before running it.
 sub() { local dep=$1 name=$2; shift 2
+  if [ -n "${DRY:-}" ]; then local n; n=$(cat $DRYF); echo $((n + 1)) > $DRYF
+    echo "DRY $((n + 1)) $name after ${dep:-nothing}: $(env | grep -E '^(FORM|SPLIT|N|TAG|TOP|MAX_NEW|PINS_FROM|PIN_LANG|RAWSPLIT|JUDGES|LANGS)=' | tr '\n' ' ')| $*" >&2; echo $((n + 1)); return 0; fi
   local id; id=$(sbatch --parsable ${dep:+--dependency=afterok:$dep} -J pl_${S}_$name "$@") || { echo "FAILED to submit $name" >&2; return 1; }
   echo "$(date +%F_%T) $name $id after ${dep:-nothing}" | tee -a $LOG >&2; echo $id; }
 BOTH="k1 llamaguard"
