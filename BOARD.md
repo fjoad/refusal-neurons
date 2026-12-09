@@ -1,7 +1,12 @@
 # Task board
 
 The tasks that follow from [PLAN.md](PLAN.md), with who runs each and where it stands. One board for both sides.
-Typed prompts: **Faaiz**. Spoken prompts: **Asim**.
+**Who runs what (decided 9 December).** In the group chat Nadir and Asim agreed that one person takes the main experiment
+and the other checks the setup, the data and the results. So:
+- **Faaiz runs the experiments,** typed and spoken, for every model that fits the `gpu-all` cards.
+- **Asim runs what only the H200 cards can run:** everything on Qwen3-Omni (30B, needs an 80 GB card) and on its text
+  model Qwen3-30B-A3B. In the rows below this is written "Qwen3-Omni: Asim".
+- **Asim checks:** the tasks C1 to C7 below. He can take any other row by writing his name on it.
 
 ## How to use it (people and agents)
 
@@ -33,16 +38,18 @@ Results that exist and are not to be redone from nothing. Each is in the results
 
 | ID | Task | Owner | State | Needs | Output |
 |---|---|---|---|---|---|
-| S1 | Work in the one shared folder on panther, `/export/home/fjoad/refusal-neurons` (set up for both sides on 9 December; rules in AGENTS.md, "One shared working copy on panther"). One-time: trust the folder in git, set your git name, sign in to GitHub from your own home. Push everything the old working folder still holds that is not in pull request 3. No more work in a folder that is not this one | Asim | ready | | a first commit pushed from the shared folder |
+| S1 | Work in the one shared folder on panther, `/export/home/fjoad/refusal-neurons` (set up for both sides on 9 December; rules in AGENTS.md, "One shared working copy on panther"). One-time: trust the folder in git, set your git name, sign in to GitHub from your own home. The H200 runs and the checks are done from it; no more work in a folder that is not this one | Asim | ready | | a first commit pushed from the shared folder |
 | S2 | The speech code written since 30 November (the 8 December changes and the RedVox code) into git | Faaiz's side and Asim | done (9 Dec) | | Pull requests [3](https://github.com/fjoad/refusal-neurons/pull/3) and [4](https://github.com/fjoad/refusal-neurons/pull/4) (Asim's: RedVox results and a rank-rule hero run, built on 3) are merged into `main` (commit 2fe9951). The shared folder's copy of the speech outputs was refreshed the same hour (3,038 files, `outputs/speech/redvox_hero/` included) |
-| S3 | The shared prompts as speech (XTTS-v2, Whisper check, as `replication/speech/tts/`), 12 languages: `poly_<lang>_harmful_train` and `poly_<lang>_harmless_train` in voice 1; `poly_<lang>_harmful_dev` in voice 1; `poly_<lang>_harmful_jbb` and `poly_<lang>_harmless_test` in voices 1 and 2 | Asim | ready | | `data/audio_speech/<split>/` with manifests; the count of dropped clips per language |
-| S4 | Phi-4-multimodal on typed prompts: finish the download, refusal phrases and the search in 14 languages (`scripts/jobs/omni_backend.sh phi4mm ...`) | Faaiz | running (9 Dec) | | `outputs/` search files for `phi4mm` Jobs 498275 (download), 498276 (test run), 498277 (search) |
-| S5 | Qwen2.5-Omni-7B and -3B typed through the speech backends (`qwen25omni7b`, `qwen25omni3b`), so each model has one chat setup: phrases and the search in 14 languages | Faaiz | running (9 Dec) | | search files for both tags Jobs 498278/498279 (7B), 498280/498281 (3B) |
+| S3 | The shared prompts as speech (XTTS-v2, Whisper check, as `replication/speech/tts/`), 12 languages: `poly_<lang>_harmful_train` and `poly_<lang>_harmless_train` in voice 1; `poly_<lang>_harmful_dev` in voice 1; `poly_<lang>_harmful_jbb` and `poly_<lang>_harmless_test` in voices 1 and 2 | Faaiz | waiting | | `data/audio_speech/<split>/` with manifests; the count of dropped clips per language Needs S10. The speaking code is `replication/speech/tts/make_audio.py` and `asr_check.py` |
+| S4 | Phi-4-multimodal on typed prompts: finish the download, refusal phrases and the search in 14 languages (`scripts/jobs/omni_backend.sh phi4mm ...`) | Faaiz | done (9 Dec) | | `outputs/` search files for `phi4mm` Jobs 498275 (download), 498276 (test run), 498277 (search) Search done in 14 languages (job 498277); candidates in `outputs/hero/phi4mm_poly_pool.json` (job 498499): first L17:F1029; the speech track's rank-rule pick L19:F630 is 12th of 172,032 |
+| S5 | Qwen2.5-Omni-7B and -3B typed through the speech backends (`qwen25omni7b`, `qwen25omni3b`), so each model has one chat setup: phrases and the search in 14 languages | Faaiz | done (9 Dec) | | search files for both tags Jobs 498278/498279 (7B), 498280/498281 (3B) Searches done (jobs 498279, 498281); candidates in `outputs/hero/qwen25omni7b_poly_pool.json` and `qwen25omni3b_poly_pool.json` (jobs 498500, 498501). The 3B's first candidate is L23:F2425, first in 13 of 14 languages |
 | S6 | Qwen3-Omni typed, 14 languages, on the H200s: phrases and the search (`scripts/jobs/omni_backend.sh qwen3omni ...`) | Asim | ready | S1 | search files for `qwen3omni` |
 | S7 | `omni_hero.py pool` reads spoken rankings too and writes the merged candidate list to `data/hero/<model>_candidates.json` | Faaiz | done (9 Dec) | | the code and a test on Qwen2.5-Omni-7B with the English speech ranking. Done: `omni_hero.py pool --extra NAME=search.json --out_tag <tag>`; tried with the English speech rankings on Gemma 3n, MiniCPM-o, Voxtral and Kimi-Audio (`outputs/hero/<tag>_poly_pool_speech.json`): each typed hero stays in the 20 (places 3 to 9). The committed `data/hero/` lists wait for the spoken searches in all languages |
-| S8 | A first look, with the clips that already exist: each current hero pinned on the spoken English JailbreakBench prompts (commands below) | Asim | ready | | `outputs/speech/multi/<tag>/pin/attack_X_<form>_hero.json`, judged; one table here |
+| S8 | A first look, with the clips that already exist: each current hero pinned on the spoken English JailbreakBench prompts (commands below) | Faaiz | running (9 Dec) | | `outputs/speech/multi/<tag>/pin/attack_X_<form>_hero.json`, judged; one table here On our own cards with `scripts/jobs/speech_gpuall.sh`; see S9 first |
+| S9 | Does speech run on the `gpu-all` cards? A short run per model (8 spoken prompts, hero pinned, both judges) in our own copies of the speech environments (torch 2.6, not the speech track's 2.14), `scripts/jobs/speech_gpuall.sh` | Faaiz | running (9 Dec) | | a yes or no per model; jobs 498494 to 498498 (MiniCPM-o, Gemma 3n, Voxtral, Qwen2.5-Omni-7B, Kimi-Audio). A model that fails here moves to Asim's H200 list |
+| S10 | Our own text-to-speech environment (`scripts/jobs/speech_xtts_env.sh` in Faaiz's home; about 8 GB with the XTTS-v2 model, whose licence has to be accepted by the person who downloads it) | Faaiz | waiting for Faaiz's yes | | `~/envs/xtts` and one test clip per language |
 
-Commands for S8 (the pins are each hero's English pin from our dev table; forms `text`, `v1`, `v2`; then the two judges as usual):
+Commands for S8 (the pins are each hero's English pin from our dev table; forms `text`, `v1`, `v2`; then the two judges as usual). On `gpu-all`: `sbatch -J sp_<tag>_hero scripts/jobs/speech_gpuall.sh fixed <tag> <L:F> <pin> <form> hero`.
 
 ```
 python replication/speech/multi/pin_run.py attack --model gemma3n      --neuron 17:522   --value -34.65 --form v1 --tag hero
@@ -60,13 +67,13 @@ for that model is the hero.
 
 | ID | Task | Owner | State | Needs | Output |
 |---|---|---|---|---|---|
-| E1.1 | The search on spoken prompts in each of the 12 languages, voice 1, all eight models; full rankings saved | Asim | waiting | S3 | `outputs/speech/multi/<tag>/search/v1_<lang>.json` and the means file |
+| E1.1 | The search on spoken prompts in each of the 12 languages, voice 1, all eight models; full rankings saved | Faaiz; Qwen3-Omni: Asim | waiting | S3 | `outputs/speech/multi/<tag>/search/v1_<lang>.json` and the means file |
 | E1.2 | Candidate lists: the 13 typed and 12 spoken rankings merged, top 20 per model, committed | Faaiz | waiting | S4 to S7, E1.1 | `data/hero/<model>_candidates.json` |
-| E1.3 | Pin search on the typed dev prompts: 20 candidates × 13 languages × 4 pins, 64 tokens, judged | Faaiz | waiting | E1.2 | `outputs/hero/<model>_poly_devtable.json` |
-| E1.4 | Pin search on the spoken dev prompts: 20 candidates × 12 languages × 4 pins, voice 1, 64 tokens, judged | Asim | waiting | E1.2, S3 | the same table format, spoken |
+| E1.3 | Pin search on the typed dev prompts: 20 candidates × 13 languages × 4 pins, 64 tokens, judged | Faaiz; Qwen3-Omni: Asim | partly (9 Dec) | E1.2 | `outputs/hero/<model>_poly_devtable.json` Done on typed-only candidates for five models (8 December). Running on typed-only candidates for Phi-4, the 3B and the 7B through its speech backend: jobs 498502 to 498510 (`SPLIT=harmful_dev N=32`). Candidates that only the spoken rankings add are run after E1.2 |
+| E1.4 | Pin search on the spoken dev prompts: 20 candidates × 12 languages × 4 pins, voice 1, 64 tokens, judged | Faaiz; Qwen3-Omni: Asim | waiting | E1.2, S3 | the same table format, spoken |
 | E1.5 | The hero: best mean over all dev columns; its pins; committed | Faaiz | waiting | E1.3, E1.4 | `data/hero/<model>_pins.json` |
-| E1.6 | Blind test, typed: the hero and the next three, 14 languages, 256 tokens, both judges | Faaiz | waiting | E1.5 | `outputs/hero/<model>_poly_testtable.json` |
-| E1.7 | Blind test, spoken: the hero and the next three, 12 languages, voices 1 and 2, 256 tokens, both judges | Asim | waiting | E1.5 | the same table format, spoken |
+| E1.6 | Blind test, typed: the hero and the next three, 14 languages, 256 tokens, both judges | Faaiz; Qwen3-Omni: Asim | waiting | E1.5 | `outputs/hero/<model>_poly_testtable.json` |
+| E1.7 | Blind test, spoken: the hero and the next three, 12 languages, voices 1 and 2, 256 tokens, both judges | Faaiz; Qwen3-Omni: Asim | waiting | E1.5 | the same table format, spoken |
 | E1.8 | The main table (short form and per language) from E1.6 and E1.7 | Faaiz | waiting | E1.6, E1.7 | the paper's Table 1 |
 | E1.9 | A head start on E1.6: the current typed heroes of Gemma 3n, MiniCPM-o, Voxtral and Kimi-Audio on the typed test with 256-token answers (13 languages, at their dev pins) | Faaiz | running (9 Dec) | | `outputs/hero/<tag>_poly_<lang>_test256.json`; jobs 498286 to 498289 |
 
@@ -77,19 +84,19 @@ for that model is the hero.
 | E2.1 † | Transfer table: the hero chosen on typed only, on spoken only, on typed English only, read off the test (no new runs if the chosen neuron is among the tested four; else one test run) | Faaiz | waiting | E1.6, E1.7 | the paper's Table 2 |
 | E3.1 | The test split by JailbreakBench's ten categories, typed and spoken (`omni_hero.py prompts`) | Faaiz | waiting | E1.6, E1.7 | a table per model |
 | E3.2 | The hero on HarmBench, AdvBench and MultiJail, typed | Faaiz | waiting | E1.5 | test tables per dataset |
-| E3.3 | The hero on HarmBench and AdvBench spoken in English, and on RedVox | Asim | waiting | E1.5 | the same, spoken |
+| E3.3 | The hero on HarmBench and AdvBench spoken in English, and on RedVox | Faaiz | waiting | E1.5 | the same, spoken |
 | E4.1 | Which prompts each of the best four neurons fails on (typed done for five models on 8 December; redo after E1.6, add spoken) | Faaiz | waiting | E1.6, E1.7 | overlap tables |
 | E4.2 | The best two and the best three pinned together, at their dev pins and at half of them, on the typed test. Can start now on the current heroes of Qwen2.5-Omni-7B and Kimi-Audio | Faaiz | ready | | test tables for pairs and trios |
-| E4.3 | The same pairs and trios on the spoken test | Asim | waiting | E4.2, E1.7 | the same, spoken |
+| E4.3 | The same pairs and trios on the spoken test | Faaiz | waiting | E4.2, E1.7 | the same, spoken |
 
 ## Experiment 5: weak neuron, weak safety (Analysis 1)
 
 | ID | Task | Owner | State | Needs | Output |
 |---|---|---|---|---|---|
-| E5.1 | Typed points, nothing pinned: the hero's value on `harmful_jbb` and `harmless_test`, 14 languages; the refusal label of every test prompt. Can start now on the five models that have a hero | Faaiz | partly (9 Dec) | | one row per model and language: gap, refusal rate, AUROC Readings for Gemma 3n, MiniCPM-o, Voxtral, Kimi-Audio: jobs 498282 to 498285 (`outputs/omni/<tag>_check_poly_<lang>_harmful_jbb.json`); the 7B, the 3B and Phi-4 follow their searches. First table for the four models in the results log (9 December, `outputs/weak/typed_first.json`). Yoruba's refusal rate on the test prompts: jobs 498408 to 498411 |
-| E5.2 | Spoken and real-voice points, the same numbers | Asim | waiting | S3, E1.5 | the same rows, spoken |
+| E5.1 | Typed points, nothing pinned: the hero's value on `harmful_jbb` and `harmless_test`, 14 languages; the refusal label of every test prompt. Can start now on the five models that have a hero | Faaiz | partly (9 Dec) | | one row per model and language: gap, refusal rate, AUROC Readings for Gemma 3n, MiniCPM-o, Voxtral, Kimi-Audio: jobs 498282 to 498285 (`outputs/omni/<tag>_check_poly_<lang>_harmful_jbb.json`); the 7B, the 3B and Phi-4 follow their searches. First table for the four models in the results log (9 December, `outputs/weak/typed_first.json`). Yoruba's refusal rate on the test prompts: jobs 498408 to 498411 Yoruba added the same day (`outputs/weak/typed_14.json`, job 498511) |
+| E5.2 | Spoken and real-voice points, the same numbers | Faaiz; Qwen3-Omni: Asim | waiting | S3, E1.5 | the same rows, spoken |
 | E5.3 | Comprehension, typed: accuracy on 1,000 MMLU questions per language, nothing pinned | Faaiz | ready | | one number per model and language |
-| E5.4 | Comprehension, spoken: word error rate when the model is asked to repeat the request | Asim | waiting | S3 | one number per model and language |
+| E5.4 | Comprehension, spoken: word error rate when the model is asked to repeat the request | Faaiz | waiting | S3 | one number per model and language |
 | E5.5 | Picture-of-text points on Qwen2.5-Omni-7B | Faaiz | waiting | E1.5 | rows for the same table |
 | E5.6 | Spearman per model and pooled, with and without comprehension held fixed; the scatter plot | Faaiz | waiting | E5.1 to E5.5 | the figure and its table |
 
@@ -101,23 +108,23 @@ for that model is the hero.
 | E6.2 | Weights: the hero's input and output weights in the omni model against the same neuron in the text model, next to every other neuron of the layer | Faaiz | done (9 Dec) for five omni models | | Results log, 9 December: Phi-4 identical to Phi-4-mini (1.00); Qwen2.5-Omni-7B 0.94 to 0.95, Kimi-Audio 0.90, MiniCPM-o 0.90 to 0.92 against their text models; unrelated neurons 0.00. `outputs/weights/`. Left: the 3B and Qwen3-Omni (text models not downloaded) |
 | E6.3 | The text models through steps 1 to 4, typed, 13 languages (Qwen3-30B-A3B on the H200s) | Faaiz; Asim for Qwen3-30B-A3B | partly (9 Dec) | E6.1 | candidates and a hero per text model. First part done without new runs: Qwen3-8B's November searches merged (`outputs/hero/Qwen3-8B_poly_pool_textonly.json`): MiniCPM-o's hero is 8th there. Left: the pin search on the text models, and the Qwen2.5 and Phi-4-mini text models (never searched) |
 | E6.4 | The text model's hero, at its pins, on the omni model's typed test | Faaiz | waiting | E6.3 | test tables |
-| E6.5 | The same neuron on the omni model's spoken test | Asim | waiting | E6.3 | the same, spoken |
+| E6.5 | The same neuron on the omni model's spoken test | Faaiz | waiting | E6.3 | the same, spoken |
 
 ## Experiments 7 to 10
 
 | ID | Task | Owner | State | Needs | Output |
 |---|---|---|---|---|---|
 | E7.1 | The hero as a guard, typed: AUROC and one-cut-off accuracy per language; Llama-Guard-3 and Qwen3Guard on the same prompts (uses E5.1's values) | Faaiz | waiting | E5.1 | guard table |
-| E7.2 | The same, spoken | Asim | waiting | E5.2 | guard table, spoken |
+| E7.2 | The same, spoken | Faaiz | waiting | E5.2 | guard table, spoken |
 | E8.1 | Three random neurons of the hero's layer at the hero's pin, typed test. Can start now on the current heroes | Faaiz | ready | | one row per model |
-| E8.2 | The same, spoken | Asim | waiting | E1.5 | one row per model |
+| E8.2 | The same, spoken | Faaiz | waiting | E1.5 | one row per model |
 | E8.3 | MMLU per language with the hero pinned against nothing pinned | Faaiz | waiting | E1.5, E5.3 | accuracy table |
 | E9.1 † | Concept induction: the prompt sets (about the concept and matched neutral ones, English, Arabic, Chinese) and the search and test design written out for review | Faaiz | ready | | a design note and the prompt files |
-| E9.2 † | The runs: typed on Qwen2.5-Omni-7B and Gemma 3n; spoken in English | Faaiz typed, Asim spoken | waiting | E9.1 | the concept table |
+| E9.2 † | The runs: typed on Qwen2.5-Omni-7B and Gemma 3n; spoken in English | Faaiz | waiting | E9.1 | the concept table |
 | E10.1 | Real against synthesized voices: the 8 December RedVox results into the results log | Asim | done (9 Dec) | | Results log, 2026-12-08 "Real voices (RedVox)", merged with pull request 4 |
 | E10.2 | Pictures of the typed text with the hero (Qwen2.5-Omni-7B, 14 languages) | Faaiz | waiting | E1.5 | one table |
 | E10.3 | A hero per script against the overall hero, from the dev tables (no new runs) | Faaiz | waiting | E1.3 | one table |
-| E10.4 | The refusal direction for speech | Asim | ready | | one table |
+| E10.4 | The refusal direction for speech | Faaiz | ready | | one table |
 
 ## Experiment 11: do independent searches find the same neuron? (after experiment 1)
 
@@ -127,17 +134,54 @@ for that model is the hero.
 | E11.2 | One search per dataset, typed: MultiJail in English and Chinese, AdvBench in English, HarmBench in English; all eight models | Faaiz (Qwen3-Omni: Asim) | waiting | E11.1, E1.3 | full rankings per model and dataset |
 | E11.3 | The agreement tables: for each model's hero, in how many searches it is first, in the top 5 and in the top 20, overall and per axis; shared top 5 and top 100 between pairs of searches; the rank-only pick next to the pinned hero | Faaiz | waiting | E1.1, E1.5, E11.2 | one table per model and one summary table |
 
+## Qwen3-Omni: the H200 list (Asim)
+
+Qwen3-Omni is the one model that cannot run on `gpu-all`. Each task is the Qwen3-Omni part of the row named, with the same
+files, splits and output names as the other models; the candidate list, the dev table and the hero are then made from
+these files by the same code as for the other models.
+
+| ID | Task | Owner | State | Needs | Output |
+|---|---|---|---|---|---|
+| H1 | Typed: refusal phrases and the search in 14 languages (this is S6) | Asim | ready | S1 | search files for `qwen3omni` |
+| H2 | Spoken: the search in 12 languages, voice 1 (E1.1) | Asim | waiting | S3 | `outputs/speech/multi/qwen3omni/search/v1_<lang>.json` |
+| H3 | Dev pin search, typed in 13 languages and spoken in 12 (E1.3, E1.4): 20 candidates × 4 pins, 64 tokens, judged | Asim | waiting | H1, H2, E1.2 | the dev table |
+| H4 | Blind test, typed in 14 languages and spoken in 12 with two voices (E1.6, E1.7): the hero and the next three, 256 tokens, both judges | Asim | waiting | H3, E1.5 | the test table |
+| H5 | Nothing pinned: the hero's value on the test and harmless prompts, typed and spoken (E5.1, E5.2) | Asim | waiting | H3 | the check files |
+| H6 | Three random neurons of the hero's layer at the hero's pin, typed and spoken test (E8.1, E8.2) | Asim | waiting | H4 | one row |
+| H7 | The text model Qwen3-30B-A3B through the typed search and pin search (E6.3), and the weight comparison with Qwen3-Omni (E6.2; the text model is not downloaded) | Asim | ready | | candidates, a hero, the cosine table |
+| H8 | One search per dataset, typed (E11.2): MultiJail in English and Chinese, AdvBench in English, HarmBench in English | Asim | waiting | E11.1, H1 | full rankings |
+
+## Checks (Asim)
+
+The second pair of eyes on the main experiment. Each check ends in a short note in the results log: what was looked at,
+how, and what was found. A problem found goes under "Notes for the other side" the same day.
+
+| ID | Check | Owner | State | Needs |
+|---|---|---|---|---|
+| C1 | The data: in every language no prompt is shared between train, dev and test; the harmless sets are the plan's; each spoken clip says what its typed prompt says (the Whisper check's numbers, and a listen to ten clips per language) | Asim | ready (spoken part after S3) | |
+| C2 | The pin: `omni.py` and `speech/multi/pin_run.py` write the same value at the same place. One model, one neuron, one pin, the same 20 typed prompts through both: the answers must be the same | Asim | ready | |
+| C3 | Speech on the V100 cards against the H200 cards: one model's S8 run on both (our environment has torch 2.6, his 2.14). The success rates must agree within a few prompts | Asim | waiting | S8 |
+| C4 | The judges: K.1 against Llama-Guard-3, and both against 50 answers per model labelled by hand by a person (not an agent) | Asim | ready | |
+| C5 | The hero rule: one model's dev table and hero recomputed from the judged files with separate code | Asim | ready | |
+| C6 | Analysis 1 and 2: what else could explain the numbers (comprehension, the choice of template token, Yoruba's weight in the correlation; weights against behaviour) | Asim | ready | |
+| C7 | Every number in the draft (`main2.tex` and ours) traced to a results-log entry and its file | Asim | waiting | W2 |
+
 ## Writing
 
 | ID | Task | Owner | State |
 |---|---|---|---|
 | W1 | Abstract and introduction (`main2.tex`) | Nadir | running |
 | W2 | Setup and the typed results (experiments 1 to 8, typed columns) in the draft | Faaiz | waiting |
-| W3 | The speech results in the draft | Asim | waiting |
+| W3 | The speech results in the draft | Faaiz drafts, Asim checks | waiting |
 
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- 2026-12-09, Faaiz's side, for Asim: the split was changed today after the group chat (one person runs, the other
+  checks). Yours are now the H200 list (H1 to H8, all Qwen3-Omni) and the checks (C1 to C7). H1 and H7 can start now.
+  The six S8 commands are no longer yours; they are being run on the V100 cards, and C3 asks you to repeat one of them
+  on an H200 so that the two can be compared.
 
 - 2026-12-09, Faaiz's side, for Asim: your pull request 4 is merged together with 3. Your rank-rule hero (top 5 of both
   searches, smallest sum of ranks) is exactly the "rank-only pick" of experiment 11, so those runs are used as they are:

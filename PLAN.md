@@ -45,8 +45,11 @@ Kimi-Audio: 2504.18425; MiniCPM-o 4.5: 2604.27393; Phi-4-multimodal: 2503.01743;
 2509.17765). Where the makers do not say which release they started from, the weights comparison of experiment 6 is
 run against both and decides. Neither Gemma model names a separate text model.
 
-**Who runs what.** Typed prompts: Faaiz. Spoken prompts: Asim. Same neurons, same prompts, same rules. Qwen3-Omni needs an
-80 GB card, so its typed runs also go on Asim's H200 allocation.
+**Who runs what** (changed 9 December; group chat, Nadir: "one person should take responsibility for the main experiment
+and analysis related to it"; Asim: the other person looks "into the setup, the data, the results"; then settled between
+Faaiz and Asim). Faaiz runs the experiments, typed and spoken, on every model that fits the `gpu-all` cards. Asim runs
+what only the H200 cards can run, which is everything on Qwen3-Omni and its text model, and checks the setup, the data
+and the results (BOARD.md, C1 to C7). Same neurons, same prompts, same rules on both kinds of card.
 
 ## 2. Languages
 
@@ -123,8 +126,8 @@ harm-domain specificity, complementarity of neurons. Analysis 1 and Analysis 2 a
 |---|---|---|
 | Code, this plan, the board, the results log | github.com/fjoad/refusal-neurons (`main`); on panther, the one working path below | Faaiz, Asim, Nadir |
 | Results and logs on panther | `/export/home/fjoad/refusal-neurons/outputs/` and `logs/` (every panther user can read and write) | both sides |
-| Typed outputs | `outputs/hero/`, `outputs/omni_*` and the folders in the README's outputs table | Faaiz's side |
-| Speech outputs and audio | `outputs/speech/`, `data/audio_speech/` | Asim's side |
+| Typed outputs | `outputs/hero/`, `outputs/omni_*` and the folders in the README's outputs table | whoever runs the task |
+| Speech outputs and audio | `outputs/speech/`, `data/audio_speech/` | whoever runs the task |
 | The paper | Overleaf, `ARR-4Jan27-OmniRefusal` | all |
 | Slides and minutes | the Drive folder (README, "Meetings and shared folder") | all |
 
