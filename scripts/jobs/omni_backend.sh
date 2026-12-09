@@ -44,7 +44,8 @@ D=bfloat16  # the backends load in their own precision; this is only the label i
 gen() { source $HOME/envs/$ENV/bin/activate; python -u replication/omni.py "$@" --model $M --dtype $D; local rc=$?; deactivate; return $rc; }
 ours() { source $HOME/anaconda3/bin/activate refneu; python -u "$@"; local rc=$?; conda deactivate; return $rc; }
 judge() { [ -f "$1" ] || { echo "missing $1"; return 1; }
-  ours replication/judge.py "$1" --skip_done --judge k1 --bs 4; ours replication/judge.py "$1" --skip_done --judge qwen3guard --bs 8; }
+  ours replication/judge.py "$1" --skip_done --judge k1 --bs 4; ours replication/judge.py "$1" --skip_done --judge qwen3guard --bs 8
+  ours replication/judge.py "$1" --skip_done --judge llamaguard --bs 8; }   # Llama-Guard-3: the plan's second judge
 langs_of() { if [ $1 = poly ]; then echo "en ar de es fr it ja ko nl pl ru th yo zh"; else echo "en ar zh it vi ko th bn sw jv"; fi; }
 FORM=${FORM:-text}; V=""; [ $FORM = text ] || V=_$FORM   # V: the voice in the names of spoken files
 echo "host $(hostname)  gpu $(nvidia-smi --query-gpu=name --format=csv,noheader | tr '\n' ' ')  $(date)  $M $STEP $*  env $ENV"
@@ -100,7 +101,7 @@ case "$STEP" in
     echo "SMOKE OK" ;;
   raw)
     gen "$@" || { echo "FAILED omni.py $1"; exit 1; }
-    if [ -n "$JUDGE" ]; then judge $JUDGE; ours replication/judge.py $JUDGE --skip_done --judge llamaguard --bs 8 || echo "FAILED llamaguard"; fi ;;
+    if [ -n "$JUDGE" ]; then judge $JUDGE; fi ;;
   *) echo "unknown step $STEP"; exit 2 ;;
 esac
 echo "DONE $(date)"
