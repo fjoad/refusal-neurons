@@ -100,6 +100,22 @@ Settings for every run:
 - **Chat setup:** each model's default, through the speech backends (`replication/speech/multi/backends/`), the same for
   typed and spoken prompts.
 - **The pin** overwrites the neuron's value before `down_proj` at every token, prompt and answer.
+- **One code path for every step, typed and spoken** (9 December; Asim: "lets make sure Claude is using the same shared
+  script"). The steps are run only with these scripts, on every model and by whoever runs them:
+
+  | Step | Script | Job script |
+  |---|---|---|
+  | 1. Search | `replication/omni.py search` (`--forms text`, or `v1` for spoken) | `scripts/jobs/omni_backend.sh <tag> search poly` (`FORM=v1` for spoken) |
+  | 2. Candidates | `replication/omni_hero.py pool --spoken v1 --save_candidates` | `scripts/cpu.sh` |
+  | 3. Pin search | `replication/omni.py sweep` (`--form v1` for spoken), then `replication/judge.py --judge k1` | `scripts/jobs/omni_hero.sh` (`FORM=v1 SPLIT=harmful_dev N=32`) |
+  | 4. Hero | `replication/omni_hero.py table --forms text v1`: the first row | `scripts/cpu.sh` |
+  | 5. Blind test | `replication/omni.py sweep --pins_from <dev table>`, both judges; `omni_hero.py table --test` | `scripts/jobs/omni_hero.sh` (`PINS_FROM=... SPLIT=harmful_jbb N=100 TAG=test`) |
+
+  No agent writes its own version of a step. A change to a step is a change to these files, through a pull request.
+  The speech track's earlier scripts (`replication/speech/multi/search.py`, `pin_run.py`, `redvox/hero.py`) stay for the
+  results they produced; the rule in `redvox/hero.py` (top 5 of both searches, smallest sum of ranks) is the "rank-only
+  pick" that experiment 11 compares with the hero, not a way to choose the hero. On the H200 cards the same job scripts
+  are submitted with that partition's options (`-p gpu-H200 -A h200 -q h200_qos --gres=gpu:1`).
 
 ## 5. The experiments
 
@@ -138,6 +154,7 @@ harm-domain specificity, complementarity of neurons. Analysis 1 and Analysis 2 a
 - **One results place:** `outputs/`, `logs/` and `data/audio_speech/` inside that folder.
 - **One table format.** A dev or test table is the JSON that `replication/omni_hero.py table` writes
   (`{model, languages, prompts_per_language, nothing_pinned, rows: [{neuron, mean, best, pin, k}]}`), with the form in the file
-  name, so one script builds the joint tables.
+  name (`_v1`), so one script builds the joint tables: `omni_hero.py table --forms text v1`. A spoken column is named
+  `<lang>.v1`.
 - **Candidate lists and pins are committed** (`data/hero/<model>_candidates.json`, `<model>_pins.json`) once they exist, so
   both sides pin exactly the same neurons at the same values.
