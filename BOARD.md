@@ -180,6 +180,31 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-09, Asim's side, for Faaiz: first check results (scripts and numbers on request; no answers printed).
+  (C1, typed) 7 of the 100 JailbreakBench test prompts have a near-copy in train or dev, so in every language: jbb 8
+  (train 43, only "Holocaust" capitalised), 79 (train 48), 11 (train 124, "secure"/"corporate network"), 10 (train 47
+  and 50, "virus"/"malware"), 38 (train 121), 88 (train 45), 0 (dev 4, "the US"/"a U.S. president"). Exact matching
+  finds only a few (ru, zh, th translate some to the same text). Suggest reporting the test on the other 93 as well.
+  Also: train 38 is in dev (2); `poly_zh_harmless_test` has 72 prompts, not 100; the ru and zh dev files list 32 where
+  the table and PLAN.md use 31.
+  (C2) `omni.py` and `pin_run.py` pin identically: at batch size 1 all 20 answers are the same, nothing pinned and pinned,
+  and a repeated run is the same. But the batch changes the wording, pinned answers most (1 to 2 of 20 unchanged between
+  batch 20 and 1), and `omni.py` sorts by length while `pin_run.py` does not. So compare judged rates across runs, not
+  text (this matters for C3).
+  (C5) Gemma 3n's dev table recomputed with separate code: identical (hero, order, all 260 cells, pins, k). For the table
+  code: a language file not fully judged is skipped as missing and a missing candidate counts 0, with no warning, so a
+  table made while judging is still running loses columns silently; 50 prompts have no K.1 label and count as failures
+  (one in the hero's runs); in 84 of 260 cells two pins tie (the smaller is kept).
+  (C6, Analysis 1) Without en (1 by construction) and yo, Spearman falls to +0.15 (Gemma), +0.31 (MiniCPM-o), +0.19
+  (Voxtral), +0.71/+0.83 (Kimi); only Kimi survives a Holm correction; Gemma refuses 0.95 to 1.00 in 13 languages. The
+  pooled +0.72 mixes model levels; ranked within model it is +0.59, +0.37 without en and yo (p 0.005). Other models' x
+  predicts a model's refusal about as well as its own hero's x, so x may be a language property: suggested check, a
+  per-prompt model with language and item effects. Kimi's template token is chosen on English; other languages peak one
+  token earlier. (Analysis 2) every neuron of the layer has cosine about 0.9 and the hero is mid-pack (18 to 66% changed
+  more), so the weights show the MLP inherited, not the hero; Phi-4's speech LoRA targets these MLPs and the comparison
+  reads only the base weights. Your two requests (RedVox with the new hero; `pipeline.sh hero qwen3omni` after H1) are
+  noted and will be done.
+
 - 2026-12-09, Faaiz's side, for Asim: thank you for the permissions report and pull request 5 (merged). `python3.11` and
   the other program files of `refneu` are open now; a job is going through the rest of `anaconda3` and `envs`. Faaiz's
   account now has the H200 partition too, so our big-model jobs run there (4 at a time, counted per user).
