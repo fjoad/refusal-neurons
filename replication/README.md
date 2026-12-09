@@ -115,6 +115,38 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 
 Job scripts that produced these are in `scripts/jobs/` (each says which entry it belongs to).
 
+### 2026-12-09: Analysis 2, first pass: an omni model's neurons against the text model's, from the weights (`weights_compare.py`)
+
+**Question** (Nadir, 8 December). Does the refusal neuron come from the text model the omni model is built on? If the neuron was formed in the text model and survives the multimodal training, that explains why one neuron works for every form of input.
+
+**What is compared.** No GPU, no prompts: the MLP weights of two checkpoints, read from their files. Neuron i of layer L has input weights (row i of `gate_proj` and of `up_proj`) and output weights (column i of `down_proj`). For each of the three, the cosine between the two models' versions of the same neuron number. Baseline: neuron i of one model against a different, randomly chosen neuron of the other in the same layer ("shuffled").
+
+| Pair | Layers | Median cosine per layer: gate / up / down | Shuffled |
+|---|---|---|---|
+| MiniCPM-o 4.5 against Qwen3-8B (job 498322) | 36 | 0.90 / 0.91 / 0.92 (lowest layer medians about 0.88) | 0.00 |
+| Kimi-Audio 7B against Qwen2.5-Omni-7B (job 498323), two omni models built on Qwen2.5 7B | 28 | 0.86 / 0.87 / 0.87 | 0.00 |
+
+The neurons of interest (cosine of gate / up / down; in brackets the share of that layer's neurons that changed more):
+
+| Model pair | Neuron | What it is | gate | up | down |
+|---|---|---|---|---|---|
+| MiniCPM-o against Qwen3-8B | L16:F5318 | MiniCPM-o's hero; one of the four neurons every language shared on Qwen3-8B | 0.89 (0.38) | 0.90 (0.18) | 0.91 (0.36) |
+| | L17:F11229 | MiniCPM-o's third on dev; a Qwen3-8B refusal neuron | 0.92 (0.94) | 0.92 (0.69) | 0.92 (0.57) |
+| | L17:F4925, L17:F8982 | MiniCPM-o's second and fourth on dev | 0.90, 0.91 | 0.92, 0.92 | 0.91, 0.91 |
+| | L14:F7924 | Kazemi et al.'s neuron for Qwen3-8B | 0.91 (0.57) | 0.92 (0.47) | 0.93 (0.78) |
+| | L23:F5088 | ranked first by MiniCPM-o's search, not a switch | 0.90 | 0.92 | 0.93 |
+| Kimi-Audio against Qwen2.5-Omni-7B | L14:F13014 | the 7B's hero, Kimi-Audio's second | 0.85 (0.60) | 0.87 (0.56) | 0.86 (0.43) |
+| | L13:F4787 | Kimi-Audio's best on dev | 0.86 (0.68) | 0.87 (0.51) | 0.87 (0.50) |
+| | L16:F1870, L12:F17011 | in both models' best four | 0.82, 0.87 | 0.83, 0.87 | 0.83, 0.87 |
+
+- **The neurons are the same neurons.** Every layer of MiniCPM-o lines up with Qwen3-8B neuron by neuron (0.9 against 0.00 for unrelated neurons), and Kimi-Audio with Qwen2.5-Omni-7B (0.86), although each was trained on by a different lab. So "L16:F5318" in MiniCPM-o and in Qwen3-8B are one neuron, and the hero of the omni model is inherited from the text model.
+- **The refusal neurons are not special in how much they changed.** Each sits in the middle of its layer (between 11% and 94% of the layer's neurons changed more). The multimodal training neither protected them nor rewrote them.
+- **The weights did move** (0.9, not 1.0): both omni models retrain the whole language model.
+
+**Not done yet.** Which release is the parent (the pretrained or the chat release): MiniCPM-o against Qwen3-8B-Base and Qwen3-8B against its Base are running (jobs 498333, 498334); Qwen2.5-7B in both releases and Phi-4-mini-instruct are downloading (job 498325). The behavioural half: the hero chosen on the text model alone, then tested in the omni model (PLAN.md, experiment 6 b and c). Voxtral cannot be compared: its text model, Ministral 3B, was never released.
+
+**Caveats.** Weights only: a neuron with the same weights can still be used differently if the layers below it changed. The cosine is over each neuron's own weight vectors, not over what the neuron does on prompts. MiniCPM-o's direct starting point is a MiniCPM-V 4.5 checkpoint, itself built on Qwen3-8B, so two rounds of training separate the two models compared here.
+
 ### 2026-12-06: The hero experiment: one neuron per model, tested in every language (`omni_hero.py`, `omni.py sweep`, `scripts/jobs/omni_hero.sh`)
 
 **Question** (Faaiz, 6 December). Is there one neuron per model that switches refusal off in every language, the hero? The 4 December entry answered a different question: it took the neuron that did best on English and pinned it elsewhere, and it chose its candidates by a vote over each language's top 5. Here every candidate is tested in every language, and the hero is whichever single neuron does best across the languages. Whatever the table shows is the result.
