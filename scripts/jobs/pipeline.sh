@@ -20,10 +20,10 @@
 # Every submitted job id is printed with its step, and appended to logs/pipeline_<model>.txt.
 # AFTER may carry a second condition, e.g. AFTER="101:102,afterany:201:202" (wait for 201 and 202 to end, however they end).
 # DRY=1 in front prints the chain without submitting anything.
-set -eu   # a step that cannot be submitted stops the script: later steps would wait for nothing
 umask 002
 cd /export/home/fjoad/refusal-neurons || exit 1
 source /etc/profile.d/modules.sh; module load slurm
+set -eu   # a step that cannot be submitted stops the script: later steps would wait for nothing
 STAGE=$1; M=$2; shift 2
 S=${M##*/}; H=outputs/hero; D=bfloat16
 case "$M" in Qwen/*|microsoft/*) case "$M" in *Omni*) ;; *) D=float16 ;; esac ;; esac
