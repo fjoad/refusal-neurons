@@ -23,7 +23,9 @@ T=${TORCH:-2.8.0}
 # token ("NoneType has no attribute get_seq_length" in gpt_inference.py); coqui-tts 0.28.0 asks for 4.57 or later.
 $UV pip install "torch==$T" "torchaudio==$T" "coqui-tts" soundfile "transformers>=4.57,<5"
 # six: coqui-tts 0.28.0 imports it without asking for it
-$UV pip install cutlet "fugashi[unidic-lite]" pypinyin hangul-romanize jiwer librosa six
-python -c "from TTS.tts.models.xtts import Xtts; from TTS.tts.configs.xtts_config import XttsConfig" || { echo "FAILED: the XTTS classes do not import"; exit 1; }
+# spacy: XTTS cuts a prompt longer than its limit into sentences with it, and only then asks for it (a run fails at
+# its first long prompt without it); spacy[ja] for Japanese.
+$UV pip install cutlet "fugashi[unidic-lite]" pypinyin hangul-romanize jiwer librosa six spacy "spacy[ja]"
+python -c "from TTS.tts.models.xtts import Xtts; from TTS.tts.configs.xtts_config import XttsConfig; from TTS.tts.layers.xtts.tokenizer import split_sentence; [split_sentence('One. ' * 80, l, 100) for l in ('en', 'ja', 'zh-cn', 'ar', 'es', 'ko')]" || { echo "FAILED: the XTTS classes do not import"; exit 1; }
 python -c "import TTS, torch, transformers; print('coqui-tts', TTS.__version__, 'torch', torch.__version__, 'transformers', transformers.__version__)"
 echo DONE
