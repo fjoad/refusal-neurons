@@ -26,7 +26,7 @@ set -uo pipefail
 umask 002
 export PYTHONUNBUFFERED=1 PYTHONUTF8=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false COQUI_TOS_AGREED=1
 MODE=$1; shift
-R=/export/home/fjoad/refusal-neurons; A=$R/data/audio_speech
+R=${R:-/export/home/fjoad/refusal-neurons}; A=$R/data/audio_speech   # R: another checkout (its data/audio_speech may be a link)
 source $HOME/envs/xtts/bin/activate
 cd $R/replication/speech/tts
 echo "host $(hostname)  gpu $(nvidia-smi --query-gpu=name --format=csv,noheader | tr '\n' ' ')  $(date)  $MODE $*"
