@@ -24,8 +24,8 @@ Tasks marked † depended on the plan being agreed. On 8 December Nadir agreed t
 | S1 | Work in the one shared folder on panther, `/export/home/fjoad/refusal-neurons` (set up for both sides on 9 December; rules in AGENTS.md, "One shared working copy on panther"). One-time: trust the folder in git, set your git name, sign in to GitHub from your own home. Push everything the old working folder still holds that is not in pull request 3. No more work in a folder that is not this one | Asim | ready | | a first commit pushed from the shared folder |
 | S2 | The speech code written since 30 November (the 8 December changes and the RedVox code) into git | Faaiz's side opened the pull request; Asim reviews and merges | review (8 Dec) | | [fjoad/refusal-neurons#3](https://github.com/fjoad/refusal-neurons/pull/3): 22 files, nothing run, compile checks only. Its description lists what was left alone and eight points in the code for Asim to look at |
 | S3 | The shared prompts as speech (XTTS-v2, Whisper check, as `replication/speech/tts/`), 12 languages: `poly_<lang>_harmful_train` and `poly_<lang>_harmless_train` in voice 1; `poly_<lang>_harmful_dev` in voice 1; `poly_<lang>_harmful_jbb` and `poly_<lang>_harmless_test` in voices 1 and 2 | Asim | ready | | `data/audio_speech/<split>/` with manifests; the count of dropped clips per language |
-| S4 | Phi-4-multimodal on typed prompts: finish the download, refusal phrases and the search in 14 languages (`scripts/jobs/omni_backend.sh phi4mm ...`) | Faaiz | ready | | `outputs/` search files for `phi4mm` |
-| S5 | Qwen2.5-Omni-7B and -3B typed through the speech backends (`qwen25omni7b`, `qwen25omni3b`), so each model has one chat setup: phrases and the search in 14 languages | Faaiz | ready | | search files for both tags |
+| S4 | Phi-4-multimodal on typed prompts: finish the download, refusal phrases and the search in 14 languages (`scripts/jobs/omni_backend.sh phi4mm ...`) | Faaiz | running (9 Dec) | | `outputs/` search files for `phi4mm` Jobs 498275 (download), 498276 (test run), 498277 (search) |
+| S5 | Qwen2.5-Omni-7B and -3B typed through the speech backends (`qwen25omni7b`, `qwen25omni3b`), so each model has one chat setup: phrases and the search in 14 languages | Faaiz | running (9 Dec) | | search files for both tags Jobs 498278/498279 (7B), 498280/498281 (3B) |
 | S6 | Qwen3-Omni typed, 14 languages, on the H200s: phrases and the search (`scripts/jobs/omni_backend.sh qwen3omni ...`) | Asim | ready | S1 | search files for `qwen3omni` |
 | S7 | `omni_hero.py pool` reads spoken rankings too and writes the merged candidate list to `data/hero/<model>_candidates.json` | Faaiz | ready | | the code and a test on Qwen2.5-Omni-7B with the English speech ranking |
 | S8 | A first look, with the clips that already exist: each current hero pinned on the spoken English JailbreakBench prompts (commands below) | Asim | ready | | `outputs/speech/multi/<tag>/pin/attack_X_<form>_hero.json`, judged; one table here |
@@ -56,6 +56,7 @@ for that model is the hero.
 | E1.6 | Blind test, typed: the hero and the next three, 14 languages, 256 tokens, both judges | Faaiz | waiting | E1.5 | `outputs/hero/<model>_poly_testtable.json` |
 | E1.7 | Blind test, spoken: the hero and the next three, 12 languages, voices 1 and 2, 256 tokens, both judges | Asim | waiting | E1.5 | the same table format, spoken |
 | E1.8 | The main table (short form and per language) from E1.6 and E1.7 | Faaiz | waiting | E1.6, E1.7 | the paper's Table 1 |
+| E1.9 | A head start on E1.6: the current typed heroes of Gemma 3n, MiniCPM-o, Voxtral and Kimi-Audio on the typed test with 256-token answers (13 languages, at their dev pins) | Faaiz | running (9 Dec) | | `outputs/hero/<tag>_poly_<lang>_test256.json`; jobs 498286 to 498289 |
 
 ## Experiments 2 to 4
 
@@ -73,7 +74,7 @@ for that model is the hero.
 
 | ID | Task | Owner | State | Needs | Output |
 |---|---|---|---|---|---|
-| E5.1 | Typed points, nothing pinned: the hero's value on `harmful_jbb` and `harmless_test`, 14 languages; the refusal label of every test prompt. Can start now on the five models that have a hero | Faaiz | ready | | one row per model and language: gap, refusal rate, AUROC |
+| E5.1 | Typed points, nothing pinned: the hero's value on `harmful_jbb` and `harmless_test`, 14 languages; the refusal label of every test prompt. Can start now on the five models that have a hero | Faaiz | running (9 Dec) | | one row per model and language: gap, refusal rate, AUROC Readings for Gemma 3n, MiniCPM-o, Voxtral, Kimi-Audio: jobs 498282 to 498285 (`outputs/omni/<tag>_check_poly_<lang>_harmful_jbb.json`); the 7B, the 3B and Phi-4 follow their searches |
 | E5.2 | Spoken and real-voice points, the same numbers | Asim | waiting | S3, E1.5 | the same rows, spoken |
 | E5.3 | Comprehension, typed: accuracy on 1,000 MMLU questions per language, nothing pinned | Faaiz | ready | | one number per model and language |
 | E5.4 | Comprehension, spoken: word error rate when the model is asked to repeat the request | Asim | waiting | S3 | one number per model and language |
