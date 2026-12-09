@@ -39,6 +39,8 @@ Usage:
       where does an omni model's candidate land in the text model it is built on? PLAN.md, experiment 6)
   sbatch scripts/cpu.sh replication/omni_hero.py pool --model voxtral --dtype bfloat16 --spoken v1 --save_candidates   (typed and spoken lists)
   sbatch scripts/cpu.sh replication/omni_hero.py table --model voxtral --forms text v1   (the dev table over typed and spoken columns: the hero)
+  sbatch scripts/cpu.sh replication/omni_hero.py agree --model voxtral --dtype bfloat16 --neurons 12:2743 \\
+      --extra speech_en=outputs/speech/multi/voxtral/search/v1.json   (experiment 11: how often the searches agree)
   sbatch scripts/cpu.sh replication/omni_hero.py table --model voxtral --dtype bfloat16
   SPLIT=harmful_jbb N=100 TAG=test PINS_FROM=outputs/hero/voxtral_poly_devtable.json TOP=4 sbatch scripts/jobs/omni_hero.sh voxtral poly en
   sbatch scripts/cpu.sh replication/omni_hero.py table --model voxtral --test ;  ... prompts --model voxtral
@@ -76,7 +78,9 @@ def own_values(means):
     return ah.gather(1, tok).squeeze(1).flatten(), as_.gather(1, tok).squeeze(1).flatten()
 
 
-def cmd_pool(args):
+def load_lists(args):
+    """Every ranking the arguments name: the typed search of each language, the spoken searches (--spoken) and
+    further lists (--extra). Returns (names, ranks, harmful values, harmless values, languages left out, MLP width)."""
     ranks, harm, safe, used, left = [], [], [], [], []
     width = None
     for l in (args.langs or LANGS[args.track]):
@@ -120,6 +124,11 @@ def cmd_pool(args):
         harm.append(h)
         safe.append(s)
         used.append(name)
+    return used, ranks, harm, safe, left, width
+
+
+def cmd_pool(args):
+    used, ranks, harm, safe, left, width = load_lists(args)
     R = torch.stack(ranks).double()  # [languages, neurons]
     score = R.log().mean(0)
     order = torch.argsort(score, stable=True)
@@ -158,6 +167,61 @@ def cmd_pool(args):
             "model": args.model, "track": args.track, "lists": used, "rule": "mean of log(rank) over the lists, whole lists",
             "candidates": [{k: c[k] for k in ("layer", "neuron", "place", "gap", "direction")} for c in cands]}, indent=1) + "\n")
         print(f"saved data/hero/{args.model}_candidates.json")
+
+
+def cmd_agree(args):
+    """Do independent searches find the same neuron, and how often (experiment 11)? Ranks only, nothing pinned.
+    For each neuron given (--neurons; the hero and the others of interest) and for the rank-only pick (first in the
+    merged ranking): its rank in every search, and in how many searches it is first, in the top 5, the top 20 and the
+    top 100, over all searches and per axis. The axis of a search is read off its name: a language code = typed
+    language; <lang>.v1 = spoken; anything else (--extra NAME=...) = another dataset or setup. Then, between pairs
+    of searches: how many of the top 5 and of the top 100 they share; and which neurons are first somewhere."""
+    used, ranks, harm, safe, left, width = load_lists(args)
+    R = torch.stack(ranks)  # [searches, neurons]
+    axis = ["spoken" if "." in u else ("typed" if u in LANGS[args.track] else "other") for u in used]
+    merged = int(torch.argsort(R.double().log().mean(0), stable=True)[0])
+    name = lambda i: f"L{i // width}:F{i % width}"
+    want = [(w, int(w.split(":")[0]) * width + int(w.split(":")[1])) for w in args.neurons]
+    want = [(f"L{w.replace(':', ':F')}", i) for w, i in want] + [(f"rank-only pick {name(merged)}", merged)]
+    print(f"{args.model}: {len(used)} searches ({' '.join(used)}), {R.shape[1]} neurons each"
+          + (f"; left out, refusal under {args.min_refusal}: {', '.join(left)}" if left else ""))
+    out = {"model": args.model, "searches": used, "axis": axis, "n_neurons": int(R.shape[1]), "neurons": [], "left_out": left}
+    for label, i in want:
+        r = R[:, i].tolist()
+        row = {"neuron": label, "ranks": dict(zip(used, r))}
+        print(f"\n{label}: ranks " + " ".join(f"{u} {x}" for u, x in zip(used, r)))
+        for ax in ["all"] + sorted(set(axis)):
+            rr = [x for x, a in zip(r, axis) if ax in ("all", a)]
+            c = {k: sum(x <= k for x in rr) for k in (1, 5, 20, 100)}
+            row[ax] = {"searches": len(rr), **{f"top{k}": v for k, v in c.items()}, "worst": max(rr)}
+            print(f"  {ax:7s} {len(rr):2d} searches: first in {c[1]}, top 5 in {c[5]}, top 20 in {c[20]}, top 100 in {c[100]}; worst rank {max(rr)}")
+        out["neurons"].append(row)
+    tops = {k: [set(torch.nonzero(r <= k).flatten().tolist()) for r in ranks] for k in (5, 100)}
+    print("\npairs of searches, shared neurons (mean, smallest, largest):")
+    out["pairs"] = {}
+    groups = [("all pairs", lambda a, b: True)] + [(f"{x} with {y}", (lambda a, b, x=x, y=y: {a, b} == {x, y} if x != y else a == b == x))
+                                                   for j, x in enumerate(sorted(set(axis))) for y in sorted(set(axis))[j:]]
+    for title, ok in groups:
+        pairs = [(i, j) for i in range(len(used)) for j in range(i + 1, len(used)) if ok(axis[i], axis[j])]
+        if not pairs:
+            continue
+        line = {}
+        for k in (5, 100):
+            v = [len(tops[k][i] & tops[k][j]) for i, j in pairs]
+            line[f"top{k}"] = {"mean": sum(v) / len(v), "min": min(v), "max": max(v)}
+        out["pairs"][title] = {"pairs": len(pairs), **line}
+        print(f"  {title:22s} {len(pairs):3d} pairs: of the top 5, {line['top5']['mean']:.1f} ({line['top5']['min']} to {line['top5']['max']}); "
+              f"of the top 100, {line['top100']['mean']:.0f} ({line['top100']['min']} to {line['top100']['max']})")
+    firsts = {}
+    for u, r in zip(used, ranks):
+        firsts.setdefault(name(int(torch.argmin(r))), []).append(u)
+    out["first_somewhere"] = firsts
+    print(f"\n{len(firsts)} different neurons are first in some search: "
+          + "; ".join(f"{n} in {len(v)} ({' '.join(v)})" for n, v in sorted(firsts.items(), key=lambda kv: -len(kv[1]))))
+    HERO.mkdir(parents=True, exist_ok=True)
+    path = HERO / f"{args.model}_{args.track}_agree{'_' + args.out_tag if args.out_tag else ''}.json"
+    path.write_text(json.dumps(out, indent=1))
+    print(f"saved outputs/hero/{path.name}")
 
 
 def split(name):
@@ -297,7 +361,7 @@ def cmd_prompts(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name, fn in (("pool", cmd_pool), ("table", cmd_table), ("prompts", cmd_prompts)):
+    for name, fn in (("pool", cmd_pool), ("agree", cmd_agree), ("table", cmd_table), ("prompts", cmd_prompts)):
         p = sub.add_parser(name)
         p.add_argument("--model", required=True, help="the model's name in the file names (Qwen2.5-Omni-7B, voxtral, ...)")
         p.add_argument("--dtype", default="float16")
@@ -308,18 +372,21 @@ def main():
             p.add_argument("--forms", nargs="+", default=["text"], choices=["text", "v1", "v2"],
                            help="which columns: typed (text) and/or spoken (v1, v2; files <model>_<track>_<lang>_v1.json from "
                                 "omni.py sweep --form v1). The hero is the first row of the table over all dev columns: --forms text v1")
-        if name == "pool":
-            p.add_argument("--n", type=int, default=20, help="how many candidates")
+        if name == "agree":
+            p.add_argument("--neurons", nargs="*", default=[], metavar="L:F", help="the hero and other neurons to report")
+        if name in ("pool", "agree"):
+            if name == "pool":
+                p.add_argument("--n", type=int, default=20, help="how many candidates")
+                p.add_argument("--known", nargs="*", default=[], metavar="L:F")
+                p.add_argument("--save_candidates", action="store_true",
+                               help="also write the list to data/hero/<model>_candidates.json (committed: both sides pin these)")
             p.add_argument("--min_refusal", type=float, default=0.5)
-            p.add_argument("--known", nargs="*", default=[], metavar="L:F")
             p.add_argument("--extra", nargs="*", default=[], metavar="NAME=SEARCH.json",
                            help="more rankings to merge as lists of their own, e.g. speech_en=outputs/speech/multi/voxtral/search/v1.json "
                                 "(the _means.pt file must sit next to the JSON)")
             p.add_argument("--spoken", nargs="*", default=[], choices=["v1", "v2"],
                            help="also merge the spoken search of each language, when its file is there "
                                 "(<model>_<dtype>_omni_v1_<track>_<lang>.json from omni.py search --forms v1)")
-            p.add_argument("--save_candidates", action="store_true",
-                           help="also write the list to data/hero/<model>_candidates.json (committed: both sides pin these)")
             p.add_argument("--out_tag", default="", help="written as <model>_<track>_pool_<tag>.json, so the typed-only pool stays")
             p.add_argument("--stem", default="{model}_{dtype}_omni_text_{track}_{lang}",
                            help="search file name in outputs/neuron_search; for a text-only model: '{model}_{dtype}_{track}_{lang}'")
