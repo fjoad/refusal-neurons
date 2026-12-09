@@ -13,6 +13,10 @@ The tasks that follow from this plan, with owners and states, are in [BOARD.md](
   find the same neuron, and how often?
 - **Order:** the text and speech experiments first; cross-domain after.
 
+**9 December, group chat.** Nadir: the plan "is fairly clear"; "we need multilingual experiments in both text and speech";
+"domain experiments we can perhaps restrict"; meet next week with finished experiments. Asim (back next week): all his code
+is pushed, and "this plan would change some things" on the speech side, to be settled with Faaiz.
+
 Sections 4 and 5 below were brought in line with these answers on 9 December (Faaiz: "do whatever you think is best"):
 experiment 11 is new, and the datasets, languages and counts in it are a proposal. Pictures as a third modality were
 raised by Faaiz in the chat and not answered, so they stay an appendix item.

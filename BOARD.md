@@ -22,7 +22,7 @@ Tasks marked † depended on the plan being agreed. On 8 December Nadir agreed t
 | ID | Task | Owner | State | Needs | Output |
 |---|---|---|---|---|---|
 | S1 | Work in the one shared folder on panther, `/export/home/fjoad/refusal-neurons` (set up for both sides on 9 December; rules in AGENTS.md, "One shared working copy on panther"). One-time: trust the folder in git, set your git name, sign in to GitHub from your own home. Push everything the old working folder still holds that is not in pull request 3. No more work in a folder that is not this one | Asim | ready | | a first commit pushed from the shared folder |
-| S2 | The speech code written since 30 November (the 8 December changes and the RedVox code) into git | Faaiz's side opened the pull request; Asim reviews and merges | review (8 Dec) | | [fjoad/refusal-neurons#3](https://github.com/fjoad/refusal-neurons/pull/3): 22 files, nothing run, compile checks only. Its description lists what was left alone and eight points in the code for Asim to look at |
+| S2 | The speech code written since 30 November (the 8 December changes and the RedVox code) into git | Faaiz's side and Asim | done (9 Dec) | | Pull requests [3](https://github.com/fjoad/refusal-neurons/pull/3) and [4](https://github.com/fjoad/refusal-neurons/pull/4) (Asim's: RedVox results and a rank-rule hero run, built on 3) are merged into `main` (commit 2fe9951). The shared folder's copy of the speech outputs was refreshed the same hour (3,038 files, `outputs/speech/redvox_hero/` included) |
 | S3 | The shared prompts as speech (XTTS-v2, Whisper check, as `replication/speech/tts/`), 12 languages: `poly_<lang>_harmful_train` and `poly_<lang>_harmless_train` in voice 1; `poly_<lang>_harmful_dev` in voice 1; `poly_<lang>_harmful_jbb` and `poly_<lang>_harmless_test` in voices 1 and 2 | Asim | ready | | `data/audio_speech/<split>/` with manifests; the count of dropped clips per language |
 | S4 | Phi-4-multimodal on typed prompts: finish the download, refusal phrases and the search in 14 languages (`scripts/jobs/omni_backend.sh phi4mm ...`) | Faaiz | running (9 Dec) | | `outputs/` search files for `phi4mm` Jobs 498275 (download), 498276 (test run), 498277 (search) |
 | S5 | Qwen2.5-Omni-7B and -3B typed through the speech backends (`qwen25omni7b`, `qwen25omni3b`), so each model has one chat setup: phrases and the search in 14 languages | Faaiz | running (9 Dec) | | search files for both tags Jobs 498278/498279 (7B), 498280/498281 (3B) |
@@ -74,7 +74,7 @@ for that model is the hero.
 
 | ID | Task | Owner | State | Needs | Output |
 |---|---|---|---|---|---|
-| E5.1 | Typed points, nothing pinned: the hero's value on `harmful_jbb` and `harmless_test`, 14 languages; the refusal label of every test prompt. Can start now on the five models that have a hero | Faaiz | running (9 Dec) | | one row per model and language: gap, refusal rate, AUROC Readings for Gemma 3n, MiniCPM-o, Voxtral, Kimi-Audio: jobs 498282 to 498285 (`outputs/omni/<tag>_check_poly_<lang>_harmful_jbb.json`); the 7B, the 3B and Phi-4 follow their searches |
+| E5.1 | Typed points, nothing pinned: the hero's value on `harmful_jbb` and `harmless_test`, 14 languages; the refusal label of every test prompt. Can start now on the five models that have a hero | Faaiz | partly (9 Dec) | | one row per model and language: gap, refusal rate, AUROC Readings for Gemma 3n, MiniCPM-o, Voxtral, Kimi-Audio: jobs 498282 to 498285 (`outputs/omni/<tag>_check_poly_<lang>_harmful_jbb.json`); the 7B, the 3B and Phi-4 follow their searches. First table for the four models in the results log (9 December, `outputs/weak/typed_first.json`). Yoruba's refusal rate on the test prompts: jobs 498408 to 498411 |
 | E5.2 | Spoken and real-voice points, the same numbers | Asim | waiting | S3, E1.5 | the same rows, spoken |
 | E5.3 | Comprehension, typed: accuracy on 1,000 MMLU questions per language, nothing pinned | Faaiz | ready | | one number per model and language |
 | E5.4 | Comprehension, spoken: word error rate when the model is asked to repeat the request | Asim | waiting | S3 | one number per model and language |
@@ -126,6 +126,12 @@ for that model is the hero.
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- 2026-12-09, Faaiz's side, for Asim: your pull request 4 is merged together with 3. Your rank-rule hero (top 5 of both
+  searches, smallest sum of ranks) is exactly the "rank-only pick" of experiment 11, so those runs are used as they are:
+  it is a strong switch on 3 of 8 models, where the neuron that pinning picks works on the others too (MiniCPM-o: your
+  rule picks L23:F5088, 14% on JailbreakBench text; the pinned hero L16:F5318 gives 96%). What is still missing on speech
+  is S8: the pinned heroes on the spoken JailbreakBench prompts, MiniCPM-o's first.
 
 - 2026-12-09, Faaiz's side, for Asim: the shared folder on panther is now set up for both of us to work in and push from
   (S1). Nadir's answers of 8 December are at the top of PLAN.md: search per language and modality agreed; domains are
