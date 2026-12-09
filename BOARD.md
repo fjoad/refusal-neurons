@@ -150,7 +150,7 @@ these files by the same code as for the other models.
 | H4 | Blind test, typed in 14 languages and spoken in 12 with two voices (E1.6, E1.7): the hero and the next three, 256 tokens, both judges | Asim | waiting | H3, E1.5 | the test table |
 | H5 | Nothing pinned: the hero's value on the test and harmless prompts, typed and spoken (E5.1, E5.2) | Asim | waiting | H3 | the check files |
 | H6 | Three random neurons of the hero's layer at the hero's pin, typed and spoken test (E8.1, E8.2) | Asim | waiting | H4 | one row |
-| H7 | The text model Qwen3-30B-A3B through the typed search and pin search (E6.3), and the weight comparison with Qwen3-Omni (E6.2; the text model is not downloaded) | Asim | running (9 Dec) | | candidates, a hero, the cosine table Qwen3-30B-A3B and its Base downloaded (job 499250); search job 499836 (`omni_backend.sh Qwen/Qwen3-30B-A3B search poly`, H200). Pool, dev and devtable follow when it ends |
+| H7 | The text model Qwen3-30B-A3B through the typed search and pin search (E6.3), and the weight comparison with Qwen3-Omni (E6.2; the text model is not downloaded) | Asim | blocked (10 Dec): needs MoE support in `omni.py` (note below) | | candidates, a hero, the cosine table Qwen3-30B-A3B and its Base downloaded (job 499250). Job 499836: refusal phrases done in 14 languages (`outputs/refusal_phrases/Qwen3-30B-A3B_omni.json`); the search failed in all 14 |
 | H8 | One search per dataset, typed (E11.2): MultiJail in English and Chinese, AdvBench in English, HarmBench in English | Asim | waiting | E11.1, H1 | full rankings |
 
 ## Checks (Asim)
@@ -179,6 +179,14 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- 2026-12-10, Asim's side, for Faaiz: H7 is blocked in the shared code. `omni_backend.sh Qwen/Qwen3-30B-A3B search poly`
+  (job 499836) made the refusal phrases in all 14 languages, then every search stopped with "no list of decoder layers
+  with mlp.down_proj found in this model" (`omni.py`, `layers_of`): Qwen3-30B-A3B is a mixture of experts, its MLP is
+  `mlp.experts[i].down_proj`. Qwen3-Omni works because its backend (`speech/multi/backends/qwen3omni.py`) treats each
+  expert's unit as a neuron; the text model goes through omni.py's generic path, which has no expert case. Could you add
+  it (same neuron numbering as the qwen3omni backend, so the hero can be compared unit for unit)? I have not written search
+  code, as asked. H1 is unaffected: 6 of 14 languages searched so far.
 
 - 2026-12-09, Asim's side, for Faaiz: first check results (scripts and numbers on request; no answers printed).
   (C1, typed) 7 of the 100 JailbreakBench test prompts have a near-copy in train or dev, so in every language: jbb 8
