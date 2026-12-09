@@ -253,8 +253,30 @@ def plain_attention_on_old_gpus():
         return out if real is None else out * real[:, :, None, None].to(out.dtype)
 
     attention._flash_attention_forward = forward
-    print("this card is older than flash-attn supports: Kimi-Audio's attention runs through PyTorch's own "
-          "scaled_dot_product_attention (same masking)", flush=True)
+
+    # Spoken prompts: the audio encoder (kimia_infer's copy of Whisper) calls flash-attn too, on whole clips or on
+    # clips packed end to end (cu_seqlens gives where each begins). The same attention, one clip at a time.
+    def encoder_attention(self, hidden_states, cu_seqlens_q=None, cu_seqlens_kv=None, max_seqlen_q=None,
+                          max_seqlen_kv=None, output_attentions=False):
+        q, k, v = self.q_proj(hidden_states), self.k_proj(hidden_states), self.v_proj(hidden_states)
+        heads = lambda x: x.reshape(x.shape[0], x.shape[1], self.num_heads, self.head_dim).transpose(1, 2)
+
+        def attend(q, k, v):  # [clips, positions, dim]
+            out = torch.nn.functional.scaled_dot_product_attention(heads(q), heads(k), heads(v), is_causal=self.is_decoder,
+                                                                   scale=float(self.scaling))
+            return out.transpose(1, 2).reshape(q.shape[0], q.shape[1], self.embed_dim)
+        if cu_seqlens_q is None:
+            out = attend(q, k, v)
+        else:
+            cuts = cu_seqlens_q.tolist()
+            out = torch.cat([attend(q[a:b][None], k[a:b][None], v[a:b][None])[0] for a, b in zip(cuts, cuts[1:])])
+        return self.out_proj(out), None
+
+    for name, mod in list(sys.modules.items()):
+        if name.endswith("whisper_Lv3.modeling_whisper") and hasattr(mod, "WhisperAttention"):
+            mod.WhisperAttention.forward_flash_attn = encoder_attention
+    print("this card is older than flash-attn supports: Kimi-Audio's attention, in the decoder and in the audio encoder, "
+          "runs through PyTorch's own scaled_dot_product_attention (same masking)", flush=True)
 
 
 def down_of(layer):
