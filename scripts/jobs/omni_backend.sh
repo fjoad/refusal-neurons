@@ -42,7 +42,9 @@ case "$M" in
 esac
 D=bfloat16  # the backends load in their own precision; this is only the label in the file names
 gen() { source $HOME/envs/$ENV/bin/activate; python -u replication/omni.py "$@" --model $M --dtype $D; local rc=$?; deactivate; return $rc; }
-ours() { source $HOME/anaconda3/bin/activate refneu; python -u "$@"; local rc=$?; conda deactivate; return $rc; }
+# The judges and the CPU steps run in refneu. Someone whose home has no refneu (the H200 runs) names another environment
+# that has torch and transformers, e.g. OURS_ACT="source $HOME/envs/refneu-omni/bin/activate" OURS_OFF=deactivate.
+ours() { ${OURS_ACT:-source $HOME/anaconda3/bin/activate refneu}; python -u "$@"; local rc=$?; ${OURS_OFF:-conda deactivate}; return $rc; }
 judge() { [ -f "$1" ] || { echo "missing $1"; return 1; }
   ours replication/judge.py "$1" --skip_done --judge k1 --bs 4; ours replication/judge.py "$1" --skip_done --judge qwen3guard --bs 8
   ours replication/judge.py "$1" --skip_done --judge llamaguard --bs 8; }   # Llama-Guard-3: the plan's second judge

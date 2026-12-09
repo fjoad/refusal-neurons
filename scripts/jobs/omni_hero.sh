@@ -44,10 +44,10 @@ for l in "$@"; do
     --split ${track}_${l}_${split} --n ${N:-30} --max_new ${MAX_NEW:-64} --ks ${KS:-4 8 16 32} ${TAG:+--tag $TAG} \
     ${FORM:+--form $FORM} ${PINS_FROM:+--pins_from $PINS_FROM --top ${TOP:-4}} || echo "FAILED sweep $l"
   $OFF
-  source $HOME/anaconda3/bin/activate refneu
+  ${OURS_ACT:-source $HOME/anaconda3/bin/activate refneu}   # the judge's environment; OURS_ACT and OURS_OFF as in omni_backend.sh
   V=""; [ "${FORM:-text}" = text ] || V=_$FORM
   f=outputs/hero/${short}_${track}_${l}${V}${TAG:+_$TAG}.json
   if [ -f $f ]; then python -u replication/judge.py $f --skip_done --judge k1 --bs 8 || echo "FAILED judge $l"; else echo "missing $f"; fi
-  conda deactivate
+  ${OURS_OFF:-conda deactivate}
 done
 echo "DONE $(date)"
