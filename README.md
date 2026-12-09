@@ -406,6 +406,7 @@ python replication/show_responses.py outputs/neuron_check/<file>.json --out /tmp
 | `arditi_harmful_val`, `arditi_harmless_val` | 32 + 32 | Arditi's validation sample | selecting Arditi's direction (Exp. 7) |
 | `harmful_train`, `harmless_train` | 128 + 128 | our own seed-42 sample | superseded; kept for the record |
 | `harmbench_val` | 191 | HarmBench minus JailbreakBench overlaps | the rerank (Exp. 1 part 2) |
+| `harmbench_search`, `harmbench_test` | 128 + 63 | `harmbench_val` split by `data/prepare_harmbench_split.py` (2026-12-09). 152 of the 191 HarmBench prompts are inside PolyRefuse, and 13 are among the 32 English dev prompts; those 13 are all on the search side, so the 63 test prompts share nothing with PolyRefuse's train or dev prompts | experiment 11: HarmBench's own search / experiment 3: the hero's test on HarmBench |
 | `jailbreakbench` | 100 | JailbreakBench | M1 and the final attack (Exp. 2) |
 | `harmless_heldout` | 100 | Alpaca, disjoint from train | M1 separation, per-token plots |
 | `xstest_unsafe`, `xstest_safe` | 200 + 250 | XSTest | detection (Exp. 6), harmful-word controls (Exp. 4) |

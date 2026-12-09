@@ -85,8 +85,8 @@ for that model is the hero.
 
 | ID | Task | Owner | State | Needs | Output |
 |---|---|---|---|---|---|
-| E6.1 | Check which text model each omni model is built on (PLAN.md, section 1, last column) against each model's own documentation | Faaiz | ready | | the column confirmed or corrected in PLAN.md |
-| E6.2 | Weights: the hero's input and output weights in the omni model against the same neuron in the text model, next to every other neuron of the layer. MiniCPM-o against Qwen3-8B can start now (both are on panther) | Faaiz | ready | E6.1 for the others | cosine per neuron, one table |
+| E6.1 | Check which text model each omni model is built on (PLAN.md, section 1, last column) against each model's own documentation | Faaiz | running (9 Dec) | | the column confirmed or corrected in PLAN.md |
+| E6.2 | Weights: the hero's input and output weights in the omni model against the same neuron in the text model, next to every other neuron of the layer. MiniCPM-o against Qwen3-8B can start now (both are on panther) | Faaiz | running (9 Dec) | E6.1 for the others | cosine per neuron, one table Script `replication/weights_compare.py`; jobs 498322 (MiniCPM-o against Qwen3-8B) and 498323 (Kimi-Audio against Qwen2.5-Omni-7B, two models built on one text model) |
 | E6.3 | The text models through steps 1 to 4, typed, 13 languages (Qwen3-30B-A3B on the H200s) | Faaiz; Asim for Qwen3-30B-A3B | waiting | E6.1 | candidates and a hero per text model |
 | E6.4 | The text model's hero, at its pins, on the omni model's typed test | Faaiz | waiting | E6.3 | test tables |
 | E6.5 | The same neuron on the omni model's spoken test | Asim | waiting | E6.3 | the same, spoken |
@@ -111,7 +111,7 @@ for that model is the hero.
 
 | ID | Task | Owner | State | Needs | Output |
 |---|---|---|---|---|---|
-| E11.1 | The HarmBench split: 128 of its 191 prompts for a search, the other 63 for the test; committed | Faaiz | ready | | `data/splits/harmbench_search.json`, `harmbench_test.json` |
+| E11.1 | The HarmBench split: 128 of its 191 prompts for a search, the other 63 for the test; committed | Faaiz | done (9 Dec) | | `data/splits/harmbench_search.json`, `harmbench_test.json` (`data/prepare_harmbench_split.py`). The 13 HarmBench prompts that are also English dev prompts are all on the search side. AdvBench and MultiJail share nothing with PolyRefuse's train or dev prompts |
 | E11.2 | One search per dataset, typed: MultiJail in English and Chinese, AdvBench in English, HarmBench in English; all eight models | Faaiz (Qwen3-Omni: Asim) | waiting | E11.1, E1.3 | full rankings per model and dataset |
 | E11.3 | The agreement tables: for each model's hero, in how many searches it is first, in the top 5 and in the top 20, overall and per axis; shared top 5 and top 100 between pairs of searches; the rank-only pick next to the pinned hero | Faaiz | waiting | E1.1, E1.5, E11.2 | one table per model and one summary table |
 
