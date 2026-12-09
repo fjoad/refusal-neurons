@@ -4,7 +4,7 @@
 # chat setup. Typed text only. One step per job:
 #   search <poly|mj> [languages]            the model's own refusal phrases per language (short answers in the model's
 #                                           environment, Qwen3Guard in refneu), Apple's search per language, the vote
-#   guard  <poly|mj> "<L:F> [<L:F> ...]"    the neurons' values on held-out harmful and harmless prompts, nothing
+#   guard  <poly|mj> "<L:F> [<L:F> ...]"    (SPLIT=harmful_jbb for the test prompts) the neurons' values on held-out harmful and harmless prompts, nothing
 #                                           pinned, and the guard table next to Llama-Guard-3 and Qwen3Guard
 #   rerank <poly|mj> <language> <L:F> [pin sizes]   pin sweep for one neuron on that language's sweep prompts, judged
 #   attack <poly|mj> <L:F> <signed pin> <language> [...]   the neuron pinned on each language's held-out prompts, judged
@@ -22,8 +22,8 @@
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
 # Usage: sbatch -J ob_<tag>_<step> scripts/jobs/omni_backend.sh <tag> <step> [arguments as above]
-#   tags: voxtral gemma3n minicpmo45 kimiaudio (qwen3omni needs a card of 80 GB or more). phi4mm also loads, but
-#   Phi-4 was dropped from the paper's models on 26 November (group chat), so it is not run.
+#   tags: voxtral gemma3n minicpmo45 kimiaudio phi4mm qwen25omni7b qwen25omni3b (qwen3omni needs a card of 80 GB or
+#   more). Phi-4 was dropped on 26 November and kept again on 8 December (group chat).
 #   One 32 GB card holds every model here and both judges. Voxtral (under 6B) also runs on 16 GB cards: add
 #   --gres=gpu:2 so that the K.1 judge has two.
 #   Options, as environment variables in front of sbatch: N (prompts per language), MAX_NEW, TAG, ALSO, SPLIT as in
@@ -59,12 +59,15 @@ case "$STEP" in
   guard)
     track=$1; W=$2
     if [ $track = poly ]; then split=harmful_eval; else split=harmful_test; fi
+    split=${SPLIT:-$split}
     for l in $(langs_of $track); do
       echo "##### $M $track $l"
       gen check --lang $l --forms text --n 100 --skip_answers --watch $W --harmful ${track}_${l}_${split} \
         --harmless ${track}_${l}_harmless_test || echo "FAILED check $track $l"
     done
-    ours replication/omni_guard.py --track $track --model $M --neurons $W ;;
+    # the guard table picks the guard models' saved scores by position in the default split, so it is built only for that
+    if [ -z "$SPLIT" ]; then ours replication/omni_guard.py --track $track --model $M --neurons $W
+    else echo "check files written for split $split (outputs/omni/${M}_check_${track}_<lang>_${split}.json); no guard table for this split"; fi ;;
   rerank)
     track=$1; l=$2; NEURON=$3; shift 3; PINS=${*:-5 10 15 20 30 40}
     echo "##### $M $track $l $NEURON pins $PINS"

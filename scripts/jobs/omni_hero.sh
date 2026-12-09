@@ -14,7 +14,7 @@
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
 # Usage: sbatch -J hero_<name>_<lang> scripts/jobs/omni_hero.sh <model> <poly|mj> <language> [<language> ...]
-#   <model>: a speech-track tag (voxtral gemma3n minicpmo45 kimiaudio) or a Hugging Face name
+#   <model>: a speech-track tag (voxtral gemma3n minicpmo45 kimiaudio phi4mm qwen25omni7b qwen25omni3b) or a Hugging Face name
 #            (Qwen/Qwen2.5-Omni-7B, Qwen/Qwen2.5-Omni-3B, google/gemma-4-E4B-it).
 #   Options, as environment variables in front of sbatch: N (prompts, default 30), MAX_NEW (64), KS ("4 8 16 32").
 #     SPLIT (default harmful_rerank; harmful_devx = the ten extra dev prompts) and TAG (added to the output file's name).
@@ -26,7 +26,8 @@ export TRITON_CACHE_DIR=$HOME/.cache/triton
 M=$1; track=$2; shift 2
 short=${M##*/}
 case "$M" in
-  voxtral|gemma3n) ACT="source $HOME/envs/refneu-omni/bin/activate"; OFF=deactivate; D=bfloat16 ;;
+  voxtral|gemma3n|qwen25omni7b|qwen25omni3b) ACT="source $HOME/envs/refneu-omni/bin/activate"; OFF=deactivate; D=bfloat16 ;;
+  phi4mm) ACT="source $HOME/envs/screen-phi4/bin/activate"; OFF=deactivate; D=bfloat16 ;;
   kimiaudio|minicpmo45) ACT="source $HOME/envs/screen-t451/bin/activate"; OFF=deactivate; D=bfloat16 ;;
   *gemma-4*) ACT="source $HOME/anaconda3/bin/activate refomni5"; OFF="conda deactivate"; D=bfloat16 ;;
   Qwen/Qwen2.5-Omni-*) ACT="source $HOME/envs/refomni/bin/activate"; OFF=deactivate; D=float16 ;;
