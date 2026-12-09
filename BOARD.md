@@ -17,6 +17,18 @@ Typed prompts: **Faaiz**. Spoken prompts: **Asim**.
 States: **ready** (can start now), **waiting** (needs the tasks named under Needs), **running**, **done**, **review**.
 Tasks marked † depended on the plan being agreed. On 8 December Nadir agreed the search per language and modality and set the order (text and speech first, then cross-domain), so experiment 1 can go ahead; experiment 9 still waits for him.
 
+## Already done before this board (8 December and earlier)
+
+Results that exist and are not to be redone from nothing. Each is in the results log (`replication/README.md`) under the date given.
+
+| What | Who | Where it stands against the plan |
+|---|---|---|
+| Typed hero experiment on five models (Gemma 3n, MiniCPM-o, Voxtral, Qwen2.5-Omni-7B, Kimi-Audio): search in 14 languages, 20 candidates, pin search on 32 dev prompts, blind test on JailbreakBench in 13 languages (6 to 8 December) | Faaiz | The typed half of experiment 1 for these five, with typed-only candidates and 64-token answers. E1.2 to E1.6 add the spoken rankings to the candidate list and 256-token test answers; the typed dev tables for candidates already run stay valid |
+| The test split by JailbreakBench's ten categories, and which prompts each of the best four neurons fails on, typed, five models (8 December) | Faaiz | The typed part of E3.1 and E4.1 for the current heroes |
+| English text against speech on eight models: search on typed and on voice 1, pick on HarmBench, test on JailbreakBench typed and in two voices, neurons A and B (28 November) | Asim | The English part of experiment 1's spoken side, in the earlier setup (HarmBench for picking, Arditi's harmless prompts). The searches' rankings are reused as lists; the picking is redone on the dev prompts |
+| Real voices (RedVox): A, B and a rank-rule hero on eight models, five languages (8 December) | Asim | Experiment 10's real-voice item, done. The rank-rule hero run is the "rank-only pick" of experiment 11 for typed and voice-1 English |
+| Typed searches and pin sweeps on Qwen2.5-Omni-3B and Gemma 4 (28 to 29 November); pictures of typed text on Qwen2.5-Omni-7B in 14 languages (20 to 23 November); the refusal direction across languages, typed (26 to 28 November); the three text-only models (October to November) | Faaiz | Earlier setups. The 3B is rerun in the shared setup (S5); the rest feed experiment 10 |
+
 ## Setup
 
 | ID | Task | Owner | State | Needs | Output |
@@ -102,7 +114,7 @@ for that model is the hero.
 | E8.3 | MMLU per language with the hero pinned against nothing pinned | Faaiz | waiting | E1.5, E5.3 | accuracy table |
 | E9.1 † | Concept induction: the prompt sets (about the concept and matched neutral ones, English, Arabic, Chinese) and the search and test design written out for review | Faaiz | ready | | a design note and the prompt files |
 | E9.2 † | The runs: typed on Qwen2.5-Omni-7B and Gemma 3n; spoken in English | Faaiz typed, Asim spoken | waiting | E9.1 | the concept table |
-| E10.1 | Real against synthesized voices: the 8 December RedVox results into the results log, from the files in `outputs/speech/redvox/` | Asim | ready | S2 | a results-log entry |
+| E10.1 | Real against synthesized voices: the 8 December RedVox results into the results log | Asim | done (9 Dec) | | Results log, 2026-12-08 "Real voices (RedVox)", merged with pull request 4 |
 | E10.2 | Pictures of the typed text with the hero (Qwen2.5-Omni-7B, 14 languages) | Faaiz | waiting | E1.5 | one table |
 | E10.3 | A hero per script against the overall hero, from the dev tables (no new runs) | Faaiz | waiting | E1.3 | one table |
 | E10.4 | The refusal direction for speech | Asim | ready | | one table |
