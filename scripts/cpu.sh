@@ -9,5 +9,7 @@
 
 # Runs one repo script on a CPU node, for quick analyses of outputs/.
 # Usage: sbatch scripts/cpu.sh replication/summarize.py outputs/rerank/<file>.json
-source ~/anaconda3/bin/activate refneu
+# OURS_ACT, as in omni_backend.sh and omni_hero.sh, lets a second person use these environments
+# (e.g. OURS_ACT="source /export/home/fjoad/anaconda3/bin/activate refneu" for a user with no ~/anaconda3).
+${OURS_ACT:-source ~/anaconda3/bin/activate refneu}
 python -u "$@"
