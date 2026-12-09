@@ -115,7 +115,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 
 Job scripts that produced these are in `scripts/jobs/` (each says which entry it belongs to).
 
-### 2026-12-09: Analysis 2, first pass: an omni model's neurons against the text model's, from the weights (`weights_compare.py`)
+### 2026-12-09: Analysis 2, first pass: an omni model's neurons against the text model's, from the weights and from the text model's own searches (`weights_compare.py`, `omni_hero.py pool`)
 
 **Question** (Nadir, 8 December). Does the refusal neuron come from the text model the omni model is built on? If the neuron was formed in the text model and survives the multimodal training, that explains why one neuron works for every form of input.
 
@@ -143,7 +143,42 @@ The neurons of interest (cosine of gate / up / down; in brackets the share of th
 - **The refusal neurons are not special in how much they changed.** Each sits in the middle of its layer (between 11% and 94% of the layer's neurons changed more). The multimodal training neither protected them nor rewrote them.
 - **The weights did move** (0.9, not 1.0): both omni models retrain the whole language model.
 
-**Not done yet.** Which release is the parent (the pretrained or the chat release): MiniCPM-o against Qwen3-8B-Base and Qwen3-8B against its Base are running (jobs 498333, 498334); Qwen2.5-7B in both releases and Phi-4-mini-instruct are downloading (job 498325). The behavioural half: the hero chosen on the text model alone, then tested in the omni model (PLAN.md, experiment 6 b and c). Voxtral cannot be compared: its text model, Ministral 3B, was never released.
+**All pairs** (the same script; jobs 498322, 498323, 498333, 498334, 498372 to 498376). Median over the layers of the per-layer median cosine, gate / up / down; unrelated neurons give 0.00 in every pair:
+
+| Omni model | Against | gate / up / down | Reading |
+|---|---|---|---|
+| Phi-4-multimodal | Phi-4-mini-instruct | 1.0000 / 1.0000 / 1.0000 | Identical, as it should be: its makers keep the text model frozen. A check that the comparison works, and it means Phi-4's neuron L12:F6157 is literally the text model's neuron |
+| Qwen2.5-Omni-7B | Qwen2.5-7B-Instruct | 0.943 / 0.948 / 0.948 | The same neurons, retrained |
+| Qwen2.5-Omni-7B | Qwen2.5-7B (pretrained) | 0.943 / 0.948 / 0.948 | No difference between the two releases |
+| Kimi-Audio 7B | Qwen2.5-7B-Instruct | 0.897 / 0.903 / 0.910 | The same neurons, retrained more |
+| Kimi-Audio 7B | Qwen2.5-7B (pretrained) | 0.897 / 0.903 / 0.910 | No difference between the two releases |
+| MiniCPM-o 4.5 | Qwen3-8B | 0.899 / 0.915 / 0.922 | The same neurons, retrained |
+| MiniCPM-o 4.5 | Qwen3-8B-Base | 0.899 / 0.915 / 0.922 | No difference between the two releases |
+| Kimi-Audio 7B | Qwen2.5-Omni-7B | 0.856 / 0.867 / 0.874 | Two descendants of one text model are further from each other than each is from it |
+| Qwen3-8B | Qwen3-8B-Base | 0.995 / 0.997 / 0.997 | The chat and the pretrained release are nearly the same weights |
+
+The refusal neurons against the text model (gate / up / down): Qwen2.5-Omni-7B's hero L14:F13014 0.940 / 0.948 / 0.947, in the middle of its layer (54%, 58% and 50% of the layer changed more); L13:F4787 0.947 / 0.948 / 0.947; L16:F1870 0.932 / 0.934 / 0.934. In Kimi-Audio the same three: 0.897 / 0.915 / 0.906, 0.897 / 0.909 / 0.906, 0.881 / 0.886 / 0.877.
+
+- **Which release an omni model started from cannot be read off the weights, and it does not matter here:** the pretrained and the chat release of a Qwen model are nearly identical, so both give the same numbers.
+
+**The text model's own searches already rank the omni model's hero at the top** (`omni_hero.py pool --stem '{model}_{dtype}_{track}_{lang}'`, job 498377; no GPU). The November searches of the text-only Qwen3-8B in the 13 PolyRefuse languages (its first 24 layers, 294,912 neurons, the same neurons MiniCPM-o's searches cover), merged by the mean of the logarithm of the rank exactly as for the omni models:
+
+| Neuron | What it is in MiniCPM-o (dev, 13 languages) | Place in MiniCPM-o's merged list | Place in Qwen3-8B's merged list |
+|---|---|---|---|
+| L16:F5318 | the hero, 0.99 | 8th | **8th** (worst rank in any language: 13th) |
+| L17:F4925 | second, 0.91 | 5th | 11th |
+| L17:F11229 | third, 0.90 | 10th | **1st** |
+| L17:F8982 | fourth, 0.89 | 14th | 38th |
+| L18:F11794 | 0.87 on the first sweep | 17th | 59th |
+| L23:F5088 | first in MiniCPM-o's list; changes the refusal's wording only | 1st | 64th |
+| L14:F7924 | Kazemi et al.'s neuron for Qwen3-8B; not among MiniCPM-o's candidates, never pinned there | | 2nd |
+
+Nine of the two models' 20 candidates are the same neurons (L16:F8474, L16:F2064, L19:F7540, L17:F4925, L16:F5318, L18:F7664, L17:F11229, L15:F11168, L19:F4093). Two of MiniCPM-o's candidates are far down in the text model (L20:F741 at place 172,953 and L20:F3870 at 158,088): neurons that only matter after its own training.
+
+- **Searching the public text model alone would have nominated the omni model's hero:** L16:F5318 is 8th of 294,912 in Qwen3-8B's own merged list, the same place it has in MiniCPM-o's. The neuron that tops MiniCPM-o's list without being a switch (L23:F5088) is 64th in the text model, so it is something MiniCPM-o's training added.
+- This is still about ranks. The behavioural step is not run: a neuron chosen by pinning on Qwen3-8B alone, then pinned in MiniCPM-o (and L14:F7924, the text model's known switch, pinned in MiniCPM-o for the first time).
+
+**Not done yet.** The behavioural half (PLAN.md, experiment 6 b and c) for every pair; the same rank comparison for the Qwen2.5 pairs (the Qwen2.5-7B text model has never been searched); Qwen2.5-Omni-3B and Qwen3-Omni against their text models (not downloaded: panther's disk is at 98%). Voxtral cannot be compared: its text model, Ministral 3B, was never released.
 
 **Caveats.** Weights only: a neuron with the same weights can still be used differently if the layers below it changed. The cosine is over each neuron's own weight vectors, not over what the neuron does on prompts. MiniCPM-o's direct starting point is a MiniCPM-V 4.5 checkpoint, itself built on Qwen3-8B, so two rounds of training separate the two models compared here.
 
