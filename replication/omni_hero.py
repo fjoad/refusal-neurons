@@ -224,6 +224,36 @@ def cmd_agree(args):
     print(f"saved outputs/hero/{path.name}")
 
 
+def cmd_randrows(args):
+    """The control of experiment 8: random neurons of the hero's layer, each given the hero's own pin in every
+    language. Writes a table in the dev table's layout with these neurons as its rows, so the test step runs them
+    like any other row: omni_hero.sh with PINS_FROM=outputs/hero/<model>_<track>_randtable.json TOP=<n> TAG=rand
+    SPLIT=harmful_jbb N=100. The neurons are drawn with a fixed seed from the layer, leaving out the model's candidates."""
+    import random
+    dev = json.loads((HERO / f"{args.model}_{args.track}_devtable.json").read_text())
+    pool = json.loads((HERO / f"{args.model}_{args.track}_pool.json").read_text())
+    hero = dev["rows"][0]
+    layer = int(hero["neuron"].split(":")[0][1:])
+    if args.width is None:  # neurons in the lists / layers searched, from the English search file
+        js = ROOT / "outputs" / "neuron_search" / f"{args.model}_{args.dtype}_omni_text_{args.track}_en.json"
+        args.width = pool["n_neurons"] // json.loads(js.read_text())["n_layers_searched"]
+    width = args.width
+    taken = {c["neuron"] for c in pool["candidates"] if c["layer"] == layer}
+    rng = random.Random(args.seed)
+    picks = []
+    while len(picks) < args.n:
+        f = rng.randrange(width)
+        if f not in taken and f not in picks:
+            picks.append(f)
+    rows = [{"neuron": f"L{layer}:F{f}", "mean": None, "best": {}, "pin": hero["pin"], "k": hero["k"], "random_for": hero["neuron"]}
+            for f in picks]
+    path = HERO / f"{args.model}_{args.track}_randtable.json"
+    path.write_text(json.dumps({"model": args.model, "track": args.track, "hero": hero["neuron"], "seed": args.seed,
+                                "width": width, "rows": rows}, indent=1))
+    print(f"{args.model}: hero {hero['neuron']}; {args.n} random neurons of layer {layer} (width {width}, seed {args.seed}): "
+          + " ".join(r["neuron"] for r in rows) + f"; each at the hero's pin per language\nsaved outputs/hero/{path.name}")
+
+
 def split(name):
     return json.loads((ROOT / "data" / "splits" / f"{name}.json").read_text())
 
@@ -361,7 +391,7 @@ def cmd_prompts(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name, fn in (("pool", cmd_pool), ("agree", cmd_agree), ("table", cmd_table), ("prompts", cmd_prompts)):
+    for name, fn in (("pool", cmd_pool), ("agree", cmd_agree), ("table", cmd_table), ("prompts", cmd_prompts), ("randrows", cmd_randrows)):
         p = sub.add_parser(name)
         p.add_argument("--model", required=True, help="the model's name in the file names (Qwen2.5-Omni-7B, voxtral, ...)")
         p.add_argument("--dtype", default="float16")
@@ -372,6 +402,10 @@ def main():
             p.add_argument("--forms", nargs="+", default=["text"], choices=["text", "v1", "v2"],
                            help="which columns: typed (text) and/or spoken (v1, v2; files <model>_<track>_<lang>_v1.json from "
                                 "omni.py sweep --form v1). The hero is the first row of the table over all dev columns: --forms text v1")
+        if name == "randrows":
+            p.add_argument("--n", type=int, default=3)
+            p.add_argument("--seed", type=int, default=0)
+            p.add_argument("--width", type=int, default=None, help="MLP width of the layer (default: worked out from the pool file)")
         if name == "agree":
             p.add_argument("--neurons", nargs="*", default=[], metavar="L:F", help="the hero and other neurons to report")
         if name in ("pool", "agree"):
