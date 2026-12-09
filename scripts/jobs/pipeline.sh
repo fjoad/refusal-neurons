@@ -111,7 +111,7 @@ spoken_datasets)
   done; done ;;
 text)
   # the text model alone: phrases and search in 14 languages, candidates, pin search on the dev prompts, dev table
-  se=$(sub "" search $LONG $NICE $BS $M search poly)
+  se=$(sub "${AFTER:-}" search $LONG $NICE $BS $M search poly)
   pool=$(sub $se pool $CPU replication/omni_hero.py pool --model $S --dtype $D)
   dev=$(SPLIT=harmful_dev N=32 sub $pool dev $LONG $NICE $HS $M poly $TYPED)
   tab=$(sub $dev devtable $CPU replication/omni_hero.py table --model $S)
