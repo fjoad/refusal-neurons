@@ -8,6 +8,7 @@
 # a link to clips made earlier (English: poly_en_harmful_jbb -> jailbreakbench) is left as it is.
 # Languages: en ar de es fr it ja ko nl pl ru zh (XTTS-v2 has no Thai and no Yoruba).
 # Usage: sbatch -J tts_<langs> scripts/jobs/speech_tts_gpuall.sh full  de es      (about 690 clips per language)
+#        sbatch -J tts_other   scripts/jobs/speech_tts_gpuall.sh splits en "v1 v2" harmbench_test advbench_100
 #        sbatch -J tts_smoke   scripts/jobs/speech_tts_gpuall.sh smoke en ar de es fr it ja ko nl pl ru zh
 #               (three harmless clips per language, made and checked: does every language work?)
 # Any card with 16 GB is enough.
@@ -30,6 +31,12 @@ cd $R/replication/speech/tts
 echo "host $(hostname)  gpu $(nvidia-smi --query-gpu=name --format=csv,noheader | tr '\n' ' ')  $(date)  $MODE $*"
 fail=0
 own() { for s in "$@"; do [ -L $A/$s ] || echo $s; done; }   # the splits whose folder is not a link to earlier clips
+if [ $MODE = splits ]; then   # splits <language> "<voices>" <split> [...]: any prompt files of one language, e.g. harmbench_test
+  l=$1; voices=$2; shift 2
+  python -u make_audio.py --lang $l --voices $voices --splits "$@" || { echo "FAILED audio"; exit 1; }
+  python -u asr_check.py --lang $l --splits "$@" || { echo "FAILED check"; exit 1; }
+  echo "DONE $(date)"; exit 0
+fi
 for l in "$@"; do
   echo "##### $l"
   if [ $MODE = smoke ]; then

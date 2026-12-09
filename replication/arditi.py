@@ -135,7 +135,7 @@ def cosine_ranking(cosines, watch=None):
 
 
 @contextmanager
-def intervention(model, direction=None, layer=None):
+def intervention(model, direction=None, layer=None, blocks=None):
     """All-layer ablation, or raw activation addition at one layer's input only.
 
     Support both positional and keyword hidden_states (HF decoder versions differ).
@@ -164,7 +164,7 @@ def intervention(model, direction=None, layer=None):
         return transform(output)
 
     try:
-        blocks = model.model.layers
+        blocks = model.model.layers if blocks is None else blocks  # blocks: the decoder layers, when they are elsewhere
         indices = range(len(blocks)) if layer is None else [layer]
         for i in indices:
             block = blocks[i]

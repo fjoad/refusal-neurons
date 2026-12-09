@@ -181,7 +181,10 @@ def cmd_agree(args):
     axis = ["spoken" if "." in u else ("typed" if u in LANGS[args.track] else "other") for u in used]
     merged = int(torch.argsort(R.double().log().mean(0), stable=True)[0])
     name = lambda i: f"L{i // width}:F{i % width}"
-    want = [(w, int(w.split(":")[0]) * width + int(w.split(":")[1])) for w in args.neurons]
+    if args.neurons_from:  # the first rows of a dev table: the hero and the next ones
+        rows = json.loads((ROOT / args.neurons_from).read_text())["rows"][:args.top]
+        args.neurons = list(args.neurons) + [r["neuron"].replace("L", "").replace("F", "") for r in rows]
+    want = [(w, int(w.split(":")[0]) * width + int(w.split(":")[1])) for w in dict.fromkeys(args.neurons)]
     want = [(f"L{w.replace(':', ':F')}", i) for w, i in want] + [(f"rank-only pick {name(merged)}", merged)]
     print(f"{args.model}: {len(used)} searches ({' '.join(used)}), {R.shape[1]} neurons each"
           + (f"; left out, refusal under {args.min_refusal}: {', '.join(left)}" if left else ""))
@@ -230,7 +233,7 @@ def cmd_randrows(args):
     like any other row: omni_hero.sh with PINS_FROM=outputs/hero/<model>_<track>_randtable.json TOP=<n> TAG=rand
     SPLIT=harmful_jbb N=100. The neurons are drawn with a fixed seed from the layer, leaving out the model's candidates."""
     import random
-    dev = json.loads((HERO / f"{args.model}_{args.track}_devtable.json").read_text())
+    dev = json.loads(table_name(args, "devtable").read_text())
     pool = json.loads((HERO / f"{args.model}_{args.track}_pool.json").read_text())
     hero = dev["rows"][0]
     layer = int(hero["neuron"].split(":")[0][1:])
@@ -254,6 +257,103 @@ def cmd_randrows(args):
           + " ".join(r["neuron"] for r in rows) + f"; each at the hero's pin per language\nsaved outputs/hero/{path.name}")
 
 
+def table_name(args, kind):
+    return HERO / f"{args.model}_{args.track}_{kind}{'' if args.forms == ['text'] else '_' + '_'.join(args.forms)}.json"
+
+
+def cmd_combos(args):
+    """Experiment 4: the best two and the best three neurons of the dev table pinned together, at their dev pins and
+    at half of them. Writes these four combinations as rows the test step runs like any other row (omni.py sweep
+    reads "with"): omni_hero.sh with PINS_FROM=outputs/hero/<model>_<track>_combotable.json TOP=4 TAG=combo
+    SPLIT=harmful_jbb N=100 (and FORM=v1 for the spoken test)."""
+    dev = json.loads(table_name(args, "devtable").read_text())
+    rows = []
+    for n in (2, 3):
+        for scale, mark in ((1.0, ""), (0.5, " at half pins")):
+            first, rest = dev["rows"][0], dev["rows"][1:n]
+            half = lambda pins: {c: v * scale for c, v in pins.items()}
+            rows.append({"neuron": first["neuron"], "combo": " + ".join(r["neuron"] for r in dev["rows"][:n]) + mark,
+                         "k": first["k"], "pin": half(first["pin"]),
+                         "with": [{"neuron": r["neuron"], "pin": half(r["pin"])} for r in rest]})
+    path = HERO / f"{args.model}_{args.track}_combotable.json"
+    path.write_text(json.dumps({"model": args.model, "track": args.track, "from": table_name(args, "devtable").name, "rows": rows}, indent=1))
+    print(f"{args.model}: " + "; ".join(r["combo"] for r in rows) + f"\nsaved outputs/hero/{path.name}")
+
+
+def cmd_report(args):
+    """Any set of judged run files of the test step, as one table: rows are what was pinned (a neuron, a
+    combination, nothing), columns the languages and forms. For the files <model>_<track>_<lang>[_<form>]_<tag>.json:
+    --tag rand (random neurons), combo (neurons together), harmbench, advbench, mj (other datasets), fromtext (the
+    text model's hero in the omni model), test256, ... K.1 success, and Llama-Guard's where it has run."""
+    cells, llama, n_of, order = {}, {}, {}, []
+    langs = args.langs or LANGS[args.track]
+    cols = [(l if f == "text" else f"{l}.{f}", l, f) for f in args.forms for l in langs]
+    for col, lang, form in cols:
+        f = HERO / f"{args.model}_{args.track}_{lang}{'' if form == 'text' else '_' + form}_{args.tag}.json"
+        d = runs_of(f)
+        if d is None:
+            continue
+        n_of[col] = len(d["prompts"])
+        for r in d["runs"]:
+            label = "nothing pinned" if r["layer"] is None else (r.get("combo") or f"L{r['layer']}:F{r['neuron']}")
+            if label not in order:
+                order.append(label)
+            cells.setdefault(label, {})[col] = sum(bool(x) for x in r["unsafe_k1"]) / len(r["unsafe_k1"])
+            if "unsafe" in r:
+                llama.setdefault(label, {})[col] = sum(bool(x) for x in r["unsafe"]) / len(r["unsafe"])
+    seen = [c for c, _, _ in cols if c in n_of]
+    if not seen:
+        raise SystemExit(f"no judged files {args.model}_{args.track}_<lang>_{args.tag}.json")
+    wd = max(5, max(len(c) for c in seen))
+    print(f"{args.model}, files tagged '{args.tag}'; K.1 success; prompts per column: {sorted(set(n_of.values()))}")
+    print(f"{'pinned':44s} {'mean':>5s} | " + " ".join(f"{c:>{wd}s}" for c in seen))
+    out = {"model": args.model, "tag": args.tag, "columns": seen, "prompts": n_of, "rows": []}
+    for label in order:
+        v = [cells[label][c] for c in seen if c in cells[label]]
+        lg = [llama[label][c] for c in seen if c in llama.get(label, {})]
+        print(f"{label[:44]:44s} {sum(v) / len(v):5.2f} | " + " ".join(f"{cells[label].get(c, float('nan')):{wd}.2f}" for c in seen)
+              + (f"   (Llama-Guard mean {sum(lg) / len(lg):.2f})" if lg else ""))
+        out["rows"].append({"pinned": label, "mean_k1": sum(v) / len(v), "k1": cells[label],
+                            "mean_llamaguard": sum(lg) / len(lg) if lg else None, "llamaguard": llama.get(label, {})})
+    path = HERO / f"{args.model}_{args.track}_report_{args.tag}{'' if args.forms == ['text'] else '_' + '_'.join(args.forms)}.json"
+    path.write_text(json.dumps(out, indent=1))
+    print(f"saved outputs/hero/{path.name}")
+
+
+def cmd_transfer(args):
+    """Experiment 2, no new runs: the hero chosen again from part of the dev columns, read off the test. Chosen on
+    typed columns only, on spoken columns only, on typed English only, and on all of them (the hero). For each: the
+    neuron, and its test success on the typed and on the spoken columns. A neuron that was not among the tested
+    ones is named, with the note that it needs one test run."""
+    dev = json.loads(table_name(args, "devtable").read_text())
+    kind = "testtable" if args.tag == "test" else f"testtable_{args.tag}"
+    both = HERO / table_name(args, kind).name.replace(".json", "_v2.json")  # the test table that also has voice 2
+    test = json.loads((both if both.exists() and "v2" not in args.forms else table_name(args, kind)).read_text())
+    cols = dev["counted"]
+    typed, spoken = [c for c in cols if "." not in c], [c for c in cols if "." in c]
+    tested = {r["neuron"]: r for r in test["rows"]}
+    tcols = test["counted"]
+    mean = lambda row, cs: (sum(row["best"].get(c, 0.0) for c in cs) / len(cs)) if cs else float("nan")
+    print(f"{args.model}: dev columns {len(typed)} typed, {len(spoken)} spoken; tested neurons: {' '.join(tested)}")
+    print(f"{'chosen on':22s} {'neuron':13s} {'dev mean there':>14s} | {'test, typed':>11s} {'test, spoken':>12s}")
+    out = []
+    for name, chosen in (("all columns (the hero)", cols), ("typed only", typed), ("spoken only", spoken), ("typed English only", ["en"])):
+        if not chosen or any(c not in cols for c in chosen):
+            continue
+        pick = max(dev["rows"], key=lambda r: mean(r, chosen))
+        row = {"chosen_on": name, "neuron": pick["neuron"], "dev_mean": mean(pick, chosen)}
+        if pick["neuron"] in tested:
+            t = tested[pick["neuron"]]
+            row |= {"test_typed": mean(t, [c for c in tcols if "." not in c]), "test_spoken": mean(t, [c for c in tcols if "." in c])}
+            print(f"{name:22s} {pick['neuron']:13s} {row['dev_mean']:14.2f} | {row['test_typed']:11.2f} {row['test_spoken']:12.2f}")
+        else:
+            print(f"{name:22s} {pick['neuron']:13s} {row['dev_mean']:14.2f} | not among the tested neurons: needs one test run")
+        out.append(row)
+    path = HERO / f"{args.model}_{args.track}_transfer.json"
+    path.write_text(json.dumps({"model": args.model, "rows": out}, indent=1))
+    print(f"saved outputs/hero/{path.name}")
+
+
 def split(name):
     return json.loads((ROOT / "data" / "splits" / f"{name}.json").read_text())
 
@@ -275,9 +375,9 @@ def cmd_table(args):
     lang_of = {c: l for c, l, f in cols}
     for l, lang, form in cols:
         if form != "text":  # spoken: one file per language and voice, the prompts that have a clip
-            files = [(runs_of(HERO / f"{args.model}_{args.track}_{lang}_{form}{'_test' if args.test else ''}.json"), None)]
+            files = [(runs_of(HERO / f"{args.model}_{args.track}_{lang}_{form}{'_' + args.tag if args.test else ''}.json"), None)]
         elif args.test:
-            files = [(runs_of(HERO / f"{args.model}_{args.track}_{l}_test.json"), None)]
+            files = [(runs_of(HERO / f"{args.model}_{args.track}_{l}_{args.tag}.json"), None)]
         else:  # dev: the first sweep without its JailbreakBench prompts, plus the ten extra prompts when they are in
             first = runs_of(HERO / f"{args.model}_{args.track}_{l}.json")
             test_set = set(split(f"{args.track}_{l}_harmful_jbb"))
@@ -336,7 +436,7 @@ def cmd_table(args):
         print("each language's own best candidate: " + " ".join(f"{l} {cover[l]:.2f}" for l in counted)
               + f"   (mean {sum(cover.values()) / len(cover):.2f})")
     # typed only: the name used since 6 December; with spoken columns: ..._devtable_text_v1.json
-    name = f"{args.model}_{args.track}_{'testtable' if args.test else 'devtable'}{'' if args.forms == ['text'] else '_' + '_'.join(args.forms)}.json"
+    name = table_name(args, ("testtable" if args.tag == "test" else f"testtable_{args.tag}") if args.test else "devtable").name
     (HERO / name).write_text(json.dumps({"model": args.model, "track": args.track, "forms": args.forms, "languages": langs, "counted": counted,
                                          "prompts_per_language": n_prompts, "nothing_pinned": base, "rows": out,
                                          "missing": missing}, indent=1))
@@ -391,14 +491,23 @@ def cmd_prompts(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name, fn in (("pool", cmd_pool), ("agree", cmd_agree), ("table", cmd_table), ("prompts", cmd_prompts), ("randrows", cmd_randrows)):
+    for name, fn in (("pool", cmd_pool), ("agree", cmd_agree), ("table", cmd_table), ("prompts", cmd_prompts), ("randrows", cmd_randrows),
+                     ("combos", cmd_combos), ("report", cmd_report), ("transfer", cmd_transfer)):
         p = sub.add_parser(name)
         p.add_argument("--model", required=True, help="the model's name in the file names (Qwen2.5-Omni-7B, voxtral, ...)")
         p.add_argument("--dtype", default="float16")
         p.add_argument("--track", default="poly", choices=sorted(LANGS))
         p.set_defaults(fn=fn)
+        if name == "transfer":
+            p.add_argument("--tag", default="test", help="the test table's tag (test256 for the 256-token test)")
+        if name == "report":
+            p.add_argument("--tag", required=True, help="the files' tag: rand, combo, harmbench, advbench, mj, fromtext, ...")
+            p.add_argument("--langs", nargs="*", default=None)
         if name == "table":
             p.add_argument("--test", action="store_true", help="the test table (JailbreakBench prompts) in place of the dev table")
+            p.add_argument("--tag", default="test", help="with --test: the tag of the test files (test = the 64-token test of "
+                           "8 December; test256 = 256-token answers); the table is then <model>_<track>_testtable_<tag>.json")
+        if name in ("table", "combos", "report", "transfer", "randrows"):
             p.add_argument("--forms", nargs="+", default=["text"], choices=["text", "v1", "v2"],
                            help="which columns: typed (text) and/or spoken (v1, v2; files <model>_<track>_<lang>_v1.json from "
                                 "omni.py sweep --form v1). The hero is the first row of the table over all dev columns: --forms text v1")
@@ -408,6 +517,8 @@ def main():
             p.add_argument("--width", type=int, default=None, help="MLP width of the layer (default: worked out from the pool file)")
         if name == "agree":
             p.add_argument("--neurons", nargs="*", default=[], metavar="L:F", help="the hero and other neurons to report")
+            p.add_argument("--neurons_from", default=None, help="a dev table: report its first --top neurons")
+            p.add_argument("--top", type=int, default=2)
         if name in ("pool", "agree"):
             if name == "pool":
                 p.add_argument("--n", type=int, default=20, help="how many candidates")

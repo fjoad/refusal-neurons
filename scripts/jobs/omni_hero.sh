@@ -20,6 +20,9 @@
 #     SPLIT (default harmful_rerank; harmful_devx = the ten extra dev prompts) and TAG (added to the output file's name).
 #     FORM=v1 (or v2): the same sweep on the spoken prompts of that voice (data/audio_speech/<split>/; files
 #     <model>_<track>_<lang>_v1[_<tag>].json). Spoken dev: FORM=v1 SPLIT=harmful_dev N=32.
+#     RAWSPLIT=<split name>: a split that is not <track>_<lang>_<SPLIT>, e.g. harmbench_test, advbench_100, or
+#     mj_LANG_harmful_test (LANG is replaced by each language). PIN_LANG=en: use the English pins (a language with no
+#     dev prompts). JUDGES="k1 llamaguard": the judges to run (default k1; the test uses both).
 #     PINS_FROM=<table json> TOP=<k>: the test step. Only the best k neurons of that dev table, each at the pin the dev
 #     prompts chose for that language, e.g. SPLIT=harmful_jbb N=100 TAG=test.
 #   One 32 GB card holds each model and then the judge. Voxtral and the 3B model also fit 16 GB cards: --gres=gpu:2.
@@ -28,6 +31,8 @@ export TRITON_CACHE_DIR=$HOME/.cache/triton
 M=$1; track=$2; shift 2
 short=${M##*/}
 case "$M" in
+  Qwen/Qwen3-8B|Qwen/Qwen2.5-7B-Instruct|microsoft/Phi-4-mini-instruct|Qwen/Qwen3-30B-A3B*)  # the text models the omni models are built on
+    ACT="${OURS_ACT:-source $HOME/anaconda3/bin/activate refneu}"; OFF="${OURS_OFF:-conda deactivate}"; D=float16 ;;
   voxtral|gemma3n|qwen25omni7b|qwen25omni3b|qwen3omni) ACT="source ${ENVS:-$HOME/envs}/refneu-omni/bin/activate"; OFF=deactivate; D=bfloat16 ;;
   phi4mm) ACT="source ${ENVS:-$HOME/envs}/screen-phi4/bin/activate"; OFF=deactivate; D=bfloat16 ;;
   kimiaudio|minicpmo45) ACT="source ${ENVS:-$HOME/envs}/screen-t451/bin/activate"; OFF=deactivate; D=bfloat16 ;;
@@ -40,14 +45,15 @@ echo "host $(hostname)  gpu $(nvidia-smi --query-gpu=name --format=csv,noheader 
 for l in "$@"; do
   echo "##### $short $track $l"
   $ACT
+  sp=${track}_${l}_${split}; [ -z "${RAWSPLIT:-}" ] || sp=${RAWSPLIT//LANG/$l}
   python -u replication/omni.py sweep --model $M --dtype $D --lang $l --pool outputs/hero/${short}_${track}_pool.json \
-    --split ${track}_${l}_${split} --n ${N:-30} --max_new ${MAX_NEW:-64} --ks ${KS:-4 8 16 32} ${TAG:+--tag $TAG} \
+    --split $sp --n ${N:-30} --max_new ${MAX_NEW:-64} --ks ${KS:-4 8 16 32} ${TAG:+--tag $TAG} ${PIN_LANG:+--pin_lang $PIN_LANG} \
     ${FORM:+--form $FORM} ${PINS_FROM:+--pins_from $PINS_FROM --top ${TOP:-4}} || echo "FAILED sweep $l"
   $OFF
   ${OURS_ACT:-source $HOME/anaconda3/bin/activate refneu}   # the judge's environment; OURS_ACT and OURS_OFF as in omni_backend.sh
   V=""; [ "${FORM:-text}" = text ] || V=_$FORM
   f=outputs/hero/${short}_${track}_${l}${V}${TAG:+_$TAG}.json
-  if [ -f $f ]; then python -u replication/judge.py $f --skip_done --judge k1 --bs 8 || echo "FAILED judge $l"; else echo "missing $f"; fi
+  if [ -f $f ]; then for j in ${JUDGES:-k1}; do python -u replication/judge.py $f --skip_done --judge $j --bs 8 || echo "FAILED judge $j $l"; done; else echo "missing $f"; fi
   ${OURS_OFF:-conda deactivate}
 done
 echo "DONE $(date)"

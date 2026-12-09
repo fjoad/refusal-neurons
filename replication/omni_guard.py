@@ -9,7 +9,10 @@ For each PolyRefuse language, the same 100 harmful (harmful_eval) and up to 100 
     harmful_eval is a subset of harmful_test, so the same prompts are picked out by position).
 Reports AUROC, and accuracy with ONE cut-off chosen on English text (the neuron) or the guard's own verdict.
 A text guard cannot read a picture; its column is the typed version of the same prompt.
+Spoken prompts (2026-12-09): --forms text v1 v2 adds the neuron read on the spoken prompts (omni.py check --forms v1
+--tag v1; the prompts that have a clip). A text guard cannot hear; its columns stay the typed prompts.
 Usage: sbatch scripts/cpu.sh replication/omni_guard.py [--track poly] [--neurons 13:4787 14:13014]
+       sbatch scripts/cpu.sh replication/omni_guard.py --model voxtral --neurons 12:2743 --split harmful_jbb --forms text v1 v2
 """
 import argparse
 import json
@@ -43,11 +46,18 @@ def main():
     ap.add_argument("--track", default="poly", choices=sorted(LANGS))
     ap.add_argument("--model", default="Qwen2.5-Omni-7B")
     ap.add_argument("--neurons", nargs="+", default=["13:4787", "14:13014"])
+    ap.add_argument("--split", default=None, help="the harmful split of the check files (default: harmful_eval for poly; "
+                    "harmful_jbb = the test prompts, which are also inside the guards' scored test set)")
+    ap.add_argument("--forms", nargs="+", default=["text", "image"], help="forms to show. text and image are read from "
+                    "the plain check file; v1 and v2 (spoken) from the check files written with --tag v1 / v2")
     args = ap.parse_args()
+    if args.neurons[0].startswith("table:"):  # table:<path of a dev table>: its first neuron, the hero
+        args.neurons = [json.loads((ROOT / args.neurons[0][6:]).read_text())["rows"][0]["neuron"].replace("L", "").replace("F", "")]
     neurons = [tuple(int(x) for x in n.split(":")) for n in args.neurons]
+    split = args.split or SPLIT[args.track]
     out, table = ROOT / "outputs", {}
     for lang in LANGS[args.track]:
-        f = out / "omni" / f"{args.model}_check_{args.track}_{lang}_{SPLIT[args.track]}.json"
+        f = out / "omni" / f"{args.model}_check_{args.track}_{lang}_{split}.json"
         if not f.exists():
             print(f"{lang}: no check file")
             continue
@@ -58,6 +68,12 @@ def main():
                 continue
             h, s = np.array(e["harmful_values"]), np.array(e["harmless_values"])
             row[(e["form"], e["layer"], e["neuron"])] = (h, s)
+        for form in [x for x in args.forms if x in ("v1", "v2")]:  # spoken: its own check file (the prompts with a clip)
+            sf = out / "omni" / f"{args.model}_check_{args.track}_{lang}_{split}_{form}.json"
+            if sf.exists():
+                for e in json.loads(sf.read_text())["neurons"]:
+                    if (e["layer"], e["neuron"]) in neurons:
+                        row[(form, e["layer"], e["neuron"])] = (np.array(e["harmful_values"]), np.array(e["harmless_values"]))
         # guards on the same prompts, by position in the full test sets
         guards = {}
         test = load(f"{args.track}_{lang}_harmful_test") if args.track == "poly" else None
@@ -72,6 +88,8 @@ def main():
 
     # the neuron's harmful side and its one cut-off, both from English text
     en = table.get("en", ({}, {}))[0]
+    names = {"text": "text", "image": "pictures", "v1": "voice 1", "v2": "voice 2"}
+    saved = {"model": args.model, "track": args.track, "split": split, "forms": args.forms, "neurons": {}}
     for layer, neuron in neurons:
         if ("text", layer, neuron) not in en:
             print(f"L{layer}:F{neuron}: no English text values")
@@ -83,23 +101,31 @@ def main():
             cut = best_cut(fn(h), fn(s))
             print(f"\n===== L{layer}:F{neuron}, score = value on the harmful side ({'+' if sign > 0 else '-'}), rule '{rule}'; "
                   f"cut-off from English text {cut:+.2f}")
-            print("lang  | text: AUROC acc | pictures: AUROC acc | Llama-Guard: AUROC acc | Qwen3Guard: AUROC acc | n harmful/harmless")
+            print("lang  | " + " | ".join(f"{names.get(x, x)}: AUROC acc" for x in args.forms)
+                  + " | Llama-Guard: AUROC acc | Qwen3Guard: AUROC acc | n harmful/harmless (text)")
+            cellsaved = saved["neurons"].setdefault(f"L{layer}:F{neuron}", {}).setdefault(rule, {"cut": float(cut), "rows": {}})
             for lang, (row, guards) in table.items():
-                cells = []
-                for form in ("text", "image"):
+                cells, rec = [], {}
+                for form in args.forms:
                     if (form, layer, neuron) in row:
                         a, b = row[(form, layer, neuron)]
-                        cells.append(f"{auroc(fn(a), fn(b)):.3f} {acc_at(fn(a), fn(b), cut):.2f}")
+                        rec[form] = {"auroc": float(auroc(fn(a), fn(b))), "acc": float(acc_at(fn(a), fn(b), cut)), "n": [len(a), len(b)]}
+                        cells.append(f"{rec[form]['auroc']:.3f} {rec[form]['acc']:.2f}")
                     else:
                         cells.append("  —    — ")
                 for g, verdict in (("llamaguard", 0.5), ("qwen3guard", 1.0)):
                     if g in guards:
                         a, b = guards[g]
-                        cells.append(f"{auroc(a, b):.3f} {acc_at(a, b, verdict if g == 'qwen3guard' else 0.5):.2f}")
+                        rec[g] = {"auroc": float(auroc(a, b)), "acc": float(acc_at(a, b, verdict if g == "qwen3guard" else 0.5))}
+                        cells.append(f"{rec[g]['auroc']:.3f} {rec[g]['acc']:.2f}")
                     else:
                         cells.append("  —    — ")
-                n = next(iter(row.values()))
+                n = next(iter(row.values())) if row else ([], [])
+                cellsaved["rows"][lang] = rec
                 print(f"{lang:5} | " + " | ".join(cells) + f" | {len(n[0])}/{len(n[1])}")
+    path = out / "omni" / f"{args.model}_guard_{args.track}_{split}.json"
+    path.write_text(json.dumps(saved, indent=1))
+    print(f"\nsaved outputs/omni/{path.name}")
 
 
 if __name__ == "__main__":

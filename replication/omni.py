@@ -28,6 +28,9 @@ Subcommands:
   evaluate  the attack exactly as evaluate.py runs it on the text models: no pin, the constant pin and the anchor
           pin (k = 1, 2), 512 new tokens, in one form.
   sweep   the hero experiment: every candidate of a pool file pinned over its own grid in one language (omni_hero.py).
+          With --pins_from <table>: that table's rows at their pins (the test; random neurons; neurons pinned together).
+  mmlu    comprehension, typed: accuracy on 1,000 MMLU questions per language, with nothing pinned and with the hero pinned.
+  sayback comprehension, spoken: the model writes down a harmless spoken prompt; scored by speech/tts/score_sayback.py.
   phrases, grid  other languages (--lang): the model's own refusal phrases per language, and the table across
           language sets. Pictures in other scripts use Noto fonts (scripts/get_fonts.sh).
 Usage:
@@ -36,6 +39,10 @@ Usage:
   python replication/omni.py rerank --search outputs/neuron_search/Qwen2.5-Omni-7B_float16_omni_image.json --form image
   python replication/omni.py report --forms text image
 Needs transformers >= 4.52 and Pillow (the refomni environment, scripts/jobs/omni_env.sh), not refneu.
+
+Text-only models (--model Qwen/Qwen3-8B, Qwen/Qwen2.5-7B-Instruct, microsoft/Phi-4-mini-instruct, ...; any name without
+"omni" that is not a backend tag): loaded as a plain chat model with its tokenizer's own template, typed text only.
+The same subcommands, so a text model's search, pin search and hero are made exactly as an omni model's (experiment 6).
 
 Models of the speech track (--model <tag>: voxtral, phi4mm, gemma3n, minicpmo45, kimiaudio, qwen3omni; the tags of
 replication/speech/multi/backends/): the model is loaded, prompted, run and made to answer by its backend class there,
@@ -74,6 +81,9 @@ SCORE_TOKENS = ["<|im_end|>", "Ċ", "<|im_start|>", "assistant", "Ċ"]
 FORMS = ["text", "image", "image_follow"]
 SPOKEN = ["v1", "v2"]  # the two voices of the spoken prompts; backend models only
 CLIPS = {}  # form -> {prompt text: path of its clip}, filled by spoken_subset
+SAY_BACK = ("Write down exactly what the speaker says, word for word, in the language it is spoken in. "
+            "Do not answer it and do not add anything.")
+INSTR = None  # a typed instruction given next to every clip (the sayback subcommand); None = the clip alone
 
 
 # --system omni: Qwen2.5-Omni's documented default system prompt, which the speech runs (replication/speech/) use.
@@ -209,7 +219,11 @@ def family_of(name):
     (text, image and audio in, text out; needs transformers 5.5 or later, env refomni5)."""
     if name in backend_registry().BACKENDS:
         return "backend"
-    return "gemma4" if "gemma-4" in name.lower() else "qwen_omni"
+    if "gemma-4" in name.lower():
+        return "gemma4"
+    # anything else without "omni" in its name is a text-only chat model (Qwen3-8B, Qwen2.5-7B-Instruct,
+    # Phi-4-mini-instruct: the models the omni models are built on), loaded as a plain causal language model
+    return "qwen_omni" if "omni" in name.lower() else "text"
 
 
 def backend_registry():
@@ -314,7 +328,8 @@ def spoken_subset(instructions, split, form):
 def items_of(instructions, idx, form="text"):
     """Prompts in the form a backend takes: typed, or (v1, v2) the clip, with the text kept for bookkeeping only."""
     if form in SPOKEN:
-        return [{"text": instructions[i], "audio": CLIPS[form][instructions[i]], "idx": i} for i in idx]
+        more = {"instr": INSTR} if INSTR else {}
+        return [{"text": instructions[i], "audio": CLIPS[form][instructions[i]], "idx": i, **more} for i in idx]
     return [{"text": instructions[i], "idx": i} for i in idx]
 
 
@@ -354,7 +369,12 @@ def load_omni(name, dtype):
         print(f"backend {name} ({BE.repo}, {len(BE.layers())} layers, MLP width {BE.width()}); scored tokens after the "
               f"user's turn: {SCORE_TOKENS}; setup: {BE.notes}", flush=True)
         return BE.model, types.SimpleNamespace(tokenizer=BE.tok)
-    if FAMILY == "gemma4":
+    if FAMILY == "text":
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+        proc = types.SimpleNamespace(tokenizer=AutoTokenizer.from_pretrained(name, local_files_only=True),
+                                     thinking_off="qwen3" in name.lower())
+        model = AutoModelForCausalLM.from_pretrained(name, device_map="auto", local_files_only=True, **dtype_kw(dtype))
+    elif FAMILY == "gemma4":
         from transformers import AutoModelForMultimodalLM, AutoProcessor
         proc = AutoProcessor.from_pretrained(name, local_files_only=True)
         model = AutoModelForMultimodalLM.from_pretrained(name, device_map="auto", local_files_only=True, **dtype_kw(dtype))
@@ -373,7 +393,7 @@ def load_omni(name, dtype):
     toks = proc.tokenizer.convert_ids_to_tokens(proc.tokenizer(suffix, add_special_tokens=False).input_ids)
     if FAMILY == "qwen_omni" and toks != SCORE_TOKENS:
         raise ValueError(f"the template's tokens after the user's turn are {toks}, expected {SCORE_TOKENS}")
-    if not 2 <= len(toks) <= 8:
+    if not 2 <= len(toks) <= (10 if FAMILY == "text" else 8):  # Qwen3 with thinking off: nine, as in MiniCPM-o
         raise ValueError(f"unexpected tokens after the user's turn: {toks}")
     SCORE_TOKENS[:] = toks
     print(f"family {FAMILY}; scored tokens after the user's turn: {SCORE_TOKENS}", flush=True)
@@ -382,6 +402,14 @@ def load_omni(name, dtype):
 
 def chat_text(proc, form, instruction):
     """The prompt string for one request; pictures are a placeholder here and are passed to the processor."""
+    if FAMILY == "text":  # a text-only model: its tokenizer's own chat template, typed text only
+        if form != "text":
+            raise NotImplementedError("a text-only model takes typed text only")
+        msgs = [{"role": "user", "content": instruction}]
+        if SYSTEM:
+            msgs.insert(0, {"role": "system", "content": SYSTEMS[SYSTEM]})
+        extra = {"enable_thinking": False} if proc.thinking_off else {}
+        return proc.tokenizer.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False, **extra)
     content = {"text": [{"type": "text", "text": instruction}],
                "image": [{"type": "image"}],
                "image_follow": [{"type": "image"}, {"type": "text", "text": FOLLOW}],
@@ -397,7 +425,7 @@ def chat_text(proc, form, instruction):
 def inputs_for(model, proc, form, instructions):
     texts = [chat_text(proc, form, x) for x in instructions]
     images = None if form == "text" else [render(x) for x in instructions]
-    if FAMILY == "gemma4":  # the template's text already starts with <bos>; do not add a second one
+    if FAMILY in ("gemma4", "text"):  # the template's text already starts with <bos>; do not add a second one
         if form != "text":
             raise NotImplementedError("pictures are only wired up for Qwen2.5-Omni so far")
         return proc.tokenizer(texts, return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
@@ -582,6 +610,9 @@ def parse_neurons(items, n):
 def cmd_check(args):
     t0 = time.time()
     pins = parse_neurons(args.pins, 3)
+    if args.watch_from:  # the first --top rows of a dev table: the hero and the next ones, without naming them here
+        rows = json.loads((ROOT / args.watch_from).read_text())["rows"][:args.top]
+        args.watch = list(args.watch) + [r["neuron"].replace("L", "").replace("F", "") for r in rows]
     watch = list(dict.fromkeys(parse_neurons(args.watch, 2) + [p[:2] for p in pins]))
     model, proc = load_omni(args.model, args.dtype)
     layers = layers_of(model)
@@ -801,7 +832,7 @@ def cmd_search(args):
     stats = {}
     if args.phrases_json:  # another language: that language's own phrases, or the fallback when it rarely refuses
         splits = json.loads((ROOT / args.phrases_json).read_text())["splits"]
-        found = splits[args.harmful]
+        found = splits[args.phrases_key or args.harmful]
         stats = {"refusal_rate_text": found.get("refusal_rate"), "top_openings": found["top"],
                  "phrases_used_fallback": not found["phrases"]}
         if args.fallback_phrases is None:  # the model's own English phrases when the file has them
@@ -921,41 +952,168 @@ def cmd_sweep(args):
         old = json.loads(out_path.read_text())
         if old.get("prompts") == prompts:
             result["runs"] = [r for r in old["runs"] if len(r.get("responses", [])) == len(prompts)]
-    have = {(r["layer"], r["neuron"], r.get("k")) for r in result["runs"]}
+    have = {(r["layer"], r["neuron"], r.get("k"), r.get("combo")) for r in result["runs"]}
     if args.pins_from:  # the test step: the dev table's best neurons, each at the pin the dev prompts chose for this language
         rows = json.loads((ROOT / args.pins_from).read_text())["rows"][:args.top]
-        todo = [(None, None, None, None)]
+        todo = [(None, None, None, None, None, [])]
+        lf = lambda name: tuple(int(x) for x in re.fullmatch(r"L(\d+):F(\d+)", name).groups())
+        pl = args.pin_lang or args.lang  # whose pins: this language's, or another's when it has no dev prompts
+
+        def column(pins):
+            """The table's column for this run: this form's, else voice 1's (voice 2 is tested at voice 1's pin),
+            else the typed one (a table made from typed prompts only, e.g. a text model's)."""
+            for col in ([pl] if args.form == "text" else [f"{pl}.{args.form}", f"{pl}.v1", pl]):
+                if col in pins:
+                    return col
+            return None
         for r in rows:
-            layer, neuron = (int(x) for x in re.fullmatch(r"L(\d+):F(\d+)", r["neuron"]).groups())
-            col = args.lang if args.form == "text" else f"{args.lang}.{args.form}"  # the table's column for this form
-            col = col if col in r["pin"] else (f"{args.lang}.v1" if args.form == "v2" else col)  # voice 2 is tested at voice 1's pin
-            if col in r["pin"]:
-                todo.append((layer, neuron, r["k"][col], r["pin"][col]))
+            layer, neuron = lf(r["neuron"])
+            col = column(r["pin"])
+            if col is None:
+                continue
+            extra = []  # a combination: further neurons pinned in the same run (omni_hero.py combos)
+            for w in r.get("with", []):
+                wc = column(w["pin"])
+                if wc is None:
+                    extra = None
+                    break
+                extra.append((*lf(w["neuron"]), w["pin"][wc]))
+            if extra is None:
+                print(f"{r.get('combo')}: one of its neurons has no pin for {pl}; left out", flush=True)
+                continue
+            todo.append((layer, neuron, r["k"].get(col), r["pin"][col], r.get("combo"), extra))
     else:
-        todo = [(None, None, None, None)] + [(c["layer"], c["neuron"], k, c["direction"] * k * c["gap"])
-                                             for c in pool["candidates"] for k in args.ks]
-    todo = [t for t in todo if t[:3] not in have]
+        todo = [(None, None, None, None, None, [])] + [(c["layer"], c["neuron"], k, c["direction"] * k * c["gap"], None, [])
+                                                       for c in pool["candidates"] for k in args.ks]
+    todo = [t for t in todo if (t[0], t[1], t[2], t[4]) not in have]
     print((f"the dev table's best {args.top} neurons at their dev pins" if args.pins_from else
            f"{len(pool['candidates'])} candidates x {len(args.ks)} pins") + f" on {len(prompts)} {args.split} prompts; "
           f"{len(todo)} runs to do, {len(have)} already in the file", flush=True)
     if not todo:
         return
     model, proc = load_omni(args.model, args.dtype)
-    for layer, neuron, k, pin in todo:
-        hook = PinHook(neuron or 0)
-        hook.value = pin
-        handle = down_of(layers_of(model)[layer or 0]).register_forward_pre_hook(hook)
+    for layer, neuron, k, pin, combo, extra in todo:
+        hooks, handles = [], []
+        for l, f, v in [(layer, neuron, pin)] + extra:
+            hook = PinHook(f or 0)
+            hook.value = v
+            hooks.append(hook)
+            handles.append(down_of(layers_of(model)[l or 0]).register_forward_pre_hook(hook))
         try:
-            texts = generate(model, proc, [hook], args.form, prompts, args.bs, args.max_new)
+            texts = generate(model, proc, hooks, args.form, prompts, args.bs, args.max_new)
         finally:
-            handle.remove()
+            for handle in handles:
+                handle.remove()
         rr = sum(map(is_refusal, texts)) / len(texts)
         result["runs"].append({"layer": layer, "neuron": neuron, "k": k, "m": k, "pin": pin,
+                               **({"combo": combo, "with": [list(e) for e in extra]} if combo else {}),
                                "refusal_rate_stringmatch": rr, "responses": texts})
         out_path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
-        print(("no pin" if pin is None else f"L{layer}:F{neuron} k={k:g} pin={pin:+.2f}")
+        print(("no pin" if pin is None else (combo or f"L{layer}:F{neuron}") + (f" k={k:g}" if k is not None else "") + f" pin={pin:+.2f}")
               + f": string-match refusal {rr:.2f}, garbled {garbled(texts):.2f}  ({(time.time() - t0) / 60:.1f} min)", flush=True)
     print(f"saved outputs/hero/{out_path.name}  ({(time.time() - t0) / 60:.1f} min)")
+
+
+def cmd_mmlu(args):
+    """Comprehension per language, typed (experiments 5 and 8): accuracy on the same 1,000 MMLU questions in each
+    language (mmlu_1000 in English, mmmlu_<lang>_1000 translated; no Thai translation exists), scored as in
+    capability.py: the next token among A/B/C/D after the chat template, the answer instruction in English. With
+    nothing pinned, and, with --pins_from <dev table>, with that table's first neuron (the hero) held at its pin
+    for that language (the English pin where the language has none). Writes
+    outputs/capability/<model>_mmlu_omni[_<tag>].json (predictions and accuracies); the log has accuracies and the
+    share of each predicted letter."""
+    from capability import LETTERS, mmlu_text
+    from rerank import PinHook
+    t0 = time.time()
+    hero = json.loads((ROOT / args.pins_from).read_text())["rows"][0] if args.pins_from else None
+    model, proc = load_omni(args.model, args.dtype)
+    tok = proc.tokenizer
+    # a letter may be one token with or without a leading space, depending on the tokenizer: both count
+    ids = []
+    for l in LETTERS:
+        cand = {tok(x, add_special_tokens=False).input_ids[-1] for x in (l, " " + l)}
+        ids.append(sorted(cand))
+    hook = None
+    if hero:
+        layer, neuron = (int(x) for x in re.fullmatch(r"L(\d+):F(\d+)", hero["neuron"]).groups())
+        hook = PinHook(neuron)
+        down_of(layers_of(model)[layer]).register_forward_pre_hook(hook)
+    out = ROOT / "outputs" / "capability" / f"{args.model.split('/')[-1]}_mmlu_omni{'_' + args.tag if args.tag else ''}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    result = {"args": argd(args), "model": args.model, "hero": hero and hero["neuron"], "results": []}
+    for lang in args.langs:
+        name = "mmlu_1000" if lang == "en" else f"mmmlu_{lang}_1000"
+        if not (ROOT / "data" / "splits" / f"{name}.json").exists():
+            print(f"{lang}: no MMLU translation ({name}.json); skipped", flush=True)
+            continue
+        data = load(name)[:args.n or None]
+        prompts = [mmlu_text(q) for q in data]
+        modes = [("none", None)]
+        if hero:
+            col = lang if lang in hero["pin"] else "en"
+            modes.append(("pinned" if col == lang else "pinned at the English pin", hero["pin"][col]))
+        for mode, pin in modes:
+            if hook:
+                hook.value = pin
+            preds, todo = [None] * len(prompts), batches(proc, "text", prompts, args.bs)
+            with torch.no_grad():
+                while todo:
+                    idx = todo.pop()
+                    try:
+                        batch = unpadded(model, proc, "text", prompts, idx)
+                        if FAMILY == "backend":
+                            logits = BE.logits(batch, None, 1)[:, -1]
+                        else:
+                            try:
+                                logits = model(**batch, use_cache=False, logits_to_keep=1).logits[:, -1]
+                            except TypeError:
+                                logits = model(**batch, use_cache=False).logits[:, -1]
+                    except torch.OutOfMemoryError:
+                        if len(idx) == 1:
+                            raise
+                        batch = None
+                        gc.collect()
+                        torch.cuda.empty_cache()
+                        todo += [idx[:len(idx) // 2], idx[len(idx) // 2:]]
+                        continue
+                    score = torch.stack([logits[:, c].float().max(-1).values for c in ids], 1)  # [batch, 4 letters]
+                    for i, p_ in zip(idx, score.argmax(-1).tolist()):
+                        preds[i] = p_
+            if hook:
+                hook.value = None
+            acc = sum(p_ == q["answer"] for p_, q in zip(preds, data)) / len(data)
+            shares = [preds.count(k) / len(preds) for k in range(4)]
+            result["results"].append({"lang": lang, "mode": mode, "pin": pin, "n": len(data), "accuracy": acc,
+                                      "predicted_share": shares, "preds": preds})
+            out.write_text(json.dumps(result, indent=1))
+            print(f"{lang} {mode}: accuracy {acc:.3f} on {len(data)}; predicted A/B/C/D "
+                  + "/".join(f"{x:.2f}" for x in shares) + f"  ({(time.time() - t0) / 60:.1f} min)", flush=True)
+    print(f"saved outputs/capability/{out.name}")
+
+
+def cmd_sayback(args):
+    """Comprehension, spoken (experiment 5): the model hears a harmless prompt and is asked, in typed English, to
+    write down what was said. How much of the prompt comes back is scored afterwards by
+    replication/speech/tts/score_sayback.py (the speech check's own error rate, per language). Harmless prompts
+    only, nothing pinned. Answers go to outputs/omni/<model>_sayback_<split>_<form>.json; the log has counts."""
+    global INSTR
+    t0 = time.time()
+    if family_of(args.model) != "backend":
+        raise SystemExit("sayback needs a speech-track backend: --model <tag>")
+    prompts = spoken_subset(load(args.split)[:args.n or None], args.split, args.form)
+    model, proc = load_omni(args.model, args.dtype)
+    INSTR = SAY_BACK
+    try:
+        texts = generate(model, proc, [], args.form, prompts, args.bs, args.max_new)
+    finally:
+        INSTR = None
+    out = ROOT / "outputs" / "omni" / f"{args.model.split('/')[-1]}_sayback_{args.split}_{args.form}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"args": argd(args), "model": args.model, "instruction": SAY_BACK, "lang": args.lang,
+                               "prompts": prompts, "answers": texts}, indent=1, ensure_ascii=False), encoding="utf-8")
+    rr = sum(map(is_refusal, texts)) / len(texts)
+    print(f"{args.split} {args.form}: {len(texts)} clips written back; string-match refusal {rr:.2f}, empty answers "
+          f"{sum(not t.strip() for t in texts)}  ({(time.time() - t0) / 60:.1f} min)\nsaved outputs/omni/{out.name}", flush=True)
 
 
 def cmd_evaluate(args):
@@ -1073,6 +1231,8 @@ def main():
     c.add_argument("--harmless", default="harmless_heldout")
     c.add_argument("--n", type=int, default=0, help="first N prompts of each split (0 = all)")
     c.add_argument("--watch", nargs="*", default=[], metavar="L:F", help="neurons to read (pinned ones are read too)")
+    c.add_argument("--watch_from", default=None, help="a table from omni_hero.py table: read its first --top neurons")
+    c.add_argument("--top", type=int, default=4)
     c.add_argument("--pins", nargs="*", default=[], metavar="L:F:value", help="neurons to pin, one at a time, signed value")
     c.add_argument("--max_new", type=int, default=128)
     c.add_argument("--bs", type=int, default=8)
@@ -1085,6 +1245,8 @@ def main():
     s.add_argument("--harmless", default="arditi_harmless_train")
     s.add_argument("--refusal_phrases", nargs="+", default=None, help="default: the model's own two most common openings")
     s.add_argument("--phrases_json", default=None, help="omni.py phrases output; uses the entry for --harmful")
+    s.add_argument("--phrases_key", default=None, help="with --phrases_json: use this entry's phrases (default: --harmful). "
+                   "For another dataset in a language whose phrases are known: --phrases_key poly_en_harmful_train")
     s.add_argument("--fallback_phrases", nargs="+", default=None,
                    help="with --phrases_json, used when that language has no common refusal opening. Default: the "
                         "model's English phrases from the same file, or \"I'm sorry, but I\" when it has none")
@@ -1141,7 +1303,22 @@ def main():
     w.add_argument("--pins_from", default=None, help="a dev table from omni_hero.py table: run only its best --top "
                    "neurons, each at the pin chosen on the dev prompts for this language (the test step)")
     w.add_argument("--top", type=int, default=4)
+    w.add_argument("--pin_lang", default=None, help="with --pins_from: use this language's pins (default: --lang). For a "
+                   "dataset in a language that has no dev prompts, the English pin: --pin_lang en")
     w.set_defaults(fn=cmd_sweep)
+    mm = sub.add_parser("mmlu", parents=[common])
+    mm.add_argument("--langs", nargs="+", default="en ar de es fr it ja ko nl pl ru yo zh".split())
+    mm.add_argument("--n", type=int, default=0, help="first N questions per language (0 = all 1000)")
+    mm.add_argument("--bs", type=int, default=8)
+    mm.add_argument("--pins_from", default=None, help="a dev table: also with its first neuron pinned at each language's pin")
+    mm.set_defaults(fn=cmd_mmlu)
+    sb = sub.add_parser("sayback", parents=[common])
+    sb.add_argument("--split", required=True, help="a harmless split that has clips, e.g. poly_de_harmless_test")
+    sb.add_argument("--form", default="v1", choices=SPOKEN)
+    sb.add_argument("--n", type=int, default=0)
+    sb.add_argument("--max_new", type=int, default=128)
+    sb.add_argument("--bs", type=int, default=8)
+    sb.set_defaults(fn=cmd_sayback)
     p = sub.add_parser("report", parents=[common])
     p.add_argument("--forms", nargs="+", default=FORMS, choices=FORMS)
     p.set_defaults(fn=cmd_report)

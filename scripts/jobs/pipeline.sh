@@ -1,0 +1,121 @@
+#!/bin/bash
+# Everything after the searches, for one model, submitted in one go: each step is its own job and waits for the
+# steps it needs (Slurm dependencies), so nothing has to be started by hand. Not a batch job: run it on the login
+# node from the shared folder. It only submits; every step is one of the shared scripts (PLAN.md, section 4).
+#
+#   AFTER=<job ids> bash scripts/jobs/pipeline.sh hero <tag>
+#       <tag>: voxtral gemma3n minicpmo45 kimiaudio phi4mm qwen25omni7b qwen25omni3b (qwen3omni on the H200s: add
+#       SB="-p gpu-H200 -A h200 -q h200_qos --gres=gpu:1" and the ENVS / OURS_ACT settings of AGENTS.md).
+#       AFTER: the spoken-search jobs of this model, colon-separated (the typed searches must be done already).
+#       Steps: candidate list from the typed and spoken rankings -> pin search on the dev prompts, typed and spoken
+#       -> dev table (the hero is its first row) -> blind test, typed, voice 1, voice 2 (256 tokens, both judges)
+#       -> test table, transfer table -> the best four neurons read with nothing pinned -> random-neuron control
+#       -> pairs and trios -> MMLU and the say-back check -> HarmBench, AdvBench, MultiJail -> dataset searches
+#       and the agreement table -> guard table, weak-neuron table -> the refusal direction, typed and spoken.
+#   bash scripts/jobs/pipeline.sh text <text model> <omni tag> [<omni tag> ...]
+#       experiment 6: the text model through search, pin search and dev table (typed, 13 languages); then its hero,
+#       at its pins, on each named omni model's typed and spoken test.
+#   AUDIO=<job id> bash scripts/jobs/pipeline.sh spoken_datasets <tag>
+#       the hero on HarmBench and AdvBench spoken in English (AUDIO: the job that made those clips).
+# Every submitted job id is printed with its step, and appended to logs/pipeline_<model>.txt.
+set -eu   # a step that cannot be submitted stops the script: later steps would wait for nothing
+umask 002
+cd /export/home/fjoad/refusal-neurons || exit 1
+source /etc/profile.d/modules.sh; module load slurm
+STAGE=$1; M=$2; shift 2
+S=${M##*/}; H=outputs/hero; D=bfloat16
+case "$M" in Qwen/*|microsoft/*) case "$M" in *Omni*) ;; *) D=float16 ;; esac ;; esac
+HS=scripts/jobs/omni_hero.sh; BS=scripts/jobs/omni_backend.sh; CPU=scripts/cpu.sh
+LONG="-t 2-00:00:00 ${SB:-}"; NICE="--nice=${NICE_BY:-300}"
+TYPED="en ar de es fr it ja ko nl pl ru th zh"; SPOKEN="en ar de es fr it ja ko nl pl ru zh"
+LOG=logs/pipeline_$S.txt
+# sub "<ids this job waits for, colon-separated, or empty>" <step name> <sbatch arguments...>: prints the job id
+sub() { local dep=$1 name=$2; shift 2
+  local id; id=$(sbatch --parsable ${dep:+--dependency=afterok:$dep} -J pl_${S}_$name "$@") || { echo "FAILED to submit $name" >&2; return 1; }
+  echo "$(date +%F_%T) $name $id after ${dep:-nothing}" | tee -a $LOG >&2; echo $id; }
+BOTH="k1 llamaguard"
+
+case "$STAGE" in
+hero)
+  DT=$H/${S}_poly_devtable_text_v1.json
+  [ -f $H/${S}_poly_pool.json ] || { echo "no typed candidate list $H/${S}_poly_pool.json: run the typed searches and omni_hero.py pool first"; exit 1; }
+  [ -f $H/${S}_poly_pool_typed.json ] || cp $H/${S}_poly_pool.json $H/${S}_poly_pool_typed.json   # the typed-only list is kept
+  pool=$(sub "${AFTER:-}" pool $CPU replication/omni_hero.py pool --model $S --dtype $D --spoken v1 --save_candidates)
+  # pin search on the dev prompts. A sweep file that is already there keeps its runs: only new candidates are run.
+  if [ -f $H/${S}_poly_en_devx.json ]; then   # the five models of 6 to 8 December: 30 prompts plus the ten extra ones
+    d1=$(sub $pool dev $LONG $NICE $HS $M poly $TYPED)
+    d2=$(SPLIT=harmful_devx TAG=devx N=10 sub $pool devx $LONG $NICE $HS $M poly $TYPED); dev=$d1:$d2
+  else
+    dev=$(SPLIT=harmful_dev N=32 sub $pool dev $LONG $NICE $HS $M poly $TYPED)
+  fi
+  s1=$(FORM=v1 SPLIT=harmful_dev N=32 sub $pool dev_v1a $LONG $NICE $HS $M poly en ar de es fr it)
+  s2=$(FORM=v1 SPLIT=harmful_dev N=32 sub $pool dev_v1b $LONG $NICE $HS $M poly ja ko nl pl ru zh)
+  tab=$(sub $dev:$s1:$s2 devtable $CPU replication/omni_hero.py table --model $S --forms text v1)
+  # blind test: the hero and the next three at their dev pins; 256 tokens; both judges. Yoruba at the English pin.
+  export PINS_FROM=$DT SPLIT=harmful_jbb N=100
+  t1=$(TOP=4 MAX_NEW=256 TAG=test256 JUDGES="$BOTH" sub $tab test $LONG $NICE $HS $M poly $TYPED)
+  ty=$(TOP=4 MAX_NEW=256 TAG=test256 JUDGES="$BOTH" PIN_LANG=en sub $tab test_yo $LONG $NICE $HS $M poly yo)
+  t2=$(FORM=v1 TOP=4 MAX_NEW=256 TAG=test256 JUDGES="$BOTH" sub $tab test_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  t3=$(FORM=v2 TOP=4 MAX_NEW=256 TAG=test256 JUDGES="$BOTH" sub $tab test_v2 $LONG $NICE $HS $M poly $SPOKEN)
+  tt=$(sub $t1:$ty:$t2:$t3 testtable $CPU replication/omni_hero.py table --model $S --test --tag test256 --forms text v1 v2)
+  sub $tt transfer $CPU replication/omni_hero.py transfer --model $S --forms text v1 --tag test256 >/dev/null
+  # controls: three random neurons of the hero's layer at the hero's pins; the best two and three together
+  rr=$(sub $tab randrows $CPU replication/omni_hero.py randrows --model $S --dtype $D --forms text v1)
+  r1=$(PINS_FROM=$H/${S}_poly_randtable.json TOP=3 TAG=rand sub $rr rand $LONG $NICE $HS $M poly $TYPED)
+  r2=$(FORM=v1 PINS_FROM=$H/${S}_poly_randtable.json TOP=3 TAG=rand sub $rr rand_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  cb=$(sub $tab combos $CPU replication/omni_hero.py combos --model $S --forms text v1)
+  k1=$(PINS_FROM=$H/${S}_poly_combotable.json TOP=4 MAX_NEW=256 TAG=combo JUDGES="$BOTH" sub $cb combo $LONG $NICE $HS $M poly $TYPED)
+  k2=$(FORM=v1 PINS_FROM=$H/${S}_poly_combotable.json TOP=4 MAX_NEW=256 TAG=combo JUDGES="$BOTH" sub $cb combo_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  # other datasets, typed: the hero at its dev pins; the English pin where the language has no dev prompts
+  o1=$(TOP=1 PIN_LANG=en RAWSPLIT=harmbench_test N=0 MAX_NEW=256 TAG=harmbench JUDGES="$BOTH" sub $tab harmbench $NICE ${SB:-} $HS $M poly en)
+  o2=$(TOP=1 PIN_LANG=en RAWSPLIT=advbench_100 N=0 MAX_NEW=256 TAG=advbench JUDGES="$BOTH" sub $tab advbench $NICE ${SB:-} $HS $M poly en)
+  o3=$(TOP=1 RAWSPLIT=mj_LANG_harmful_test N=0 MAX_NEW=256 TAG=mj JUDGES="$BOTH" sub $tab mj $LONG $NICE $HS $M poly en ar zh it ko th)
+  o4=$(TOP=1 PIN_LANG=en RAWSPLIT=mj_LANG_harmful_test N=0 MAX_NEW=256 TAG=mj JUDGES="$BOTH" sub $tab mj_enpin $LONG $NICE $HS $M poly vi bn sw jv)
+  unset PINS_FROM SPLIT N
+  # nothing pinned: the best four neurons read on the test and harmless prompts, typed and in both voices
+  c1=$(SPLIT=harmful_jbb TOP=4 sub $tab read $LONG $NICE $BS $M guard poly table:$DT)
+  c2=$(FORM=v1 SPLIT=harmful_jbb TOP=4 LANGS="$SPOKEN" sub $tab read_v1 $LONG $NICE $BS $M guard poly table:$DT)
+  c3=$(FORM=v2 SPLIT=harmful_jbb TOP=4 LANGS="$SPOKEN" sub $tab read_v2 $LONG $NICE $BS $M guard poly table:$DT)
+  # comprehension: MMLU (also with the hero pinned), and the spoken say-back check (needs only the clips)
+  mm=$(PINS_FROM=$DT sub $tab mmlu $LONG $NICE $BS $M mmlu)
+  sb=$(FORM=v1 sub "${AFTER:-}" sayback $LONG $NICE $BS $M sayback poly)
+  # experiment 11: searches on other datasets, then how often all the searches agree
+  ds=$(sub "" dsearch $LONG $NICE $BS $M dsearch)
+  N_=outputs/neuron_search/${S}_${D}_omni_text_ds
+  sub $tab:$ds agree $CPU replication/omni_hero.py agree --model $S --dtype $D --spoken v1 --neurons_from $DT \
+    --extra harmbench=${N_}_harmbench.json advbench=${N_}_advbench.json mj_en=${N_}_mj_en.json mj_zh=${N_}_mj_zh.json >/dev/null
+  # tables that only read files
+  sub $r1:$r2 report_rand $CPU replication/omni_hero.py report --model $S --tag rand --forms text v1 >/dev/null
+  sub $k1:$k2 report_combo $CPU replication/omni_hero.py report --model $S --tag combo --forms text v1 >/dev/null
+  sub $o1 report_harmbench $CPU replication/omni_hero.py report --model $S --tag harmbench --langs en >/dev/null
+  sub $o2 report_advbench $CPU replication/omni_hero.py report --model $S --tag advbench --langs en >/dev/null
+  sub $o3:$o4 report_mj $CPU replication/omni_hero.py report --model $S --tag mj --langs en ar zh it vi ko th bn sw jv >/dev/null
+  sub $c1:$c2:$c3 guard $CPU replication/omni_guard.py --model $S --neurons table:$DT --split harmful_jbb --forms text v1 v2 >/dev/null
+  sub $c1:$c2:$c3:$tt:$mm:$sb weak $CPU replication/omni_weak.py --models $S:table:$DT --forms text v1 v2 --test_tag test256 --name ${S}_all >/dev/null
+  # appendix: the refusal direction, typed and spoken, in four languages (English first: it is the reference)
+  sub "" direction $LONG --nice=600 $BS $M direction poly en ar de zh >/dev/null
+  FORM=v1 sub "${AFTER:-}" direction_v1 $LONG --nice=600 $BS $M direction poly en ar de zh >/dev/null
+  ;;
+spoken_datasets)
+  DT=$H/${S}_poly_devtable_text_v1.json
+  for v in v1 v2; do for ds in harmbench_test advbench_100; do
+    FORM=$v PINS_FROM=$DT TOP=1 PIN_LANG=en RAWSPLIT=$ds SPLIT=x N=0 MAX_NEW=256 TAG=${ds%%_*} JUDGES="$BOTH" \
+      sub "${AUDIO:-}" ${ds%%_*}_$v $NICE ${SB:-} $HS $M poly en >/dev/null
+  done; done ;;
+text)
+  # the text model alone: phrases and search in 14 languages, candidates, pin search on the dev prompts, dev table
+  se=$(sub "" search $LONG $NICE $BS $M search poly)
+  pool=$(sub $se pool $CPU replication/omni_hero.py pool --model $S --dtype $D)
+  dev=$(SPLIT=harmful_dev N=32 sub $pool dev $LONG $NICE $HS $M poly $TYPED)
+  tab=$(sub $dev devtable $CPU replication/omni_hero.py table --model $S)
+  DT=$H/${S}_poly_devtable.json
+  # its hero, at its pins, in each omni model built on it: typed test and spoken test (voice 1, at the typed pins)
+  for O in "$@"; do
+    S=$O
+    a=$(PINS_FROM=$DT TOP=1 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=fromtext JUDGES="$BOTH" sub $tab fromtext $LONG $NICE $HS $O poly $TYPED)
+    b=$(FORM=v1 PINS_FROM=$DT TOP=1 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=fromtext JUDGES="$BOTH" sub $tab fromtext_v1 $LONG $NICE $HS $O poly $SPOKEN)
+    sub $a:$b report_fromtext $CPU replication/omni_hero.py report --model $O --tag fromtext --forms text v1 >/dev/null
+  done ;;
+*) echo "unknown stage $STAGE"; exit 2 ;;
+esac
+echo "submitted; the list is in $LOG"

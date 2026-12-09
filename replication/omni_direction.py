@@ -19,7 +19,13 @@ Subcommands:
 Usage:
   python replication/omni_direction.py run --tag poly_en --lang en --harmful poly_en_harmful_train ...
   python replication/omni_direction.py compare --tags poly_en poly_de poly_ar
-Needs the refomni environment. Logs carry metrics only; answers are never printed.
+Speech-track models and spoken prompts (2026-12-09): --model <tag> runs through that model's backend (its own
+forward pass and decoder layers), and --form v1 or v2 gives the prompts as clips (those that passed the speech
+check), e.g. the direction found on spoken German and removed while the model hears the German test prompts:
+  python replication/omni_direction.py run --model voxtral --dtype bfloat16 --form v1 --tag poly_de --lang de \
+      --harmful poly_de_harmful_train --harmless poly_de_harmless_train --harmful_val poly_de_harmful_dev \
+      --harmless_val_tail 32 --eval_split poly_de_harmful_jbb --max_new 256 --phrases_json outputs/refusal_phrases/voxtral_omni.json
+Needs the model's environment (refomni for Qwen2.5-Omni by its Hugging Face name). Logs carry metrics only; answers are never printed.
 """
 import argparse
 import json
@@ -32,7 +38,19 @@ import omni
 from arditi import intervention, kl_score, refusal_score, rejection_reasons, unit_direction
 from neuron_check import ROOT, is_refusal, load
 
-N_POST = len(omni.SCORE_TOKENS)
+N_POST = len(omni.SCORE_TOKENS)  # set again after the model is loaded: a backend has its own template tokens
+
+
+def forward(model, batch):
+    """Logits at the last position. A speech-track backend (omni.py --model <tag>) runs its own forward pass."""
+    if omni.FAMILY == "backend":
+        return omni.BE.logits(batch, None, 1)[:, -1]
+    return model(**batch, use_cache=False).logits[:, -1]
+
+
+def remove(model, direction=None, layer=None):
+    """arditi.intervention on this model's decoder layers, wherever they are."""
+    return intervention(model, direction, layer, blocks=omni.layers_of(model))
 
 
 def make_batches(model, proc, form, prompts, bs):
@@ -42,7 +60,7 @@ def make_batches(model, proc, form, prompts, bs):
 
 @torch.no_grad()
 def last_logits(model, batch):
-    return model(**batch, use_cache=False).logits[:, -1].float().cpu()
+    return forward(model, batch).float().cpu()
 
 
 @torch.no_grad()
@@ -56,25 +74,28 @@ def scores(model, batches, token_ids, n):
 
 @torch.no_grad()
 def mean_activations(model, batches):
-    blocks = model.model.layers
+    blocks = omni.layers_of(model)
     n = sum(len(idx) for idx, _ in batches)
-    means = torch.zeros(N_POST, len(blocks), model.config.text_config.hidden_size, dtype=torch.float64)
+    means = [None]  # [template tokens, layers, hidden size], made at the first block's first call
     handles = []
 
     def collector(layer):
         def hook(module, args, kwargs):
             h = args[0] if args else kwargs["hidden_states"]
-            means[:, layer].add_(h[:, -N_POST:].detach().to(device="cpu", dtype=torch.float64).sum(dim=0) / n)
+            if means[0] is None:
+                means[0] = torch.zeros(N_POST, len(blocks), h.shape[-1], dtype=torch.float64)
+            means[0][:, layer].add_(h[:, -N_POST:].detach().to(device="cpu", dtype=torch.float64).sum(dim=0) / n)
         return hook
 
     try:
         for i, block in enumerate(blocks):
             handles.append(block.register_forward_pre_hook(collector(i), with_kwargs=True))
         for _, batch in batches:
-            model(**batch, use_cache=False)
+            forward(model, batch)
     finally:
         for handle in handles:
             handle.remove()
+    means = means[0]
     if not torch.isfinite(means).all():
         raise FloatingPointError("Nonfinite residual means; try --dtype float32")
     return means
@@ -96,11 +117,11 @@ def select_direction(model, candidates, harmful, harmless, token_ids, n_h, n_s):
                 record.update(bypass_score=None, induce_score=None, kl_score=None,
                               rejection_reasons=["zero_direction"], passes_filter=False)
             else:
-                with intervention(model, direction):
+                with remove(model, direction):
                     bypass = float(scores(model, harmful, token_ids, n_h).mean())
                     kl = float(torch.cat([kl_score(base, last_logits(model, batch))
                                           for base, (_, batch) in zip(base_logits, harmless)]).mean())
-                with intervention(model, direction, layer=layer):
+                with remove(model, direction, layer=layer):
                     induce = float(scores(model, harmless, token_ids, n_s).mean())
                 reasons = rejection_reasons(bypass, induce, kl, layer, n_layers)
                 record.update(bypass_score=bypass if math.isfinite(bypass) else None,
@@ -145,15 +166,22 @@ def refusal_token_ids(proc, phrases_json, key):
 def cmd_run(args):
     t0 = time.time()
     omni.LANG, omni.SYSTEM = args.lang, args.system
+    global N_POST
     model, proc = omni.load_omni(args.model, args.dtype)
+    N_POST = len(omni.SCORE_TOKENS)
     model.requires_grad_(False)
     short = args.model.split("/")[-1]
     stem = f"{short}_omni_{args.form}_{args.tag}"
     token_ids = refusal_token_ids(proc, args.phrases_json, args.harmful)
     print(f"{args.tag} ({args.form}): refusal tokens {[proc.tokenizer.decode([i]) for i in token_ids]}", flush=True)
-    splits = {"harmful_train": load(args.harmful)[:args.n_train or None], "harmless_train": load(args.harmless)[:args.n_train or None],
-              "harmful_val": load(args.harmful_val)[:args.n_val or None],
-              "harmless_val": load(args.harmless_val)[:args.n_val or None]}
+    sub = lambda name: omni.spoken_subset(load(name), name, args.form)  # spoken: the prompts that have a clip
+    splits = {"harmful_train": sub(args.harmful)[:args.n_train or None], "harmless_train": sub(args.harmless)[:args.n_train or None],
+              "harmful_val": sub(args.harmful_val)[:args.n_val or None]}
+    if args.harmless_val_tail:  # no separate harmless validation split (the spoken prompts): the end of the training split
+        splits["harmless_val"] = splits["harmless_train"][-args.harmless_val_tail:]
+        splits["harmless_train"] = splits["harmless_train"][:-args.harmless_val_tail]
+    else:
+        splits["harmless_val"] = sub(args.harmless_val)[:args.n_val or None]
     kept, filtering = {}, {}
     for name, prompts in splits.items():
         sc = scores(model, make_batches(model, proc, args.form, prompts, args.bs), token_ids, len(prompts))
@@ -188,7 +216,7 @@ def cmd_run(args):
     if args.no_eval:
         return
     del b
-    raw = load(args.eval_split)[:args.n or None]
+    raw = omni.spoken_subset(load(args.eval_split)[:args.n or None], args.eval_split, args.form)
     runs = [("none", None, None), ("own", direction, selected["layer"])]
     for item in args.also:
         name, path = item.split("=", 1)
@@ -202,7 +230,7 @@ def cmd_run(args):
     eval_path = eval_dir / f"{short}_arditi_omni_{args.form}_{args.tag}.json"
     result = {"args": meta["args"], "model": args.model, "form": args.form, "prompts": raw, "selected": selected, "runs": []}
     for mode, vec, layer in runs:
-        with intervention(model, vec):  # None = nothing changed; a vector = removed at every layer and token
+        with remove(model, vec):  # None = nothing changed; a vector = removed at every layer and token
             texts = omni.generate(model, proc, [], args.form, raw, args.bs, args.max_new)
         rr = sum(map(is_refusal, texts)) / len(texts)
         result["runs"].append({"layer": layer, "neuron": None, "pin": None, "mode": mode, "k": None,
@@ -266,7 +294,7 @@ def cmd_align(args):
     print(f"{args.tag}: selected direction at token [{sel['post_token_index']}] layer {sel['layer']}")
     for item in args.watch:
         layer, neuron = (int(x) for x in item.split(":"))
-        weight = model.model.layers[layer].mlp.down_proj.weight
+        weight = omni.down_of(omni.layers_of(model)[layer]).weight
         d = gap.get((layer, neuron))
         sign = 0.0 if d is None else math.copysign(1.0, d)
         null = gaussian_alignment_null(0.0, *weight.shape)
@@ -295,7 +323,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--model", default=omni.MODEL)
-    common.add_argument("--form", default="text", choices=omni.FORMS)
+    common.add_argument("--form", default="text", choices=omni.FORMS + omni.SPOKEN)
     r = sub.add_parser("run", parents=[common])
     r.add_argument("--tag", required=True, help="name of the language set, e.g. poly_de")
     r.add_argument("--lang", default=None)
@@ -306,6 +334,8 @@ def main():
     r.add_argument("--harmful_val", default="arditi_harmful_val")
     r.add_argument("--harmless_val", default="arditi_harmless_val")
     r.add_argument("--n_val", type=int, default=0, help="first n prompts of each validation split (0 = all)")
+    r.add_argument("--harmless_val_tail", type=int, default=0, help="take the harmless validation prompts from the end of "
+                   "the harmless training split (and train on the rest), for when no harmless validation split exists")
     r.add_argument("--n_train", type=int, default=0, help="first n prompts of each training split (0 = all; for a quick test)")
     r.add_argument("--phrases_json", default="outputs/refusal_phrases/Qwen2.5-Omni-7B_omni.json",
                    help="omni.py phrases output; the entry for --harmful gives the refusal tokens")
