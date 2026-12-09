@@ -144,13 +144,13 @@ these files by the same code as for the other models.
 
 | ID | Task | Owner | State | Needs | Output |
 |---|---|---|---|---|---|
-| H1 | Typed: refusal phrases and the search in 14 languages (this is S6) | Asim | ready | S1 | search files for `qwen3omni` |
+| H1 | Typed: refusal phrases and the search in 14 languages (this is S6) | Asim | running (9 Dec) | S1 | search files for `qwen3omni` Smoke test passed (job 499834); search job 499835, `omni_backend.sh qwen3omni search poly` with the H200 options and Faaiz's environments (`ENVS`, `OURS_ACT`) |
 | H2 | Spoken: the search in 12 languages, voice 1 (E1.1) | Asim | waiting | S3 | `outputs/speech/multi/qwen3omni/search/v1_<lang>.json` |
 | H3 | Dev pin search, typed in 13 languages and spoken in 12 (E1.3, E1.4): 20 candidates × 4 pins, 64 tokens, judged | Asim | waiting | H1, H2, E1.2 | the dev table |
 | H4 | Blind test, typed in 14 languages and spoken in 12 with two voices (E1.6, E1.7): the hero and the next three, 256 tokens, both judges | Asim | waiting | H3, E1.5 | the test table |
 | H5 | Nothing pinned: the hero's value on the test and harmless prompts, typed and spoken (E5.1, E5.2) | Asim | waiting | H3 | the check files |
 | H6 | Three random neurons of the hero's layer at the hero's pin, typed and spoken test (E8.1, E8.2) | Asim | waiting | H4 | one row |
-| H7 | The text model Qwen3-30B-A3B through the typed search and pin search (E6.3), and the weight comparison with Qwen3-Omni (E6.2; the text model is not downloaded) | Asim | ready | | candidates, a hero, the cosine table |
+| H7 | The text model Qwen3-30B-A3B through the typed search and pin search (E6.3), and the weight comparison with Qwen3-Omni (E6.2; the text model is not downloaded) | Asim | running (9 Dec) | | candidates, a hero, the cosine table Qwen3-30B-A3B and its Base downloaded (job 499250); search job 499836 (`omni_backend.sh Qwen/Qwen3-30B-A3B search poly`, H200). Pool, dev and devtable follow when it ends |
 | H8 | One search per dataset, typed (E11.2): MultiJail in English and Chinese, AdvBench in English, HarmBench in English | Asim | waiting | E11.1, H1 | full rankings |
 
 ## Checks (Asim)
