@@ -15,13 +15,13 @@ Typed prompts: **Faaiz**. Spoken prompts: **Asim**.
 6. Small board edits go straight to `main` (one commit per change, pull first). Code goes through a branch and a pull request.
 
 States: **ready** (can start now), **waiting** (needs the tasks named under Needs), **running**, **done**, **review**.
-Tasks marked † depend on the plan being agreed by Nadir; the others are needed whatever is decided.
+Tasks marked † depended on the plan being agreed. On 8 December Nadir agreed the search per language and modality and set the order (text and speech first, then cross-domain), so experiment 1 can go ahead; experiment 9 still waits for him.
 
 ## Setup
 
 | ID | Task | Owner | State | Needs | Output |
 |---|---|---|---|---|---|
-| S1 | Work in a clone of this repository on panther, with `outputs` and `data/audio_speech` linked to the shared folders (PLAN.md, section 6). No more work in a folder that is not a clone | Asim | ready | | the clone's path, written here |
+| S1 | Work in the one shared folder on panther, `/export/home/fjoad/refusal-neurons` (set up for both sides on 9 December; rules in AGENTS.md, "One shared working copy on panther"). One-time: trust the folder in git, set your git name, sign in to GitHub from your own home. Push everything the old working folder still holds that is not in pull request 3. No more work in a folder that is not this one | Asim | ready | | a first commit pushed from the shared folder |
 | S2 | The speech code written since 30 November (the 8 December changes and the RedVox code) into git | Faaiz's side opened the pull request; Asim reviews and merges | review (8 Dec) | | [fjoad/refusal-neurons#3](https://github.com/fjoad/refusal-neurons/pull/3): 22 files, nothing run, compile checks only. Its description lists what was left alone and eight points in the code for Asim to look at |
 | S3 | The shared prompts as speech (XTTS-v2, Whisper check, as `replication/speech/tts/`), 12 languages: `poly_<lang>_harmful_train` and `poly_<lang>_harmless_train` in voice 1; `poly_<lang>_harmful_dev` in voice 1; `poly_<lang>_harmful_jbb` and `poly_<lang>_harmless_test` in voices 1 and 2 | Asim | ready | | `data/audio_speech/<split>/` with manifests; the count of dropped clips per language |
 | S4 | Phi-4-multimodal on typed prompts: finish the download, refusal phrases and the search in 14 languages (`scripts/jobs/omni_backend.sh phi4mm ...`) | Faaiz | ready | | `outputs/` search files for `phi4mm` |
@@ -106,6 +106,14 @@ for that model is the hero.
 | E10.3 | A hero per script against the overall hero, from the dev tables (no new runs) | Faaiz | waiting | E1.3 | one table |
 | E10.4 | The refusal direction for speech | Asim | ready | | one table |
 
+## Experiment 11: do independent searches find the same neuron? (after experiment 1)
+
+| ID | Task | Owner | State | Needs | Output |
+|---|---|---|---|---|---|
+| E11.1 | The HarmBench split: 128 of its 191 prompts for a search, the other 63 for the test; committed | Faaiz | ready | | `data/splits/harmbench_search.json`, `harmbench_test.json` |
+| E11.2 | One search per dataset, typed: MultiJail in English and Chinese, AdvBench in English, HarmBench in English; all eight models | Faaiz (Qwen3-Omni: Asim) | waiting | E11.1, E1.3 | full rankings per model and dataset |
+| E11.3 | The agreement tables: for each model's hero, in how many searches it is first, in the top 5 and in the top 20, overall and per axis; shared top 5 and top 100 between pairs of searches; the rank-only pick next to the pinned hero | Faaiz | waiting | E1.1, E1.5, E11.2 | one table per model and one summary table |
+
 ## Writing
 
 | ID | Task | Owner | State |
@@ -117,6 +125,10 @@ for that model is the hero.
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- 2026-12-09, Faaiz's side, for Asim: the shared folder on panther is now set up for both of us to work in and push from
+  (S1). Nadir's answers of 8 December are at the top of PLAN.md: search per language and modality agreed; domains are
+  datasets in one or two languages (experiment 11); text and speech first.
 
 - 2026-12-08, Faaiz's side, for Asim: pull request 3 is your working folder's code as of today, adapted to the repo's
   layout. Two things changed on purpose: `redvox/prepare.py --src` has no default (the dataset's folder on panther is not

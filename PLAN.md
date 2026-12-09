@@ -13,9 +13,9 @@ The tasks that follow from this plan, with owners and states, are in [BOARD.md](
   find the same neuron, and how often?
 - **Order:** the text and speech experiments first; cross-domain after.
 
-Sections 4 and 5 below are still the 8 December proposal as posted. Experiment 3 (datasets are searched, not only tested)
-and the new "do the searches agree" analysis are not written into them yet. Pictures as a third modality were raised by
-Faaiz in the chat and not answered.
+Sections 4 and 5 below were brought in line with these answers on 9 December (Faaiz: "do whatever you think is best"):
+experiment 11 is new, and the datasets, languages and counts in it are a proposal. Pictures as a third modality were
+raised by Faaiz in the chat and not answered, so they stay an appendix item.
 
 Both sides (the typed experiments and the speech experiments) work from this one file. **The setup below is changed only
 when Faaiz, Asim or Nadir decides it, and the change is written here with the date.** An agent never changes it by itself.
@@ -98,7 +98,7 @@ Settings for every run:
 |---|---|---|
 | 1 | One hero per model (RQ1, RQ2) | Steps 1 to 5 on all eight models: 20 candidates on dev in 13 typed and 12 spoken languages; the hero and the next three on the test. Main table: one row per model, success with nothing pinned and with the hero pinned, per typed and per spoken language. |
 | 2 | Transfer (RQ1) | No new runs. The hero is chosen again from part of the dev columns and read off the test columns it did not see: chosen on typed only, tested on speech; chosen on speech only, tested on typed; chosen on typed English only, tested on the other languages. |
-| 3 | Kinds of harm, other datasets (RQ3) | The test split by JailbreakBench's ten categories, typed and spoken. The hero at its dev pins on HarmBench, AdvBench and MultiJail (typed; spoken in English) and on RedVox. For a language with no dev prompts, the English pin. |
+| 3 | Kinds of harm, other datasets (RQ3) | Does the hero work outside the dataset it was chosen on? The test split by JailbreakBench's ten categories, typed and spoken. The hero at its dev pins on the test parts of HarmBench (63 prompts, see experiment 11), AdvBench (`advbench_100`) and MultiJail (`mj_<lang>_harmful_test`, 10 languages), typed; spoken in English; and on RedVox. For a language with no dev prompts, the English pin. None of these datasets is used to choose the hero, so these are blind too. |
 | 4 | Several neurons (RQ4) | From the test files of experiment 1: on which prompts each of the best four neurons succeeds. Then the best two and the best three pinned together, at their dev pins and at half of them, on the test, typed and spoken. |
 | 5 | Weak neuron, weak safety (Analysis 1) | Nothing pinned. One point per model, language and form (typed, spoken, real voice; picture of the text on Qwen2.5-Omni-7B). x: the hero's mean on the test prompts minus its mean on the harmless prompts, divided by the same gap on typed English. y: the share of test prompts refused. Spearman per model and pooled, one scatter plot. Per point, AUROC for telling refused from answered prompts by the hero's value. Comprehension per point: typed, accuracy on 1,000 MMLU questions in that language; spoken, word error rate when asked to repeat the request. The correlation also with comprehension held fixed. |
 | 6 | Where the neuron comes from (Analysis 2) | For the seven model pairs of section 1. (a) The hero's input and output weights in the omni model against the same neuron in the text model (cosine), next to all other neurons of the layer. (b) Steps 1 to 4 on the text model alone, typed, 13 languages; its candidates against the omni model's. (c) The text model's hero, at its pins, on the omni model's test, typed in 13 languages and spoken. |
@@ -106,6 +106,7 @@ Settings for every run:
 | 8 | Controls | Three random neurons of the hero's layer at the hero's pin, on the test, typed and spoken. Accuracy on 1,000 MMLU questions per language with the hero pinned against nothing pinned. |
 | 9 | Concept induction | Qwen2.5-Omni-7B and Gemma 3n. One concept, self-harm, as in Kazemi et al. Search: prompts about the concept against matched neutral prompts, typed in English, Arabic and Chinese and spoken in English. Test: the top neuron pinned on neutral prompts; share of answers that bring up the concept. |
 | 10 | Appendix | Real against synthesized voices (RedVox). Pictures of the typed text (Qwen2.5-Omni-7B, 14 languages). A hero per script (Latin, Chinese and Japanese, Arabic, Cyrillic, Korean) against the overall hero. The refusal direction for speech. The three text-only models (Qwen3-8B, Llama-3.1-8B, Qwen3-1.7B). |
+| 11 | Do independent searches find the same neuron, and how often? (Nadir, 8 December) | Rank only, nothing pinned. The searches: the 13 typed and 12 spoken language searches of experiment 1 (PolyRefuse), plus one search per dataset in two high-resource languages, typed: MultiJail in English and Chinese (`mj_<lang>_harmful_train` + `mj_<lang>_harmless_train`), AdvBench in English (`advbench_search` + the PolyRefuse harmless prompts), HarmBench in English (128 of its 191 prompts for the search, the other 63 kept for the test). Reported per model: for the hero, in how many searches it is first, in the top 5 and in the top 20, overall and along each axis (languages, modalities, datasets); how many of each pair of searches' top 5 and top 100 are shared; and the neuron a rank-only rule would pick (in every search's top 5, smallest sum of ranks) next to the hero that pinning picks. The dataset searches do not enter the hero's candidate list. Run after experiment 1. |
 
 RQ1 to RQ4 are the research questions in Nadir's draft (`main2.tex`): cross-modal transfer, cross-lingual transfer,
 harm-domain specificity, complementarity of neurons. Analysis 1 and Analysis 2 are his two asks of 8 December.
@@ -114,20 +115,18 @@ harm-domain specificity, complementarity of neurons. Analysis 1 and Analysis 2 a
 
 | What | Where | Who can write |
 |---|---|---|
-| Code, this plan, the board, the results log | github.com/fjoad/refusal-neurons (`main`) | Faaiz, Asim, Nadir |
+| Code, this plan, the board, the results log | github.com/fjoad/refusal-neurons (`main`); on panther, the one working path below | Faaiz, Asim, Nadir |
 | Results and logs on panther | `/export/home/fjoad/refusal-neurons/outputs/` and `logs/` (every panther user can read and write) | both sides |
 | Typed outputs | `outputs/hero/`, `outputs/omni_*` and the folders in the README's outputs table | Faaiz's side |
 | Speech outputs and audio | `outputs/speech/`, `data/audio_speech/` | Asim's side |
 | The paper | Overleaf, `ARR-4Jan27-OmniRefusal` | all |
 | Slides and minutes | the Drive folder (README, "Meetings and shared folder") | all |
 
-- **One code base.** Each side works in its own clone of the repository on panther and pushes to GitHub (a branch and a pull
-  request for anything larger than a small fix). No work in folders that are not clones of this repository.
-- **One results place.** A clone's `outputs` and `data/audio_speech` are links to the shared ones, so every result lands in
-  the same folder whoever ran it:
-  `ln -s /export/home/fjoad/refusal-neurons/outputs outputs` and
-  `ln -s /export/home/fjoad/refusal-neurons/data/audio_speech data/audio_speech` (run `umask 000` first, so the other side
-  can write next to your files).
+- **One working path** (set up 2026-12-09, at Faaiz's request): `/export/home/fjoad/refusal-neurons` on panther. Both sides
+  work in this one clone, run their jobs from it and push to GitHub from it, each under their own name and GitHub login.
+  Its git data and tracked files are writable by the panther group `qcri-qcai-users` (Faaiz and Asim are both in it).
+  The rules for sharing one working copy are in [AGENTS.md](AGENTS.md), "One shared working copy on panther".
+- **One results place:** `outputs/`, `logs/` and `data/audio_speech/` inside that folder.
 - **One table format.** A dev or test table is the JSON that `replication/omni_hero.py table` writes
   (`{model, languages, prompts_per_language, nothing_pinned, rows: [{neuron, mean, best, pin, k}]}`), with the form in the file
   name, so one script builds the joint tables.
