@@ -28,11 +28,11 @@ export TRITON_CACHE_DIR=$HOME/.cache/triton
 M=$1; track=$2; shift 2
 short=${M##*/}
 case "$M" in
-  voxtral|gemma3n|qwen25omni7b|qwen25omni3b) ACT="source $HOME/envs/refneu-omni/bin/activate"; OFF=deactivate; D=bfloat16 ;;
-  phi4mm) ACT="source $HOME/envs/screen-phi4/bin/activate"; OFF=deactivate; D=bfloat16 ;;
-  kimiaudio|minicpmo45) ACT="source $HOME/envs/screen-t451/bin/activate"; OFF=deactivate; D=bfloat16 ;;
+  voxtral|gemma3n|qwen25omni7b|qwen25omni3b) ACT="source ${ENVS:-$HOME/envs}/refneu-omni/bin/activate"; OFF=deactivate; D=bfloat16 ;;
+  phi4mm) ACT="source ${ENVS:-$HOME/envs}/screen-phi4/bin/activate"; OFF=deactivate; D=bfloat16 ;;
+  kimiaudio|minicpmo45) ACT="source ${ENVS:-$HOME/envs}/screen-t451/bin/activate"; OFF=deactivate; D=bfloat16 ;;
   *gemma-4*) ACT="source $HOME/anaconda3/bin/activate refomni5"; OFF="conda deactivate"; D=bfloat16 ;;
-  Qwen/Qwen2.5-Omni-*) ACT="source $HOME/envs/refomni/bin/activate"; OFF=deactivate; D=float16 ;;
+  Qwen/Qwen2.5-Omni-*) ACT="source ${ENVS:-$HOME/envs}/refomni/bin/activate"; OFF=deactivate; D=float16 ;;
   *) echo "unknown model $M"; exit 2 ;;
 esac
 split=${SPLIT:-harmful_rerank}
