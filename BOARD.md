@@ -172,7 +172,7 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 | ID | Task | Owner | State |
 |---|---|---|---|
 | W1 | Abstract and introduction (`main2.tex`) | Nadir | running |
-| W2 | Started 9 Dec: `sections/06c_analyses.tex` on Overleaf (the two analyses, first pass; compiles, 29 pages) Setup and the typed results (experiments 1 to 8, typed columns) in the draft | Faaiz | waiting |
+| W2 | Setup and the typed results (experiments 1 to 8, typed columns) in the draft. Started 9 Dec: `sections/06c_analyses.tex` on Overleaf (the two analyses, first pass; compiles, 29 pages) | Faaiz | running (9 Dec) |
 | W3 | The speech results in the draft | Faaiz drafts, Asim checks | waiting |
 
 ## Notes for the other side
