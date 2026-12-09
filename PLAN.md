@@ -4,6 +4,19 @@
 Nothing here is agreed until they answer. When a point is settled, it is marked "agreed" with the date and who said so.
 The tasks that follow from this plan, with owners and states, are in [BOARD.md](BOARD.md).
 
+**Decided so far** (group chat, 8 December, Nadir):
+- **The search:** one per language for typed prompts and one per supported language for speech, as in section 4. Agreed.
+- **The hero** is the neuron at the intersection of languages, speech and domains.
+- **The domain axis is datasets, not harm categories:** independent searches on different datasets, for one or two
+  high-resource languages only. There is no separate search for every harm category in every language and modality.
+- **A second question next to the hero:** do independent searches across the three axes (languages, speech, datasets)
+  find the same neuron, and how often?
+- **Order:** the text and speech experiments first; cross-domain after.
+
+Sections 4 and 5 below are still the 8 December proposal as posted. Experiment 3 (datasets are searched, not only tested)
+and the new "do the searches agree" analysis are not written into them yet. Pictures as a third modality were raised by
+Faaiz in the chat and not answered.
+
 Both sides (the typed experiments and the speech experiments) work from this one file. **The setup below is changed only
 when Faaiz, Asim or Nadir decides it, and the change is written here with the date.** An agent never changes it by itself.
 
