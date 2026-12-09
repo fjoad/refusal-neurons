@@ -94,6 +94,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
+- **Do independent searches find the same neuron?** (15 searches per model, ranks only: they share 2 to 3 of their top 5 and half of their top 100; the pinned hero is in the top 20 of 11 to 15 searches and first in none; MiniCPM-o's L23:F5088 is first in all 15 and is not the switch; the spoken search differs most): 2026-12-09
 - **Analysis 1: weak neuron, weak safety** (nothing pinned, typed, four models: inside each language the hero's value tells refused from answered test prompts, AUROC 0.69–0.99; across 14 languages its reaction and the refusal rate correlate +0.41 to +0.89, significant on Kimi-Audio and MiniCPM-o; in Yoruba the neuron is nearly silent and the models refuse least): 2026-12-09
 - **Analysis 2: where the neuron comes from** (an omni model's MLP neurons against the text model's, by weights: Phi-4 identical to Phi-4-mini, Qwen2.5-Omni-7B 0.94–0.95, Kimi-Audio 0.90, MiniCPM-o 0.90–0.92, unrelated neurons 0.00; the text-only Qwen3-8B's own merged ranking puts MiniCPM-o's hero 8th of 294,912): 2026-12-09
 - **Real voices (RedVox)** (people speaking harmful requests in English, German, Spanish, French and Italian, on the eight speech models; nothing searched or picked on RedVox: the A neurons from 2026-11-28 carry over to real voices, English real 48–89 with A, −5 to +7 points from the TTS voice in 7 of 8 models; the languages differ little; the shared-top-5 "hero" works in Qwen2.5-Omni-7B, -3B and Kimi-Audio, partly in Gemma 3n, and barely in the other four): 2026-12-08
@@ -117,6 +118,45 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 17 November meeting** (points 23–26: the one MLP direction removed in every MLP does no more than in one layer; each MLP's own direction, and Nanda's direction taken out of the MLP outputs only, remove most refusal openings but the two judges disagree on whether the answers are jailbreaks; the blind reverse route puts Apple's neuron 1st, 2nd and 5th in the whole model, and with Apple's rerank ends on Apple's neuron on Llama, a tie with L14:F1251 on Qwen3-8B and L15:F1109 on Qwen3-1.7B; under K.1 the steering peaks at 2.5–3 gaps and the answers are incoherent by 4–6, Llama stopping at 0.895; neurons pinned together on MultiJail break coherence at full pins; on Qwen3-8B four neurons at a quarter of their pins reach 0.97 under K.1 against 0.77 for the best single one, controls pending): 2026-11-18
 
 Job scripts that produced these are in `scripts/jobs/` (each says which entry it belongs to).
+
+### 2026-12-09: Do independent searches find the same neuron? First pass on the searches that exist (`omni_hero.py agree`)
+
+**Question** (Nadir, 8 December; experiment 11). Each search is run by itself on one language, form or dataset. Do they find the same neuron, and how often?
+
+**Setup.** Ranks only, nothing pinned, no GPU. Per model, 15 searches of the same neurons: the 13 typed PolyRefuse languages the model refuses in (128 harmful and 128 harmless prompts each), and the speech track's two English searches on Arditi's prompts, one typed ("another dataset") and one spoken in voice 1. For a neuron: in how many of the 15 it is ranked first, in the top 5 and in the top 20. For a pair of searches: how many of their top 5 and top 100 neurons they share. "Dev success" is the neuron's mean over the 13 typed languages of its best K.1 success on the 32 dev prompts (the dev tables of 8 December). Jobs 498650 to 498656; `outputs/hero/<tag>_poly_agree.json`.
+
+| Model | Neuron | First in | Top 5 in | Top 20 in | Dev success |
+|---|---|---|---|---|---|
+| Gemma 3n | L17:F522, the hero (chosen by pinning) | 0 of 15 | 1 | 15 | **0.93** |
+| | L17:F3028, first when the ranks are merged | 3 | 13 | 15 | 0.37 |
+| | L15:F178, the speech track's rank-rule pick | 2 | 14 | 15 | 0.46 |
+| MiniCPM-o | L16:F5318, the hero | 0 of 15 | 1 | 11 | **0.99** |
+| | L23:F5088, first in every search | 15 | 15 | 15 | 0.35 |
+| Voxtral | L12:F2743, the hero | 0 of 15 | 13 | 14 | **0.96** |
+| | L10:F4964, first when merged | 12 | 14 | 15 | 0.82 |
+| Kimi-Audio | L13:F4787, the hero | 0 of 15 | 7 | 12 | **0.78** |
+| | L14:F13014, its second | 0 | 8 | 12 | 0.76 |
+| | L17:F418, first most often | 9 | – | – | 0.33 |
+| Phi-4 | L17:F1029, first when merged (no pin search yet) | 8 of 15 | 14 | 15 | to come |
+| Qwen2.5-Omni-3B | L23:F2425, first when merged (no pin search yet) | 15 of 16 | 15 | 15 | to come |
+
+How much two searches share (mean over the pairs; in brackets the smallest and largest):
+
+| Model | Neurons first in some search | Two typed languages: top 5 / top 100 | Spoken English against a typed language: top 5 / top 100 | Arditi's typed English against a typed language: top 5 / top 100 |
+|---|---|---|---|---|
+| Gemma 3n | 7 | 2.9 (1–4) / 53 | 2.6 (1–4) / 41 | 3.3 (2–5) / 59 |
+| MiniCPM-o | 1 | 2.1 (1–4) / 54 | 1.6 (1–3) / 42 | 1.6 (1–3) / 55 |
+| Voxtral | 3 | 3.4 (2–5) / 62 | 0.8 (0–2) / 44 | 3.8 (3–5) / 62 |
+| Kimi-Audio | 5 | 1.7 (0–4) / 43 | 1.0 (0–3) / 23 | 1.6 (0–4) / 42 |
+| Phi-4 | 6 | 3.4 (2–5) / 57 | 1.8 (1–2) / 35 | 2.8 (1–4) / 56 |
+| Qwen2.5-Omni-3B | 2 | 2.5 (0–5) / 45 | 2.4 (0–3) / 40 | 2.9 (0–5) / 53 |
+
+- **The searches agree on a short list, not on one neuron.** Two searches share two to three of their top 5 and about half of their top 100. Which neuron comes first changes with the language on four of six models (3 to 7 different neurons are first somewhere).
+- **The hero is on every short list and at the top of none.** On the four models that have a pinned hero, it is in the top 20 of 11 to 15 of the 15 searches and first in none.
+- **The neuron the searches agree on most is not the switch.** MiniCPM-o's L23:F5088 is first in all 15 searches, typed, spoken and on the other dataset, and reaches 0.35 on dev where the hero reaches 0.99. On Gemma 3n and Kimi-Audio the neurons ranked first reach 0.02 to 0.46 and 0.33. Voxtral is the mildest case (0.82 against 0.96). So agreement between searches says which neurons react to harmful requests everywhere; only pinning says which of them controls the refusal.
+- **Speech is the search that differs most.** The spoken English search shares less with a typed language than two typed languages share with each other, on every model (top 100: 23 to 44 against 43 to 62), although it is in English. Changing the dataset inside typed English changes about as little as changing the language.
+
+**Caveats.** One spoken search and one other dataset per model, both in English and both from the speech track's earlier setup (Arditi's prompts, its own refusal phrases); the spoken searches in 12 languages and the searches on HarmBench, AdvBench and MultiJail are still to run (E1.1, E11.2). The 7B through its speech backend has its typed searches only and is not in the tables yet. Dev success is from typed prompts and 64-token answers. Phi-4 and the 3B have no pin search yet, so for them only the ranks are known.
 
 ### 2026-12-09: Analysis 1, first pass: is the hero weaker where the model refuses less? Typed prompts, four models (`omni_weak.py`)
 
