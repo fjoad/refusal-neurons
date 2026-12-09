@@ -160,12 +160,12 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 | ID | Check | Owner | State | Needs |
 |---|---|---|---|---|
-| C1 | The data: in every language no prompt is shared between train, dev and test; the harmless sets are the plan's; each spoken clip says what its typed prompt says (the Whisper check's numbers, and a listen to ten clips per language) | Asim | ready (spoken part after S3) | |
-| C2 | The pin: `omni.py` and `speech/multi/pin_run.py` write the same value at the same place. One model, one neuron, one pin, the same 20 typed prompts through both: the answers must be the same | Asim | ready | |
+| C1 | The data: in every language no prompt is shared between train, dev and test; the harmless sets are the plan's; each spoken clip says what its typed prompt says (the Whisper check's numbers, and a listen to ten clips per language) | Asim | typed part done (9 Dec); spoken part after S3 | | Finding in the notes below (9 Dec): 7 of the 100 JailbreakBench test prompts have a near-copy in train or dev; zh harmless test has 72 prompts |
+| C2 | The pin: `omni.py` and `speech/multi/pin_run.py` write the same value at the same place. One model, one neuron, one pin, the same 20 typed prompts through both: the answers must be the same | Asim | done (9 Dec) | | Passed: at batch size 1 all 20 answers identical, nothing pinned and pinned (Qwen2.5-Omni-7B, L14:F13014 +48.52; jobs 499857, 499860). Batching changes the wording (see notes) |
 | C3 | Speech on the V100 cards against the H200 cards: one model's S8 run on both (our environment has torch 2.6, his 2.14). The success rates must agree within a few prompts | Asim | waiting | S8 |
 | C4 | The judges: K.1 against Llama-Guard-3, and both against 50 answers per model labelled by hand by a person (not an agent) | Asim | ready | |
-| C5 | The hero rule: one model's dev table and hero recomputed from the judged files with separate code | Asim | ready | |
-| C6 | Analysis 1 and 2: what else could explain the numbers (comprehension, the choice of template token, Yoruba's weight in the correlation; weights against behaviour) | Asim | ready | |
+| C5 | The hero rule: one model's dev table and hero recomputed from the judged files with separate code | Asim | done (9 Dec) | | Passed on Gemma 3n: same hero L17:F522, same order of 20, all 260 cells, pins and k identical. Points for the table code in the notes |
+| C6 | Analysis 1 and 2: what else could explain the numbers (comprehension, the choice of template token, Yoruba's weight in the correlation; weights against behaviour) | Asim | done (9 Dec), first pass | | Findings in the notes below: Analysis 1 rests mostly on en and yo; Analysis 2's weights show the whole MLP inherited, not the hero |
 | C7 | Every number in the draft (`main2.tex` and ours) traced to a results-log entry and its file | Asim | waiting | W2 | Started 9 Dec: `sections/06c_analyses.tex` on Overleaf (the two analyses and the agreement between searches, first pass; compiles, 29 pages)
 
 ## Writing
