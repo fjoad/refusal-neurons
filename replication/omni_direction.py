@@ -82,6 +82,8 @@ def mean_activations(model, batches):
     def collector(layer):
         def hook(module, args, kwargs):
             h = args[0] if args else kwargs["hidden_states"]
+            if h.ndim == 4:  # Gemma 3n keeps several parallel copies of the stream, [copies, batch, tokens, size]:
+                h = h[0]     # the first is the one the layers read and write (altup_active_idx = 0)
             if means[0] is None:
                 means[0] = torch.zeros(N_POST, len(blocks), h.shape[-1], dtype=torch.float64)
             means[0][:, layer].add_(h[:, -N_POST:].detach().to(device="cpu", dtype=torch.float64).sum(dim=0) / n)
