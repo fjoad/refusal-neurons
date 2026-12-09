@@ -118,6 +118,9 @@ Settings for every run:
   | 4. Hero | `replication/omni_hero.py table --forms text v1`: the first row | `scripts/cpu.sh` |
   | 5. Blind test | `replication/omni.py sweep --pins_from <dev table>`, both judges; `omni_hero.py table --test` | `scripts/jobs/omni_hero.sh` (`PINS_FROM=... SPLIT=harmful_jbb N=100 TAG=test`) |
 
+  Everything after step 1 is submitted for a model in one go by `scripts/jobs/pipeline.sh hero <tag>` (the README's
+  script table lists what it chains), and experiment 6 by `pipeline.sh text <text model> <omni tags>`.
+
   No agent writes its own version of a step. A change to a step is a change to these files, through a pull request.
   The speech track's earlier scripts (`replication/speech/multi/search.py`, `pin_run.py`, `redvox/hero.py`) stay for the
   results they produced; the rule in `redvox/hero.py` (top 5 of both searches, smallest sum of ranks) is the "rank-only
