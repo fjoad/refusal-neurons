@@ -19,7 +19,9 @@ source "$ENV/bin/activate"
 # (their driver supports CUDA 12.2 at most). The second line: what XTTS needs to read Japanese, Korean and Chinese
 # text, and what tts/asr_check.py needs for languages other than English.
 T=${TORCH:-2.8.0}
-$UV pip install "torch==$T" "torchaudio==$T" "coqui-tts" soundfile
+# transformers under 5: with 5.27 (what an unpinned install gave on 2026-12-09) XTTS fails at the first generated
+# token ("NoneType has no attribute get_seq_length" in gpt_inference.py); coqui-tts 0.28.0 asks for 4.57 or later.
+$UV pip install "torch==$T" "torchaudio==$T" "coqui-tts" soundfile "transformers>=4.57,<5"
 # six: coqui-tts 0.28.0 imports it without asking for it
 $UV pip install cutlet "fugashi[unidic-lite]" pypinyin hangul-romanize jiwer librosa six
 python -c "from TTS.tts.models.xtts import Xtts; from TTS.tts.configs.xtts_config import XttsConfig" || { echo "FAILED: the XTTS classes do not import"; exit 1; }
