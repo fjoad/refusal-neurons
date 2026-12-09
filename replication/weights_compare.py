@@ -28,7 +28,9 @@ import torch
 from safetensors import safe_open
 
 ROOT = Path(__file__).resolve().parents[1]
-PAT = re.compile(r"^(.*?)layers\.(\d+)\.mlp\.(gate_proj|up_proj|down_proj)\.weight$")
+# Phi models keep gate and up in one matrix (gate_up_proj: first half of the rows is the gate); a LoRA-wrapped layer
+# stores the frozen matrix as <name>.base_layer.weight.
+PAT = re.compile(r"^(.*?)layers\.(\d+)\.mlp\.(gate_up_proj|gate_proj|up_proj|down_proj)(?:\.base_layer)?\.weight$")
 
 
 def folder_of(name):
@@ -60,10 +62,17 @@ def index(folder, prefix=None):
     return found[prefix], prefix
 
 
-def get(entry):
-    f, k = entry
-    with safe_open(f, framework="pt") as h:
-        return h.get_tensor(k).float()
+def get(idx, layer, part):
+    """One MLP matrix as float32; gate_proj and up_proj are cut out of gate_up_proj where the model stores them together."""
+    def read(entry):
+        f, k = entry
+        with safe_open(f, framework="pt") as h:
+            return h.get_tensor(k).float()
+    if (layer, part) in idx:
+        return read(idx[(layer, part)])
+    both = read(idx[(layer, "gate_up_proj")])
+    gate, up = both.chunk(2, dim=0)
+    return gate if part == "gate_proj" else up
 
 
 def cos_rows(a, b):
@@ -98,7 +107,7 @@ def main():
     for l in layers:
         cs, sh, shape = {}, {}, None
         for part in ("gate_proj", "up_proj", "down_proj"):
-            a, b = get(ia[(l, part)]), get(ib[(l, part)])
+            a, b = get(ia, l, part), get(ib, l, part)
             if a.shape != b.shape:
                 raise SystemExit(f"layer {l} {part}: shapes differ, {tuple(a.shape)} against {tuple(b.shape)}")
             if part == "down_proj":   # [hidden, width]: a neuron is a column

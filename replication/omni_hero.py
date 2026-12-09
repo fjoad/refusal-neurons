@@ -34,6 +34,9 @@ Usage:
   sbatch scripts/cpu.sh replication/omni_hero.py pool --model voxtral --dtype bfloat16 --out_tag speech \
       --extra speech_en=outputs/speech/multi/voxtral/search/v1.json --known 12:2743
   sbatch scripts/jobs/omni_hero.sh voxtral poly en          (one language: the sweep, then the K.1 judge)
+  sbatch scripts/cpu.sh replication/omni_hero.py pool --model Qwen3-8B --dtype float16 --stem '{model}_{dtype}_{track}_{lang}' \
+      --langs en ar de es fr it ja ko nl pl ru th zh --out_tag textonly --known 16:5318   (a text-only model's own lists:
+      where does an omni model's candidate land in the text model it is built on? PLAN.md, experiment 6)
   sbatch scripts/cpu.sh replication/omni_hero.py table --model voxtral --dtype bfloat16
   SPLIT=harmful_jbb N=100 TAG=test PINS_FROM=outputs/hero/voxtral_poly_devtable.json TOP=4 sbatch scripts/jobs/omni_hero.sh voxtral poly en
   sbatch scripts/cpu.sh replication/omni_hero.py table --model voxtral --test ;  ... prompts --model voxtral
@@ -74,8 +77,9 @@ def own_values(means):
 def cmd_pool(args):
     ranks, harm, safe, used, left = [], [], [], [], []
     width = None
-    for l in LANGS[args.track]:
-        got = load_set(f"{args.model}_{args.dtype}_omni_text_{args.track}_{l}")
+    for l in (args.langs or LANGS[args.track]):
+        stem = args.stem.format(model=args.model, dtype=args.dtype, track=args.track, lang=l)
+        got = load_set(stem) or load_set(stem + "_full")   # some text-only searches were saved as <stem>_full
         if got is None:
             continue
         d, means = got
@@ -285,6 +289,9 @@ def main():
                            help="more rankings to merge as lists of their own, e.g. speech_en=outputs/speech/multi/voxtral/search/v1.json "
                                 "(the _means.pt file must sit next to the JSON)")
             p.add_argument("--out_tag", default="", help="written as <model>_<track>_pool_<tag>.json, so the typed-only pool stays")
+            p.add_argument("--stem", default="{model}_{dtype}_omni_text_{track}_{lang}",
+                           help="search file name in outputs/neuron_search; for a text-only model: '{model}_{dtype}_{track}_{lang}'")
+            p.add_argument("--langs", nargs="*", default=None, help="only these languages (default: all of the track)")
     args = ap.parse_args()
     args.fn(args)
 
