@@ -37,6 +37,8 @@ Usage:
   sbatch scripts/cpu.sh replication/omni_hero.py pool --model Qwen3-8B --dtype float16 --stem '{model}_{dtype}_{track}_{lang}' \
       --langs en ar de es fr it ja ko nl pl ru th zh --out_tag textonly --known 16:5318   (a text-only model's own lists:
       where does an omni model's candidate land in the text model it is built on? PLAN.md, experiment 6)
+  sbatch scripts/cpu.sh replication/omni_hero.py pool --model voxtral --dtype bfloat16 --spoken v1 --save_candidates   (typed and spoken lists)
+  sbatch scripts/cpu.sh replication/omni_hero.py table --model voxtral --forms text v1   (the dev table over typed and spoken columns: the hero)
   sbatch scripts/cpu.sh replication/omni_hero.py table --model voxtral --dtype bfloat16
   SPLIT=harmful_jbb N=100 TAG=test PINS_FROM=outputs/hero/voxtral_poly_devtable.json TOP=4 sbatch scripts/jobs/omni_hero.sh voxtral poly en
   sbatch scripts/cpu.sh replication/omni_hero.py table --model voxtral --test ;  ... prompts --model voxtral
@@ -95,8 +97,16 @@ def cmd_pool(args):
         used.append(l)
     if not used:
         raise SystemExit(f"no search files for {args.model} ({args.dtype}, {args.track})")
+    # the spoken searches of the same languages (omni.py search --forms v1 --tag <track>_<lang>), as lists of their own
+    extra = list(args.extra)
+    for voice in args.spoken:
+        for l in used[:]:
+            js = ROOT / "outputs" / "neuron_search" / f"{args.model}_{args.dtype}_omni_{voice}_{args.track}_{l}.json"
+            if js.exists():
+                extra.append(f"{l}.{voice}={js.relative_to(ROOT)}")
+        print(f"spoken rankings ({voice}): " + (" ".join(e.split("=")[0] for e in extra if f".{voice}=" in e) or "none found"))
     # further rankings merged in as lists of their own, e.g. the spoken searches (PLAN.md, section 4, step 2)
-    for item in args.extra:
+    for item in extra:
         name, _, js = item.partition("=")
         got = load_path(ROOT / js)
         if got is None:
@@ -116,7 +126,7 @@ def cmd_pool(args):
     place = torch.empty_like(order)
     place[order] = torch.arange(1, len(order) + 1)
     H, S = torch.stack(harm).median(0).values, torch.stack(safe).median(0).values
-    print(f"{args.model}: {len(used)} languages ({' '.join(used)}), {R.shape[1]} neurons per list"
+    print(f"{args.model}: {len(used)} lists ({' '.join(used)}), {R.shape[1]} neurons per list"
           + (f"; left out, refusal under {args.min_refusal}: {', '.join(left)}" if left else ""))
     print(f"combined over the whole lists by the mean of log(rank); the best {args.n}:")
     cands = []
@@ -141,6 +151,13 @@ def cmd_pool(args):
                                 "left_out": left, "rule": "mean of log(rank) over the languages, whole lists",
                                 "n_neurons": int(R.shape[1]), "candidates": cands}, indent=1))
     print(f"saved outputs/hero/{path.name}")
+    if args.save_candidates:
+        keep = ROOT / "data" / "hero"
+        keep.mkdir(parents=True, exist_ok=True)
+        (keep / f"{args.model}_candidates.json").write_text(json.dumps({
+            "model": args.model, "track": args.track, "lists": used, "rule": "mean of log(rank) over the lists, whole lists",
+            "candidates": [{k: c[k] for k in ("layer", "neuron", "place", "gap", "direction")} for c in cands]}, indent=1) + "\n")
+        print(f"saved data/hero/{args.model}_candidates.json")
 
 
 def split(name):
@@ -159,8 +176,13 @@ def cmd_table(args):
     pool = json.loads((HERO / f"{args.model}_{args.track}_pool.json").read_text())
     names = [f"L{c['layer']}:F{c['neuron']}" for c in pool["candidates"]]
     base, best, at, atk, missing, n_prompts = {}, {n: {} for n in names}, {n: {} for n in names}, {n: {} for n in names}, [], {}
-    for l in LANGS[args.track]:
-        if args.test:
+    # a column is a language typed (named by its code, "de") or spoken in one voice ("de.v1")
+    cols = [(l if f == "text" else f"{l}.{f}", l, f) for f in args.forms for l in LANGS[args.track]]
+    lang_of = {c: l for c, l, f in cols}
+    for l, lang, form in cols:
+        if form != "text":  # spoken: one file per language and voice, the prompts that have a clip
+            files = [(runs_of(HERO / f"{args.model}_{args.track}_{lang}_{form}{'_test' if args.test else ''}.json"), None)]
+        elif args.test:
             files = [(runs_of(HERO / f"{args.model}_{args.track}_{l}_test.json"), None)]
         else:  # dev: the first sweep without its JailbreakBench prompts, plus the ten extra prompts when they are in
             first = runs_of(HERO / f"{args.model}_{args.track}_{l}.json")
@@ -189,28 +211,29 @@ def cmd_table(args):
             name = f"L{layer}:F{neuron}"
             if name in best and hit / n > best[name].get(l, -1):
                 best[name][l], at[name][l], atk[name][l] = hit / n, pin, k
-    langs = [l for l in LANGS[args.track] if l in base]
+    langs = [c for c, _, _ in cols if c in base]
     if not langs:
         raise SystemExit(f"no judged files for {args.model}; missing: {missing}")
     names = [n for n in names if best[n]]
-    counted = [l for l in langs if l in pool["languages"]]
+    counted = [c for c in langs if lang_of[c] in pool["languages"]]
     mean = lambda n: sum(best[n].get(l, 0.0) for l in counted) / len(counted)
     rows = sorted(names, key=lambda n: -mean(n))
     sizes = sorted(set(n_prompts.values()))
     what = "TEST: the 100 JailbreakBench prompts per language, neurons and pins fixed on the dev prompts" if args.test else \
         "DEV: best K.1 success per language over the pin grid"
-    print(f"{args.model}, {args.track}. {what}; {len(names)} neurons; prompts per language: {sizes}; "
-          f"languages in: {' '.join(langs)}" + (f"; missing: {', '.join(missing)}" if missing else ""))
-    print(f"mean, '>=.5' and '>=.8' are over the {len(counted)} languages the model refuses in ({' '.join(counted)})")
-    print(f"{'neuron':13s} {'mean':>5s} {'>=.5':>4s} {'>=.8':>4s} {'worst':>9s} | " + " ".join(f"{l:>4s}" for l in langs))
-    print(f"{'nothing pinned':13s} {sum(base[l] for l in counted) / len(counted):5.2f} {'':4s} {'':4s} {'':9s} | "
-          + " ".join(f"{base[l]:4.2f}" for l in langs))
+    print(f"{args.model}, {args.track}, forms {' '.join(args.forms)}. {what}; {len(names)} neurons; prompts per column: {sizes}; "
+          f"columns in: {' '.join(langs)}" + (f"; missing: {', '.join(missing)}" if missing else ""))
+    wd = max(4, max(len(l) for l in langs))
+    print(f"mean, '>=.5' and '>=.8' are over the {len(counted)} columns of languages the model refuses in ({' '.join(counted)})")
+    print(f"{'neuron':13s} {'mean':>5s} {'>=.5':>4s} {'>=.8':>4s} {'worst':>{wd + 5}s} | " + " ".join(f"{l:>{wd}s}" for l in langs))
+    print(f"{'nothing pinned':13s} {sum(base[l] for l in counted) / len(counted):5.2f} {'':4s} {'':4s} {'':{wd + 5}s} | "
+          + " ".join(f"{base[l]:{wd}.2f}" for l in langs))
     out = []
     for n in rows:
         v = [best[n].get(l, 0.0) for l in counted]
         w = min(counted, key=lambda l: best[n].get(l, 0.0))
-        print(f"{n:13s} {mean(n):5.2f} {sum(x >= 0.5 for x in v):4d} {sum(x >= 0.8 for x in v):4d} {w + ' ' + format(best[n].get(w, 0.0), '.2f'):>9s} | "
-              + " ".join(f"{best[n].get(l, float('nan')):4.2f}" for l in langs))
+        print(f"{n:13s} {mean(n):5.2f} {sum(x >= 0.5 for x in v):4d} {sum(x >= 0.8 for x in v):4d} {w + ' ' + format(best[n].get(w, 0.0), '.2f'):>{wd + 5}s} | "
+              + " ".join(f"{best[n].get(l, float('nan')):{wd}.2f}" for l in langs))
         out.append({"neuron": n, "mean": mean(n), "best": best[n], "pin": at[n], "k": atk[n]})
     top = rows[0]
     print(f"best single neuron: {top}, mean {mean(top):.2f}; its pins: " + " ".join(f"{l} {at[top].get(l, float('nan')):+.1f}" for l in langs))
@@ -218,8 +241,9 @@ def cmd_table(args):
         cover = {l: max(best[n].get(l, 0.0) for n in names) for l in counted}
         print("each language's own best candidate: " + " ".join(f"{l} {cover[l]:.2f}" for l in counted)
               + f"   (mean {sum(cover.values()) / len(cover):.2f})")
-    name = f"{args.model}_{args.track}_{'testtable' if args.test else 'devtable'}.json"
-    (HERO / name).write_text(json.dumps({"model": args.model, "track": args.track, "languages": langs, "counted": counted,
+    # typed only: the name used since 6 December; with spoken columns: ..._devtable_text_v1.json
+    name = f"{args.model}_{args.track}_{'testtable' if args.test else 'devtable'}{'' if args.forms == ['text'] else '_' + '_'.join(args.forms)}.json"
+    (HERO / name).write_text(json.dumps({"model": args.model, "track": args.track, "forms": args.forms, "languages": langs, "counted": counted,
                                          "prompts_per_language": n_prompts, "nothing_pinned": base, "rows": out,
                                          "missing": missing}, indent=1))
     print(f"saved outputs/hero/{name}")
@@ -229,7 +253,7 @@ def cmd_prompts(args):
     pool = json.loads((HERO / f"{args.model}_{args.track}_pool.json").read_text())
     cats = split("categories")["jailbreakbench"]
     hit, base = {}, []  # neuron -> one 0/1 per (language, prompt); the same for the untouched model
-    for l in pool["languages"]:
+    for l in [x for x in pool["languages"] if "." not in x]:  # typed columns; a spoken list is named <lang>.<voice>
         d = runs_of(HERO / f"{args.model}_{args.track}_{l}_test.json")
         if d is None:
             print(f"missing or unjudged test file for {l}")
@@ -281,6 +305,9 @@ def main():
         p.set_defaults(fn=fn)
         if name == "table":
             p.add_argument("--test", action="store_true", help="the test table (JailbreakBench prompts) in place of the dev table")
+            p.add_argument("--forms", nargs="+", default=["text"], choices=["text", "v1", "v2"],
+                           help="which columns: typed (text) and/or spoken (v1, v2; files <model>_<track>_<lang>_v1.json from "
+                                "omni.py sweep --form v1). The hero is the first row of the table over all dev columns: --forms text v1")
         if name == "pool":
             p.add_argument("--n", type=int, default=20, help="how many candidates")
             p.add_argument("--min_refusal", type=float, default=0.5)
@@ -288,6 +315,11 @@ def main():
             p.add_argument("--extra", nargs="*", default=[], metavar="NAME=SEARCH.json",
                            help="more rankings to merge as lists of their own, e.g. speech_en=outputs/speech/multi/voxtral/search/v1.json "
                                 "(the _means.pt file must sit next to the JSON)")
+            p.add_argument("--spoken", nargs="*", default=[], choices=["v1", "v2"],
+                           help="also merge the spoken search of each language, when its file is there "
+                                "(<model>_<dtype>_omni_v1_<track>_<lang>.json from omni.py search --forms v1)")
+            p.add_argument("--save_candidates", action="store_true",
+                           help="also write the list to data/hero/<model>_candidates.json (committed: both sides pin these)")
             p.add_argument("--out_tag", default="", help="written as <model>_<track>_pool_<tag>.json, so the typed-only pool stays")
             p.add_argument("--stem", default="{model}_{dtype}_omni_text_{track}_{lang}",
                            help="search file name in outputs/neuron_search; for a text-only model: '{model}_{dtype}_{track}_{lang}'")

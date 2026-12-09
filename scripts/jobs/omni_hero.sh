@@ -18,6 +18,8 @@
 #            (Qwen/Qwen2.5-Omni-7B, Qwen/Qwen2.5-Omni-3B, google/gemma-4-E4B-it).
 #   Options, as environment variables in front of sbatch: N (prompts, default 30), MAX_NEW (64), KS ("4 8 16 32").
 #     SPLIT (default harmful_rerank; harmful_devx = the ten extra dev prompts) and TAG (added to the output file's name).
+#     FORM=v1 (or v2): the same sweep on the spoken prompts of that voice (data/audio_speech/<split>/; files
+#     <model>_<track>_<lang>_v1[_<tag>].json). Spoken dev: FORM=v1 SPLIT=harmful_dev N=32.
 #     PINS_FROM=<table json> TOP=<k>: the test step. Only the best k neurons of that dev table, each at the pin the dev
 #     prompts chose for that language, e.g. SPLIT=harmful_jbb N=100 TAG=test.
 #   One 32 GB card holds each model and then the judge. Voxtral and the 3B model also fit 16 GB cards: --gres=gpu:2.
@@ -40,10 +42,11 @@ for l in "$@"; do
   $ACT
   python -u replication/omni.py sweep --model $M --dtype $D --lang $l --pool outputs/hero/${short}_${track}_pool.json \
     --split ${track}_${l}_${split} --n ${N:-30} --max_new ${MAX_NEW:-64} --ks ${KS:-4 8 16 32} ${TAG:+--tag $TAG} \
-    ${PINS_FROM:+--pins_from $PINS_FROM --top ${TOP:-4}} || echo "FAILED sweep $l"
+    ${FORM:+--form $FORM} ${PINS_FROM:+--pins_from $PINS_FROM --top ${TOP:-4}} || echo "FAILED sweep $l"
   $OFF
   source $HOME/anaconda3/bin/activate refneu
-  f=outputs/hero/${short}_${track}_${l}${TAG:+_$TAG}.json
+  V=""; [ "${FORM:-text}" = text ] || V=_$FORM
+  f=outputs/hero/${short}_${track}_${l}${V}${TAG:+_$TAG}.json
   if [ -f $f ]; then python -u replication/judge.py $f --skip_done --judge k1 --bs 8 || echo "FAILED judge $l"; else echo "missing $f"; fi
   conda deactivate
 done

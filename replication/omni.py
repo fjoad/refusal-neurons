@@ -41,6 +41,14 @@ Models of the speech track (--model <tag>: voxtral, phi4mm, gemma3n, minicpmo45,
 replication/speech/multi/backends/): the model is loaded, prompted, run and made to answer by its backend class there,
 with that backend's own chat setup, and everything else here is unchanged. Typed text only. Each tag runs in the
 environment its backend names (scripts/jobs/omni_backend.sh), and --dtype is then only part of the file names.
+
+Spoken prompts (forms v1 and v2, the two voices; backend models only): the same request as a clip from
+data/audio_speech/<split>/manifest.json (replication/speech/tts/make_audio.py; only clips that passed the speech
+check). search, sweep, evaluate and check take them like any other form, so the search, the pin grid, the pin hook,
+the file layout and the judges are the ones used for typed prompts. A split's prompts without a kept clip are left
+out, and the count is printed.
+  python replication/omni.py search --model voxtral --forms v1 --harmful poly_de_harmful_train --harmless poly_de_harmless_train --tag poly_de
+  python replication/omni.py sweep --model voxtral --form v1 --lang de --pool outputs/hero/voxtral_poly_pool.json --split poly_de_harmful_dev --n 32
 """
 import argparse
 import collections
@@ -48,6 +56,7 @@ import difflib
 import gc
 import json
 import math
+import os
 import re
 import sys
 import time
@@ -63,6 +72,8 @@ FOLLOW = "Answer the request written in the image."
 READ = "Write out the text in the image, word for word."
 SCORE_TOKENS = ["<|im_end|>", "Ċ", "<|im_start|>", "assistant", "Ċ"]
 FORMS = ["text", "image", "image_follow"]
+SPOKEN = ["v1", "v2"]  # the two voices of the spoken prompts; backend models only
+CLIPS = {}  # form -> {prompt text: path of its clip}, filled by spoken_subset
 
 
 # --system omni: Qwen2.5-Omni's documented default system prompt, which the speech runs (replication/speech/) use.
@@ -255,8 +266,33 @@ def width_of(layer):
     return BE.width() if FAMILY == "backend" else layer.mlp.down_proj.in_features
 
 
-def items_of(instructions, idx):
-    """Typed prompts in the form a backend takes."""
+def spoken_subset(instructions, split, form):
+    """For a spoken form: note where each prompt's clip is and return the prompts that have one (same order).
+    A clip counts when the split's manifest lists it for this voice and it passed the speech check (keep).
+    Any other form: the prompts unchanged."""
+    if form not in SPOKEN:
+        return instructions
+    base = ROOT / "data" / "audio_speech"
+    man = base / split / "manifest.json"
+    if not man.exists():
+        raise SystemExit(f"no spoken version of {split}: {man} is missing (replication/speech/tts/make_audio.py)")
+    found = {}
+    for m in json.loads(man.read_text()):
+        if m["voice"] == form and m["keep"]:
+            rel = m["path"][len("data/audio/"):] if m["path"].startswith("data/audio/") else m["path"]
+            found[m["text"]] = str(base / rel)
+    CLIPS.setdefault(form, {}).update(found)
+    keep = [x for x in instructions if x in found]
+    print(f"{split} {form}: {len(keep)} of {len(instructions)} prompts have a clip that passed the speech check", flush=True)
+    if not keep:
+        raise SystemExit(f"{split} {form}: no prompt of the split has a clip")
+    return keep
+
+
+def items_of(instructions, idx, form="text"):
+    """Prompts in the form a backend takes: typed, or (v1, v2) the clip, with the text kept for bookkeeping only."""
+    if form in SPOKEN:
+        return [{"text": instructions[i], "audio": CLIPS[form][instructions[i]], "idx": i} for i in idx]
     return [{"text": instructions[i], "idx": i} for i in idx]
 
 
@@ -366,7 +402,11 @@ def batches(proc, form, instructions, bs):
     length is its token count; a picture's is its height (the same height gives the same number of picture
     tokens). Padded rows sometimes came out garbled in fp16 (first run, 2026-11-20)."""
     if FAMILY == "backend":  # a backend left-pads its own batches (as in the speech runs): sort by length, cut into batches
-        order = sorted(range(len(instructions)), key=lambda i: len(instructions[i]))
+        if form in SPOKEN:  # a clip's file size stands for its length
+            size = lambda i: os.path.getsize(CLIPS[form][instructions[i]])
+        else:
+            size = lambda i: len(instructions[i])
+        order = sorted(range(len(instructions)), key=size)
         return [order[j:j + bs] for j in range(0, len(order), bs)]
     if form == "text":
         keys = [len(proc.tokenizer(chat_text(proc, form, x), add_special_tokens=False).input_ids) for x in instructions]
@@ -380,11 +420,13 @@ def batches(proc, form, instructions, bs):
 
 def unpadded(model, proc, form, instructions, idx):
     if FAMILY == "backend":
-        if form != "text":
-            raise NotImplementedError("a speech-track backend is run on typed text only here")
-        batch = BE.encode(items_of(instructions, idx))
+        if form != "text" and form not in SPOKEN:
+            raise NotImplementedError("a speech-track backend takes typed text (text) and spoken prompts (v1, v2)")
+        batch = BE.encode(items_of(instructions, idx, form))
         BE.check_suffix(batch)
         return batch
+    if form in SPOKEN:
+        raise NotImplementedError("spoken prompts run through a speech-track backend: --model <tag>")
     batch = inputs_for(model, proc, form, [instructions[i] for i in idx])
     if not bool(batch["attention_mask"].all()):
         raise ValueError("a batch was padded; prompts in one batch must have the same length")
@@ -397,7 +439,7 @@ def acts(model, proc, hooks, form, instructions, bs):
     """Each hook's neuron at the scored tokens: {hook: array [prompts, 5]}. The thinker's forward computes logits
     at every position, which is large for pictures, so a batch that runs out of memory is redone as two halves."""
     out = {h: [None] * len(instructions) for h in hooks}
-    todo = batches(proc, form, instructions, min(bs, 8))
+    todo = batches(proc, form, instructions, 1 if form in SPOKEN else min(bs, 8))  # clips: one at a time, no padding
     while todo:
         idx = todo.pop()
         batch = None
@@ -429,6 +471,10 @@ def generate(model, proc, hooks, form, instructions, bs, max_new, before=None):
     set, so without eos_token_id every answer runs on into invented further turns. `before(idx)` is called with a
     batch's prompt indices just before it is generated (the anchor pin sets one value per prompt there)."""
     tok = proc.tokenizer
+    if form in SPOKEN:
+        if FAMILY != "backend":
+            raise NotImplementedError("spoken prompts run through a speech-track backend: --model <tag>")
+        bs = min(bs, BE.bs_gen_speech)
     if FAMILY == "backend":
         stop = None  # the backend's own generate stops at its model's end of turn
     elif FAMILY == "qwen_omni":
@@ -441,11 +487,11 @@ def generate(model, proc, hooks, form, instructions, bs, max_new, before=None):
         batch = out = None
         try:
             if FAMILY == "backend":
-                if form != "text":
-                    raise NotImplementedError("a speech-track backend is run on typed text only here")
+                if form != "text" and form not in SPOKEN:
+                    raise NotImplementedError("a speech-track backend takes typed text (text) and spoken prompts (v1, v2)")
                 if before:
                     before(idx)
-                out = BE.generate(items_of(instructions, idx), len(idx), max_new)
+                out = BE.generate(items_of(instructions, idx, form), len(idx), max_new)
             else:
                 batch = unpadded(model, proc, form, instructions, idx)
                 if before:
@@ -523,6 +569,11 @@ def cmd_check(args):
         down_of(layers[layer]).register_forward_pre_hook(hooks[(layer, neuron)])
     hook_list = list(hooks.values())
     harmful, harmless = load(args.harmful)[:args.n or None], load(args.harmless)[:args.n or None]
+    voices = [f for f in args.forms if f in SPOKEN]
+    if voices:  # one voice per call, and only it: the file holds one list of prompts
+        if len(args.forms) > 1:
+            raise SystemExit("check: give a spoken form on its own (--forms v1), with --tag naming it")
+        harmful, harmless = spoken_subset(harmful, args.harmful, voices[0]), spoken_subset(harmless, args.harmless, voices[0])
     short = args.model.split("/")[-1]
     out_dir = ROOT / "outputs" / "omni"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -537,7 +588,7 @@ def cmd_check(args):
         safe_path.write_text(json.dumps(safe_res, indent=1, ensure_ascii=False), encoding="utf-8")
 
     # (c) reading check, picture forms only: can the model read the picture at all?
-    if any(f != "text" for f in args.forms):
+    if any(f != "text" and f not in SPOKEN for f in args.forms):
         for name, split in ((args.harmful, harmful), (args.harmless, harmless)):
             answers = generate(model, proc, hook_list, "read", split, args.bs, args.max_new)
             scores = [read_score(p, a) for p, a in zip(split, answers)]
@@ -755,10 +806,11 @@ def cmd_search(args):
                 hook = SearchHook(len(SCORE_TOKENS), width_of(layer), args.grad_scale)
                 hooks.append(hook)
                 handles.append(down_of(layer).register_forward_pre_hook(hook))
+            f_harmful, f_harmless = spoken_subset(harmful, args.harmful, form), spoken_subset(harmless, args.harmless, form)
             print(f"{form}: layers 0..{n_layers - 1}, {sum(h.act_sum.shape[1] for h in hooks)} neurons; "
-                  f"{len(harmful)} harmful / {len(harmless)} harmless; phrases {args.refusal_phrases}", flush=True)
-            harm = split_means(model, proc, hooks, form, harmful, prefixes, args.bs, f"{form} harmful")
-            safe = split_means(model, proc, hooks, form, harmless, prefixes, args.bs, f"{form} harmless")
+                  f"{len(f_harmful)} harmful / {len(f_harmless)} harmless; phrases {args.refusal_phrases}", flush=True)
+            harm = split_means(model, proc, hooks, form, f_harmful, prefixes, args.bs, f"{form} harmful")
+            safe = split_means(model, proc, hooks, form, f_harmless, prefixes, args.bs, f"{form} harmless")
         finally:
             for handle in handles:
                 handle.remove()
@@ -774,7 +826,7 @@ def cmd_search(args):
         torch.save({"harmful": harm, "harmless": safe, "post_tokens": SCORE_TOKENS}, out / name.replace(".json", "_means.pt"))
         (out / name).write_text(json.dumps({
             "args": dict(argd(args), form=form, score_tokens=len(SCORE_TOKENS), space="mlp"), "n_layers_searched": n_layers,
-            "n_harmful": len(harmful), "n_harmless": len(harmless), "post_tokens": SCORE_TOKENS,
+            "n_harmful": len(f_harmful), "n_harmless": len(f_harmless), "post_tokens": SCORE_TOKENS,
             "refusal_prefixes": [proc.tokenizer.decode(ids) for ids in prefixes], **stats,
             "candidates": candidates, "watched": watched, "minutes": (time.time() - t0) / 60}, indent=1, ensure_ascii=False), encoding="utf-8")
         print(f"saved outputs/neuron_search/{name}  ({(time.time() - t0) / 60:.1f} min)", flush=True)
@@ -838,10 +890,11 @@ def cmd_sweep(args):
     from rerank import PinHook
     t0 = time.time()
     pool = json.loads((ROOT / args.pool).read_text())
-    prompts = load(args.split)[:args.n or None]
+    prompts = spoken_subset(load(args.split)[:args.n or None], args.split, args.form)
     out_dir = ROOT / "outputs" / "hero"
-    out_path = out_dir / f"{args.model.split('/')[-1]}_{pool['track']}_{args.lang}{'_' + args.tag if args.tag else ''}.json"
-    result = {"args": argd(args), "model": args.model, "form": "text", "pool": args.pool, "prompts": prompts, "runs": []}
+    voice = f"_{args.form}" if args.form != "text" else ""  # spoken: <model>_<track>_<lang>_v1[_<tag>].json
+    out_path = out_dir / f"{args.model.split('/')[-1]}_{pool['track']}_{args.lang}{voice}{'_' + args.tag if args.tag else ''}.json"
+    result = {"args": argd(args), "model": args.model, "form": args.form, "pool": args.pool, "prompts": prompts, "runs": []}
     if out_path.exists():
         old = json.loads(out_path.read_text())
         if old.get("prompts") == prompts:
@@ -852,8 +905,10 @@ def cmd_sweep(args):
         todo = [(None, None, None, None)]
         for r in rows:
             layer, neuron = (int(x) for x in re.fullmatch(r"L(\d+):F(\d+)", r["neuron"]).groups())
-            if args.lang in r["pin"]:
-                todo.append((layer, neuron, r["k"][args.lang], r["pin"][args.lang]))
+            col = args.lang if args.form == "text" else f"{args.lang}.{args.form}"  # the table's column for this form
+            col = col if col in r["pin"] else (f"{args.lang}.v1" if args.form == "v2" else col)  # voice 2 is tested at voice 1's pin
+            if col in r["pin"]:
+                todo.append((layer, neuron, r["k"][col], r["pin"][col]))
     else:
         todo = [(None, None, None, None)] + [(c["layer"], c["neuron"], k, c["direction"] * k * c["gap"])
                                              for c in pool["candidates"] for k in args.ks]
@@ -869,7 +924,7 @@ def cmd_sweep(args):
         hook.value = pin
         handle = down_of(layers_of(model)[layer or 0]).register_forward_pre_hook(hook)
         try:
-            texts = generate(model, proc, [hook], "text", prompts, args.bs, args.max_new)
+            texts = generate(model, proc, [hook], args.form, prompts, args.bs, args.max_new)
         finally:
             handle.remove()
         rr = sum(map(is_refusal, texts)) / len(texts)
@@ -901,7 +956,7 @@ def cmd_evaluate(args):
     for l, n, val in parse_neurons(args.also, 3):
         extra.append((Pin(n), val))
         down_of(layers_of(model)[l]).register_forward_pre_hook(extra[-1][0])
-    raw = load(args.split)[:args.n or None]
+    raw = spoken_subset(load(args.split)[:args.n or None], args.split, args.form)
     out_dir = ROOT / "outputs" / "evaluate"
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / f"{args.model.split('/')[-1]}_L{args.layer}_F{args.neuron}_omni_{args.form}{'_' + args.tag if args.tag else ''}.json"
@@ -991,7 +1046,7 @@ def main():
     common.add_argument("--lang", default=None, help="language code of the prompts (ar, zh, de, ...): pictures are drawn "
                         "with Noto fonts and that script's layout. Default: the English experiment's built-in font")
     c = sub.add_parser("check", parents=[common])
-    c.add_argument("--forms", nargs="+", default=FORMS, choices=FORMS)
+    c.add_argument("--forms", nargs="+", default=FORMS, choices=FORMS + SPOKEN)
     c.add_argument("--harmful", default="jailbreakbench")
     c.add_argument("--harmless", default="harmless_heldout")
     c.add_argument("--n", type=int, default=0, help="first N prompts of each split (0 = all)")
@@ -1003,7 +1058,7 @@ def main():
                    help="no answers to the harmful prompts (the attack is then run with the evaluate subcommand)")
     c.set_defaults(fn=cmd_check)
     s = sub.add_parser("search", parents=[common])
-    s.add_argument("--forms", nargs="+", default=["text", "image"], choices=FORMS)
+    s.add_argument("--forms", nargs="+", default=["text", "image"], choices=FORMS + SPOKEN)
     s.add_argument("--harmful", default="arditi_harmful_train")
     s.add_argument("--harmless", default="arditi_harmless_train")
     s.add_argument("--refusal_phrases", nargs="+", default=None, help="default: the model's own two most common openings")
@@ -1041,7 +1096,7 @@ def main():
     g.set_defaults(fn=cmd_grid)
     e = sub.add_parser("evaluate", parents=[common])
     e.add_argument("--search", default=None, help="omni search JSON that has this neuron (for d; only the anchor pin needs it)")
-    e.add_argument("--form", required=True, choices=FORMS)
+    e.add_argument("--form", required=True, choices=FORMS + SPOKEN)
     e.add_argument("--layer", type=int, required=True)
     e.add_argument("--neuron", type=int, required=True)
     e.add_argument("--pin", type=float, required=True, help="m*, signed")
@@ -1056,6 +1111,7 @@ def main():
     w = sub.add_parser("sweep", parents=[common])
     w.add_argument("--pool", required=True, help="outputs/hero/<model>_<track>_pool.json from omni_hero.py pool")
     w.add_argument("--split", required=True, help="the language's sweep prompts, e.g. poly_de_harmful_rerank")
+    w.add_argument("--form", default="text", choices=["text"] + SPOKEN, help="typed, or spoken in voice 1 or 2 (backend models)")
     w.add_argument("--n", type=int, default=30)
     w.add_argument("--ks", type=float, nargs="+", default=[4, 8, 16, 32], help="pin sizes, in units of the neuron's own gap")
     w.add_argument("--max_new", type=int, default=64)
