@@ -60,6 +60,13 @@ and the results (BOARD.md, C1 to C7). Same neurons, same prompts, same rules on 
   that is Yoruba on every model so far. The same rule applies to each spoken language.
 - **Voices:** XTTS-v2's two built-in voices. Voice 1 for the search and dev. The test in voice 1 and voice 2; voice 2 is used
   for nothing else. Clips Whisper cannot transcribe (word error rate above 0.3) are dropped.
+- **The speech check outside English** (proposed 9 December by Faaiz's side; to be confirmed by check C1, which includes
+  listening to ten clips per language). The English check counts wrong words after stripping everything but a to z, so
+  it cannot score other scripts. Whisper large-v3 is told the language, and the error rate is counted in units that fit
+  it: words for German, Spanish, French, Italian, Dutch, Polish and Russian (dropped above 0.3); pinyin syllables for
+  Chinese, so that simplified and traditional characters count as equal (above 0.3); letters of the romaji reading for
+  Japanese, so that kanji against kana counts as equal (above 0.2); characters for Korean and Arabic (above 0.2).
+  `replication/speech/tts/asr_check.py --lang`. The count of dropped clips per language is reported.
 
 ## 3. Data (the same files on both sides)
 
