@@ -12,6 +12,8 @@ nominate candidates; a pin sweep per candidate and per language (omni.py sweep) 
          in units of the neuron's own gap so that one grid of k serves neurons of any scale.
          Languages the model refuses in under --min_refusal of the time are left out (they are named).
          --known L:F ... prints where given neurons land in the combined order (a check of the nomination).
+         --extra NAME=SEARCH.json merges further rankings as lists of their own (the spoken searches), and
+         --out_tag keeps the result apart from the typed-only pool.
          Writes outputs/hero/<model>_<track>_pool.json.
   table  no GPU. After omni.py sweep and judge.py --judge k1 have run for the languages: one table, candidates
          down and languages across, each entry the candidate's best K.1 success in that language over the pin
@@ -29,6 +31,8 @@ nominate candidates; a pin sweep per candidate and per language (omni.py sweep) 
          of prompts that at least one of the neurons gets (what a set of them could reach at best). Counts only.
 Usage:
   sbatch scripts/cpu.sh replication/omni_hero.py pool --model voxtral --dtype bfloat16 --known 12:2743
+  sbatch scripts/cpu.sh replication/omni_hero.py pool --model voxtral --dtype bfloat16 --out_tag speech \
+      --extra speech_en=outputs/speech/multi/voxtral/search/v1.json --known 12:2743
   sbatch scripts/jobs/omni_hero.sh voxtral poly en          (one language: the sweep, then the K.1 judge)
   sbatch scripts/cpu.sh replication/omni_hero.py table --model voxtral --dtype bfloat16
   SPLIT=harmful_jbb N=100 TAG=test PINS_FROM=outputs/hero/voxtral_poly_devtable.json TOP=4 sbatch scripts/jobs/omni_hero.sh voxtral poly en
@@ -45,6 +49,19 @@ from omni_champion import MJ, POLY, ROOT, load_set, rank_of
 
 HERO = ROOT / "outputs" / "hero"
 LANGS = {"poly": POLY, "mj": MJ}
+
+
+def load_path(js):
+    """(search JSON, means) for a search file anywhere in the repository; the layout omni_champion.load_set reads."""
+    pt = js.with_name(js.stem + "_means.pt")
+    if not js.exists() or not pt.exists():
+        return None
+    d = json.loads(js.read_text())
+    m = torch.load(pt, map_location="cpu", weights_only=True)
+    n = d.get("args", {}).get("score_tokens") or len(m["post_tokens"])
+    (ah, gh), (as_, gs) = m["harmful"], m["harmless"]
+    return d, torch.stack([torch.stack([a[:n].float(), g[:n].float(), b[:n].float(), h[:n].float()])
+                           for a, g, b, h in zip(ah, gh, as_, gs)])
 
 
 def own_values(means):
@@ -74,6 +91,21 @@ def cmd_pool(args):
         used.append(l)
     if not used:
         raise SystemExit(f"no search files for {args.model} ({args.dtype}, {args.track})")
+    # further rankings merged in as lists of their own, e.g. the spoken searches (PLAN.md, section 4, step 2)
+    for item in args.extra:
+        name, _, js = item.partition("=")
+        got = load_path(ROOT / js)
+        if got is None:
+            raise SystemExit(f"--extra {name}: no search file and means at {js}")
+        d, means = got
+        if means.shape[0] * means.shape[-1] != ranks[0].numel():
+            raise SystemExit(f"--extra {name}: {means.shape[0]} layers x {means.shape[-1]} neurons, but the typed lists have "
+                             f"{ranks[0].numel()} neurons; the two searches must cover the same layers")
+        ranks.append(rank_of(means))
+        h, s = own_values(means)
+        harm.append(h)
+        safe.append(s)
+        used.append(name)
     R = torch.stack(ranks).double()  # [languages, neurons]
     score = R.log().mean(0)
     order = torch.argsort(score, stable=True)
@@ -100,7 +132,7 @@ def cmd_pool(args):
         print(f"known L{layer}:F{neuron}: place {int(place[i])} of {R.shape[1]}, geometric mean rank {math.exp(float(score[i])):.1f}, "
               f"worst rank {int(R[:, i].max())}" + ("" if int(place[i]) <= args.n else "  (OUTSIDE the candidates)"))
     HERO.mkdir(parents=True, exist_ok=True)
-    path = HERO / f"{args.model}_{args.track}_pool.json"
+    path = HERO / f"{args.model}_{args.track}_pool{'_' + args.out_tag if args.out_tag else ''}.json"
     path.write_text(json.dumps({"model": args.model, "dtype": args.dtype, "track": args.track, "languages": used,
                                 "left_out": left, "rule": "mean of log(rank) over the languages, whole lists",
                                 "n_neurons": int(R.shape[1]), "candidates": cands}, indent=1))
@@ -249,6 +281,10 @@ def main():
             p.add_argument("--n", type=int, default=20, help="how many candidates")
             p.add_argument("--min_refusal", type=float, default=0.5)
             p.add_argument("--known", nargs="*", default=[], metavar="L:F")
+            p.add_argument("--extra", nargs="*", default=[], metavar="NAME=SEARCH.json",
+                           help="more rankings to merge as lists of their own, e.g. speech_en=outputs/speech/multi/voxtral/search/v1.json "
+                                "(the _means.pt file must sit next to the JSON)")
+            p.add_argument("--out_tag", default="", help="written as <model>_<track>_pool_<tag>.json, so the typed-only pool stays")
     args = ap.parse_args()
     args.fn(args)
 
