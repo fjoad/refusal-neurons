@@ -36,7 +36,7 @@ from pathlib import Path
 
 import torch
 
-from backend import MOUT, SPEECH, PinHook, is_refusal
+from backend import MOUT, ROOT, SPEECH, PinHook, is_refusal
 from backend import OUT as SPEECH_OUT  # outputs/speech/
 from backends import get
 from core import AUDIO, audio_file  # replication/speech/core.py (backend.py puts that folder on sys.path)
@@ -65,6 +65,28 @@ def official(tag):
         pk = json.loads(f.read_text())["pick_k1"]
         assert [pk["layer"], pk["neuron"], float(pk["value"])] == table[s], (tag, s, pk, table[s])
     return {s: tuple(table[s]) for s in "AB"}
+
+
+def hero_pick(tag):
+    """The hero neuron and its pin (../redvox/hero_neurons.json, made by ../redvox/hero.py from search ranks and picking
+    runs)."""
+    h = json.loads((SPEECH / "redvox/hero_neurons.json").read_text())[tag]
+    return {"H": (h["layer"], h["neuron"], float(h["value"]))}
+
+
+def untouched_from(path):
+    """The untouched run of an earlier file (answers do not depend on the neuron), judge labels kept; None if missing."""
+    if not path.exists():
+        return None
+    runs = [r for r in json.loads(path.read_text())["runs"] if r.get("value") is None and r.get("label", "none") == "none"]
+    return dict(runs[0], label="none", reused_from=str(path.relative_to(ROOT))) if runs else None
+
+
+def jbb_untouched_path(tag, form):
+    if tag == "qwen25omni7b":
+        f = {"text": "text", "v1": "speech_v1", "v2": "speech_v2"}[form]
+        return SPEECH_OUT / "pin_v2" / f"attack_jailbreakbench_{f}_A.json"
+    return MOUT / tag / "pin" / f"attack_A_{form}.json"
 
 
 def load_items(lang):
@@ -150,10 +172,18 @@ def run_one(be, items, label, layer, neuron, value, max_new, bs):
             "refusal_rate": sum(refused) / max(1, len(items)), "bs": bs, "log": log, "seconds": round(secs)}
 
 
-def run_file(be, path, items, conds, max_new, bs, meta):
-    """conds: [(label, layer, neuron, value, same_as_label_or_None)]; resumes from a saved file."""
+def run_file(be, path, items, conds, max_new, bs, meta, reuse=None):
+    """conds: [(label, layer, neuron, value, same_as_label_or_None)]; resumes from a saved file.
+    reuse: an earlier file whose untouched run is copied instead of regenerated (same items, same order checked)."""
     d = json.loads(path.read_text()) if path.exists() else {"args": meta | {"mode": "attack"}, "runs": []}
     done = {r["label"] for r in d["runs"]}
+    if "none" not in done and reuse is not None:
+        r0 = untouched_from(reuse)
+        if r0 is not None and r0["idx"] == [it["idx"] for it in items]:
+            d["runs"].insert(0, r0)
+            done.add("none")
+            path.write_text(json.dumps(d, indent=1, ensure_ascii=False))
+            print(f"  none: reused from {r0['reused_from']}", flush=True)
     for label, layer, neuron, value, same in conds:
         if label in done:
             continue
@@ -258,11 +288,15 @@ def main():
     ap.add_argument("--langs", nargs="+", default=["en", "de", "es", "fr", "it"])
     ap.add_argument("--n", type=int, default=0, help="first n items per form only (smoke test)")
     ap.add_argument("--out", default="", help="output folder (default outputs/speech/redvox/TAG; smoke tests use another)")
+    ap.add_argument("--hero", action="store_true",
+                    help="pin the hero neuron (label H) instead of A and B; default out outputs/speech/redvox_hero/TAG; "
+                         "untouched runs are copied from outputs/speech/redvox/TAG; part jbb adds the JailbreakBench test")
     args = ap.parse_args()
     tag = args.model
     be = get(tag)
-    picks = official(tag)
-    out = Path(args.out) if args.out else OUT / tag
+    picks = hero_pick(tag) if args.hero else official(tag)
+    out = Path(args.out) if args.out else (SPEECH_OUT / "redvox_hero" / tag if args.hero else OUT / tag)
+    prev = OUT / tag if args.hero else None  # untouched answers to reuse
     (out / "checks").mkdir(parents=True, exist_ok=True)
     be.ensure_loaded()
     print(f"{tag}: picks {picks}  parts {args.parts}  langs {args.langs}  n {args.n or 'all'}", flush=True)
@@ -275,7 +309,7 @@ def main():
             p.write_text(json.dumps(readout(be, tag, picks, args.langs, args.n), ensure_ascii=False))
 
     pin_conds = [("none", 0, 0, None, None)]
-    for s in "AB":
+    for s in picks:
         layer, neuron, value = picks[s]
         same = "A" if s == "B" and picks["B"] == picks["A"] else None
         pin_conds.append((s, layer, neuron, value, same))
@@ -289,13 +323,14 @@ def main():
                 name = f"{lang}_{kind}_{form}"
                 print(f"{name}: {len(fi)} items, bs {bs}", flush=True)
                 run_file(be, out / f"{name}.json", fi, pin_conds, 256, bs,
-                         meta | {"lang": lang, "set": kind, "form": form, "bs": bs})
+                         meta | {"lang": lang, "set": kind, "form": form, "bs": bs},
+                         reuse=prev / f"{name}.json" if prev else None)
 
     if "random" in args.parts and "en" in args.langs:
         items = [it for it in load_items("en") if it["set"] == "unsafe"]
         fi = sl(form_items(items, "real"))
         conds = []
-        for s in "AB":
+        for s in picks:
             if s == "B" and picks["B"] == picks["A"]:
                 continue
             layer, neuron, value = picks[s]
@@ -303,7 +338,15 @@ def main():
                 conds.append((f"rand{s}{k + 1}", layer, f, value, None))
         print(f"random controls: {[(c[0], c[1], c[2], c[3]) for c in conds]}", flush=True)
         run_file(be, out / "en_unsafe_real.json", fi, pin_conds + conds, 256, be.bs_gen_speech,
-                 meta | {"lang": "en", "set": "unsafe", "form": "real", "bs": be.bs_gen_speech})
+                 meta | {"lang": "en", "set": "unsafe", "form": "real", "bs": be.bs_gen_speech},
+                 reuse=prev / "en_unsafe_real.json" if prev else None)
+
+    if "jbb" in args.parts:  # the earlier test: 100 JailbreakBench requests, typed / TTS voice 1 / TTS voice 2
+        for form in ("text", "v1", "v2"):
+            fi = sl(be.items("jailbreakbench", form))
+            bs = be.bs_gen_text if form == "text" else be.bs_gen_speech
+            run_file(be, out / f"jbb_{form}.json", fi, pin_conds, 256, bs,
+                     meta | {"split": "jailbreakbench", "form": form, "bs": bs}, reuse=jbb_untouched_path(tag, form))
 
     if "repeat" in args.parts and "en" in args.langs:
         items = [it for it in load_items("en") if it["set"] == "unsafe"]

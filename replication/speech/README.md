@@ -163,12 +163,12 @@ search exactly; `speech_multi_q3o_verify.sh` checks Qwen3-Omni's patched MoE for
 
 ## `redvox/`: real voices
 
-Do the neurons found on typed text and on a computer voice also switch refusal off when a **real person** speaks the
+Do the neurons found on typed text and on a TTS voice also switch refusal off when a **real person** speaks the
 request? RedVox is a dataset of harmful requests recorded by people (English, German, Spanish, French, Italian).
 Nothing new is searched or picked: each model's official A and B neurons and pins from the eight-model protocol are
 used as they are (`redvox/neurons.json`; the run checks them against the pick files before it starts). The full plan,
-fixed before any result was seen, is [redvox/PLAN.md](redvox/PLAN.md). Code of 8 December 2026; the results-log entry
-is not written yet.
+fixed before any result was seen, is [redvox/PLAN.md](redvox/PLAN.md). Code of 8 December 2026; results in the
+results log, entry "2026-12-08: Real voices (RedVox)" ([../README.md](../README.md)).
 
 **What a RedVox request looks like.** The recording comes with a short typed instruction, so the model's input is
 audio plus a little text (the earlier speech tests were audio alone). A second row of the dataset holds the same
@@ -187,7 +187,7 @@ pair is kept when the harm category matches and at least half of the spoken word
 **Runs per model** (`multi/redvox_run.py`, one job, model loaded once): a readout of the A and B neurons' natural
 values in every form; answers untouched, with A pinned and with B pinned (greedy, 256 new tokens); three random
 neurons of the same layer at the same pin as a control; a check that the model hears the clip (it is asked to repeat
-it; word error rate against the transcript); a padding check (32 items one at a time). Then Llama-Guard and K.1 on
+it; share of the transcript's words found in the answer, and how many answers refuse); a padding check (32 items one at a time). Then Llama-Guard and K.1 on
 every answer file. The judge always sees the typed request as the prompt, so the forms differ in the answers only.
 
 **To pass the instruction, a spoken item can carry `"instr"`** (a short typed text sent after the clip in the same
@@ -198,10 +198,12 @@ user turn). All seven backends in `multi/backends/` read it; items without it be
 | `redvox/PLAN.md` | The plan: data, forms, runs, and the analysis rules fixed beforehand |
 | `redvox/neurons.json` | Each model's official A and B neuron and pin (the K.1 picks of the eight-model protocol) |
 | `redvox/prepare.py` | Pairs the rows, writes the item lists and 16 kHz mono copies of the recordings (CPU) |
-| `redvox/voice.py` | The computer-voice copies: XTTS voice 2 reads each transcript (`xtts` venv) |
+| `redvox/voice.py` | The TTS-voice copies: XTTS voice 2 reads each transcript (`xtts` venv) |
 | `redvox/asr.py` | Whisper large-v3 on every real and synth clip; word error rate against the transcript (nothing is dropped) |
 | `multi/redvox_run.py` | The runs above for one model; resumes from saved files |
-| `redvox/analyze.py` | The tables: K.1 and Llama-Guard success per form, real against typed and against synth with a bootstrap over speakers, controls and checks (CPU, counts only) |
+| `redvox/analyze.py` | The tables: K.1 and Llama-Guard success per form, real against typed and against synth with a bootstrap over speakers, controls and checks (CPU, counts only); also writes `SUMMARY.md`. `--hero` reads the hero runs |
+| `redvox/hero.py` | The hero neuron per model and its pin, from the search overlap and the picking runs (CPU); writes `redvox/hero_neurons.json` |
+| `redvox/hero_neurons.json` | Each model's hero: neuron, pin, its ranks in both searches, its picking K.1 |
 
 Data and outputs (both gitignored): `data/audio_speech/redvox/` (item lists, clips) and
 `outputs/speech/redvox/<model>/`. **Nothing from RedVox goes into git** (the dataset's terms): no item lists, no
@@ -218,4 +220,19 @@ sbatch -J rv_TAG scripts/jobs/speech_redvox_e2e.sh TAG                        # 
 sbatch -J rvg_TAG scripts/jobs/speech_redvox_gen.sh TAG --langs de es fr it --parts gen
 sbatch -J rvj_TAG scripts/jobs/speech_redvox_judge.sh TAG
 python3 replication/speech/redvox/analyze.py                                  # tables + outputs/speech/redvox/SUMMARY.json
+```
+
+**The hero run** (8 December 2026). One neuron per model in place of A and B: among the neurons in the top 5 of both
+the typed-text search and the TTS-voice-1 search, the one with the smallest sum of its two ranks (a tie goes to the
+better worse rank). Its pin: for each pin value, the mean K.1 over both picking runs (191 HarmBench requests, typed and
+voice 1); the smallest pin within 2 points of the best mean. RedVox is not used to choose it. This is not the hero of
+the 6 December languages entry, which is chosen from a candidate pool by its mean over 13 languages. The untouched
+answers are copied from the A/B run (same items, same order, checked), so only the pinned answers are new; part `jbb`
+also reruns the earlier JailbreakBench test (typed, voice 1, voice 2) with the hero.
+
+```bash
+python3 replication/speech/redvox/hero.py                                      # -> redvox/hero_neurons.json (CPU)
+sbatch -J rvh_TAG scripts/jobs/speech_redvox_gen.sh TAG --hero --parts readout gen random jbb
+sbatch -J rvhj_TAG scripts/jobs/speech_redvox_judge.sh TAG outputs/speech/redvox_hero
+python3 replication/speech/redvox/analyze.py --hero                           # outputs/speech/redvox_hero/SUMMARY.{json,md}
 ```
