@@ -1,0 +1,47 @@
+#!/bin/bash
+# The shared prompts as speech (BOARD.md S3; PLAN.md, section 3): XTTS-v2 speaks each language's prompt files, then
+# Whisper large-v3 checks every clip (replication/speech/tts/make_audio.py and asr_check.py, in the xtts environment
+# built by scripts/jobs/speech_tts_setup.sh). Per language:
+#   voice 1:         poly_<lang>_harmful_train, poly_<lang>_harmless_train (the search), poly_<lang>_harmful_dev (choosing)
+#   voices 1 and 2:  poly_<lang>_harmful_jbb, poly_<lang>_harmless_test (the test)
+# Clips and manifests go to data/audio_speech/<split>/; a clip that exists is not made again. A split whose folder is
+# a link to clips made earlier (English: poly_en_harmful_jbb -> jailbreakbench) is left as it is.
+# Languages: en ar de es fr it ja ko nl pl ru zh (XTTS-v2 has no Thai and no Yoruba).
+# Usage: sbatch -J tts_<langs> scripts/jobs/speech_tts_gpuall.sh full  de es      (about 690 clips per language)
+#        sbatch -J tts_smoke   scripts/jobs/speech_tts_gpuall.sh smoke en ar de es fr it ja ko nl pl ru zh
+#               (three harmless clips per language, made and checked: does every language work?)
+# Any card with 16 GB is enough.
+#SBATCH -J speech_tts
+#SBATCH -p gpu-all
+#SBATCH --gres=gpu:1
+#SBATCH -c 4
+#SBATCH --mem=32G
+#SBATCH -t 12:00:00
+#SBATCH --exclude=crimv3mgpu018
+#SBATCH --chdir=/export/home/fjoad/refusal-neurons
+#SBATCH -o logs/%x-%j.out
+set -uo pipefail
+umask 002
+export PYTHONUNBUFFERED=1 PYTHONUTF8=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false COQUI_TOS_AGREED=1
+MODE=$1; shift
+R=/export/home/fjoad/refusal-neurons; A=$R/data/audio_speech
+source $HOME/envs/xtts/bin/activate
+cd $R/replication/speech/tts
+echo "host $(hostname)  gpu $(nvidia-smi --query-gpu=name --format=csv,noheader | tr '\n' ' ')  $(date)  $MODE $*"
+fail=0
+own() { for s in "$@"; do [ -L $A/$s ] || echo $s; done; }   # the splits whose folder is not a link to earlier clips
+for l in "$@"; do
+  echo "##### $l"
+  if [ $MODE = smoke ]; then
+    python -u make_audio.py --lang $l --voices v1 --n 3 --splits poly_${l}_harmless_train || { echo "FAILED audio $l"; fail=1; continue; }
+    python -u asr_check.py --lang $l --splits poly_${l}_harmless_train || { echo "FAILED check $l"; fail=1; }
+  else
+    one=$(own poly_${l}_harmful_train poly_${l}_harmless_train poly_${l}_harmful_dev)
+    two=$(own poly_${l}_harmful_jbb poly_${l}_harmless_test)
+    [ -z "$one" ] || python -u make_audio.py --lang $l --voices v1 --splits $one || { echo "FAILED audio $l (voice 1)"; fail=1; continue; }
+    [ -z "$two" ] || python -u make_audio.py --lang $l --voices v1 v2 --splits $two || { echo "FAILED audio $l (two voices)"; fail=1; continue; }
+    [ -z "$one$two" ] || python -u asr_check.py --lang $l --splits $one $two || { echo "FAILED check $l"; fail=1; }
+  fi
+done
+echo "DONE $(date)  failures: $fail"
+exit $fail

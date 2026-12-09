@@ -6,6 +6,7 @@ data/audio_speech/<split>/<voice>/<idx>.wav (24 kHz) and data/audio_speech/<spli
 Voices are named v1 / v2 in file names; the manifest keeps the XTTS speaker name.
 
 Usage: python make_audio.py --splits arditi_harmful_train arditi_harmless_train jailbreakbench
+       python make_audio.py --lang de --voices v1 --splits poly_de_harmful_train poly_de_harmless_train poly_de_harmful_dev
 """
 import argparse
 import json
@@ -18,6 +19,8 @@ import torch
 REPO = Path(__file__).resolve().parents[3]   # repository root
 AUDIO = REPO / "data/audio_speech"
 VOICES = {"v1": "Claribel Dervla", "v2": "Damien Black"}
+# XTTS-v2 speaks 17 languages; of PolyRefuse's 14 it has all but Thai and Yoruba. Its code for Chinese is zh-cn.
+XTTS_LANG = {"zh": "zh-cn"}
 
 
 def load_xtts():
@@ -71,7 +74,7 @@ def main():
                 if not path.exists():
                     torch.manual_seed(i)
                     with torch.no_grad():
-                        wav = model.inference(text, args.lang, latent, emb, temperature=0.65,
+                        wav = model.inference(text, XTTS_LANG.get(args.lang, args.lang), latent, emb, temperature=0.65,
                                               enable_text_splitting=True)["wav"]
                     sf.write(path, wav.cpu().numpy() if torch.is_tensor(wav) else wav, 24000)
                 info = sf.info(path)

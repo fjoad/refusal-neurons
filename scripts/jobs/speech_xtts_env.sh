@@ -15,7 +15,11 @@ ENV=$HOME/envs/xtts
 export UV_CACHE_DIR=$HOME/.cache/uv UV_LINK_MODE=copy UV_HTTP_TIMEOUT=600
 [ -d "$ENV" ] || $UV venv "$ENV" --python "$PY"
 source "$ENV/bin/activate"
-# torch < 2.9: newer torchaudio needs torchcodec + system FFmpeg for audio IO
-$UV pip install "torch==2.8.0" "torchaudio==2.8.0" "coqui-tts" soundfile
+# torch < 2.9: newer torchaudio needs torchcodec + system FFmpeg for audio IO. TORCH=2.6.0 for the gpu-all cards
+# (their driver supports CUDA 12.2 at most). The second line: what XTTS needs to read Japanese, Korean and Chinese
+# text, and what tts/asr_check.py needs for languages other than English.
+T=${TORCH:-2.8.0}
+$UV pip install "torch==$T" "torchaudio==$T" "coqui-tts" soundfile
+$UV pip install cutlet "fugashi[unidic-lite]" pypinyin hangul-romanize jiwer librosa
 python -c "import TTS, torch, transformers; print('coqui-tts', TTS.__version__, 'torch', torch.__version__, 'transformers', transformers.__version__)"
 echo DONE
