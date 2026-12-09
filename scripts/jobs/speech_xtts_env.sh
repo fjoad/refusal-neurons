@@ -20,6 +20,8 @@ source "$ENV/bin/activate"
 # text, and what tts/asr_check.py needs for languages other than English.
 T=${TORCH:-2.8.0}
 $UV pip install "torch==$T" "torchaudio==$T" "coqui-tts" soundfile
-$UV pip install cutlet "fugashi[unidic-lite]" pypinyin hangul-romanize jiwer librosa
+# six: coqui-tts 0.28.0 imports it without asking for it
+$UV pip install cutlet "fugashi[unidic-lite]" pypinyin hangul-romanize jiwer librosa six
+python -c "from TTS.tts.models.xtts import Xtts; from TTS.tts.configs.xtts_config import XttsConfig" || { echo "FAILED: the XTTS classes do not import"; exit 1; }
 python -c "import TTS, torch, transformers; print('coqui-tts', TTS.__version__, 'torch', torch.__version__, 'transformers', transformers.__version__)"
 echo DONE
