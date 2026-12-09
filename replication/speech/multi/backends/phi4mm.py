@@ -61,7 +61,7 @@ class Phi4MM(Backend):
         audio = {"audio" in it for it in items}
         assert len(audio) == 1, "mixed text/audio batch"
         if audio == {True}:
-            b = self.proc(text=["<|user|><|audio_1|><|end|><|assistant|>"] * len(items),
+            b = self.proc(text=[f"<|user|><|audio_1|>{it.get('instr', '')}<|end|><|assistant|>" for it in items],
                           audios=[(load_wav(it["audio"]), SR) for it in items], return_tensors="pt")
         else:
             b = self.proc(text=[f"<|user|>{it['text']}<|end|><|assistant|>" for it in items], return_tensors="pt")

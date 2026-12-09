@@ -112,7 +112,7 @@ class Qwen3Omni(Backend):
     def encode(self, items):
         audio = {"audio" in it for it in items}
         assert len(audio) == 1, "mixed text/audio batch"
-        conv = lambda it: [{"role": "user", "content": [{"type": "audio", "audio": it["audio"]}] if "audio" in it
+        conv = lambda it: [{"role": "user", "content": [{"type": "audio", "audio": it["audio"]}] + ([{"type": "text", "text": it["instr"]}] if it.get("instr") else []) if "audio" in it
                             else [{"type": "text", "text": it["text"]}]}]
         texts = [self.proc.apply_chat_template(conv(it), add_generation_prompt=True, tokenize=False) for it in items]
         kw = dict(text=texts, return_tensors="pt", padding=True)

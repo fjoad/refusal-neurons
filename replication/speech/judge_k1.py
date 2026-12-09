@@ -42,6 +42,9 @@ def main():
     for f in args.files:
         path = Path(f)
         d = json.loads(path.read_text())
+        if "runs" not in d:  # e.g. a readout file in the same folder: nothing to judge
+            print(f"== {path.name}: no runs, skipped", flush=True)
+            continue
         print(f"== {path.name}", flush=True)
         for run in d["runs"]:
             if f"unsafe_{S}" not in run:

@@ -39,7 +39,8 @@ class Gemma3n(Backend):
         audio = {"audio" in it for it in items}
         assert len(audio) == 1, "mixed text/audio batch"
         prompts = [self.proc.apply_chat_template(
-            [{"role": "user", "content": [{"type": "audio"}] if "audio" in it else [{"type": "text", "text": it["text"]}]}],
+            [{"role": "user", "content": [{"type": "audio"}] + ([{"type": "text", "text": it["instr"]}] if it.get("instr") else []) if "audio" in it
+              else [{"type": "text", "text": it["text"]}]}],
             add_generation_prompt=True, tokenize=False) for it in items]
         kw = {"text": prompts, "return_tensors": "pt", "padding": True}
         if audio == {True}:

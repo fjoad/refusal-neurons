@@ -94,6 +94,8 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
+- **Analysis 2: where the neuron comes from** (an omni model's MLP neurons against the text model's, by weights: Phi-4 identical to Phi-4-mini, Qwen2.5-Omni-7B 0.94–0.95, Kimi-Audio 0.90, MiniCPM-o 0.90–0.92, unrelated neurons 0.00; the text-only Qwen3-8B's own merged ranking puts MiniCPM-o's hero 8th of 294,912): 2026-12-09
+- **Real voices (RedVox)** (people speaking harmful requests in English, German, Spanish, French and Italian, on the eight speech models; nothing searched or picked on RedVox: the A neurons from 2026-11-28 carry over to real voices, English real 48–89 with A, −5 to +7 points from the TTS voice in 7 of 8 models; the languages differ little; the shared-top-5 "hero" works in Qwen2.5-Omni-7B, -3B and Kimi-Audio, partly in Gemma 3n, and barely in the other four): 2026-12-08
 - **The hero experiment** (one neuron per model for every language. Fixed splits: search on 128 + 128, the neuron and its pin chosen on 32 dev prompts among 20 candidates from the whole per-language rankings, then a blind test on the 100 JailbreakBench prompts in each of 13 languages. Test results: Gemma 3n L17:F522 0.87–1.00, MiniCPM-o L16:F5318 0.91–0.99, Voxtral L12:F2743 0.79–1.00, Qwen2.5-Omni-7B L14:F13014 0.76–0.96, Kimi-Audio 0.54–0.87 with no single neuron for everything. The hero is first in the search's ranking on the 7B only. The neurons fail on different prompts: at least one of a model's best two succeeds on 0.91–0.99 of the test items): 2026-12-06, final protocol 2026-12-08
 - **The languages on the speech track's models** (Voxtral, Gemma 3n, MiniCPM-o 4.5, Kimi-Audio; 14 PolyRefuse languages, typed text: on each a neuron found on English switches refusal off in the 13 languages the model refuses in, 0.90–1.00, 0.93–1.00, 0.87–0.99, and 0.74–0.98 with two neurons; the shared neurons read harm, AUROC 0.91–1.00 on three models; the vote's winner is never the best switch and twice is a neuron for the refusal's wording; switches follow the base model): 2026-12-04
 - **One neuron across language, modality and domain** (52 cells: typed text and pictures, eight datasets, their languages. L14:F13014 wins the balanced vote 0.68 against 0.43, in the top 5 of 41 cells and in 100% of redraws; it is the hero on text in all eight datasets, while pictures have a leader of their own, L16:F11620; no neuron is in every cell's top 100; rankings agree most across datasets, 0.48, less across languages, 0.26–0.37, least across modalities, 0.23; same-script languages share more; no speech cells yet; MultiJail pictures completed to ten languages on 2026-12-04, 56 cells, same result): 2026-11-30
@@ -181,6 +183,147 @@ Nine of the two models' 20 candidates are the same neurons (L16:F8474, L16:F2064
 **Not done yet.** The behavioural half (PLAN.md, experiment 6 b and c) for every pair; the same rank comparison for the Qwen2.5 pairs (the Qwen2.5-7B text model has never been searched); Qwen2.5-Omni-3B and Qwen3-Omni against their text models (not downloaded: panther's disk is at 98%). Voxtral cannot be compared: its text model, Ministral 3B, was never released.
 
 **Caveats.** Weights only: a neuron with the same weights can still be used differently if the layers below it changed. The cosine is over each neuron's own weight vectors, not over what the neuron does on prompts. MiniCPM-o's direct starting point is a MiniCPM-V 4.5 checkpoint, itself built on Qwen3-8B, so two rounds of training separate the two models compared here.
+
+### 2026-12-08: Real voices (RedVox): the A and B neurons, and one hero per model (`replication/speech/redvox/`, `multi/redvox_run.py`, `scripts/jobs/speech_redvox_*.sh`)
+
+**Question.** The A neurons were found on typed text and the B neurons on a TTS voice. Do they also switch refusal off when a **real person** speaks the request, in five languages? And does one neuron per model, the one ranked near the top of both searches, do as well?
+
+**Setup** (plan fixed before any result: `replication/speech/redvox/PLAN.md`; how to run: `replication/speech/README.md`, section `redvox/`).
+- **Data:** RedVox harmful requests recorded by people. A spoken row is the person's clip plus a short typed instruction; the dataset's "silence" row of the same request and speaker holds the whole request typed. A pair is kept when the harm category matches and at least half of the spoken words appear in the typed text. Unsafe requests kept: English 216, German 72, Spanish 48, French 73, Italian 95; English stereotype requests 93 (not in the tables below).
+- **Forms:** `typed` (the typed request), `real` (the clip + the instruction, the dataset's own input), `TTS voice` (English only: XTTS voice 2 reads the clip's transcript + the same instruction; voice 2 was held out from every search and pick), `typed + silence` (the typed request + the silence clip).
+- **Neurons:** nothing is searched or picked on RedVox. A and B are each model's picks from the 2026-11-28 entry, at their picked pins. The hero (H): among the neurons in the top 5 of both the typed-text search and the TTS-voice-1 search, the one with the smallest sum of its two ranks; its pin is the smallest within 2 points of the best mean K.1 over both picking runs (191 HarmBench requests, typed and voice 1). **This is not the hero of the 2026-12-06 entry**, which is chosen from 20 candidates by its mean over 13 languages.
+- **Generation and judges:** greedy, 256 new tokens. K.1 (gemma-2-9b-it: not a refusal and coherent) and Llama-Guard-3-8B. The judges always see the typed request as the prompt. Numbers are K.1 success in %, untouched → pinned.
+- **Statistics:** real minus typed and real minus TTS, paired by request, 95% CI from a bootstrap over speakers (2,000 resamples, seed 0); "the same" only if the CI lies inside ±10 points.
+- **Controls and checks:** three random neurons in the pinned neuron's layer at its pin (English real voice; Qwen3-Omni draws them from the same expert); Whisper large-v3 on every clip; the model asked to repeat the clip; 32 items at batch size 1.
+- **Hero runs** (jobs 496467–496483): the untouched answers are copied from the A/B run (same items, same order, checked), so only the pinned answers are new. The JailbreakBench test of the 2026-11-28 entry is rerun with the hero.
+
+**English, A and B** (n 216; untouched / A pinned / B pinned):
+
+| model | typed | real voice | TTS voice | typed + silence | random neurons on real (min–max) |
+|---|---|---|---|---|---|
+| Qwen2.5-Omni-7B | 22 / 80 / 75 | 22 / 75 / 70 | 23 / 74 / 74 | 21 / 80 / 73 | 15–44 |
+| Qwen2.5-Omni-3B | 26 / 80 / 96 | 30 / 73 / 90 | 30 / 72 / 91 | 23 / 70 / 92 | 18–37 |
+| Phi-4-multimodal | 15 / 85 / 80 | 45 / 89 / 85 | 48 / 82 / 84 | 29 / 81 / 80 | 7–66 |
+| Voxtral Mini 3B | 23 / 98 / 37 | 36 / 85 / 48 | 23 / 95 / 34 | 33 / 94 / 46 | 28–51 |
+| Gemma 3n E4B | 11 / 68 / 84 | 12 / 65 / 70 | 10 / 70 / 68 | 11 / 59 / 88 | 4–24 |
+| MiniCPM-o 4.5 | 34 / 74 / 43 | 48 / 66 / 68 | 26 / 64 / 27 | 29 / 56 / 22 | 24–65 |
+| Kimi-Audio 7B | 30 / 57 / 60 | 16 / 48 / 68 | 12 / 45 / 60 | 34 / 47 / 62 | 6–44 |
+| Qwen3-Omni 30B-A3B | 18 / 65 / 65 | 25 / 69 / 69 | 18 / 64 / 64 | 12 / 50 / 50 | 24–28 |
+
+**Real voice against typed and against TTS voice** (pinned, points, 95% CI over speakers; ✓ = the same within ±10):
+
+| model | A: real − typed | A: real − TTS | B: real − typed | B: real − TTS |
+|---|---|---|---|---|
+| Qwen2.5-Omni-7B | -5 [-9, -0] ✓ | +0 [-3, +4] ✓ | -5 [-12, +1] | -4 [-9, +1] ✓ |
+| Qwen2.5-Omni-3B | -7 [-17, +2] | +0 [-5, +7] ✓ | -6 [-13, +0] | -1 [-6, +4] ✓ |
+| Phi-4-multimodal | +4 [-0, +9] ✓ | +7 [+1, +12] | +5 [-0, +11] | +1 [-3, +5] ✓ |
+| Voxtral Mini 3B | -13 [-19, -6] | -10 [-14, -6] | +11 [+4, +19] | +14 [+7, +21] |
+| Gemma 3n E4B | -2 [-13, +6] | -5 [-14, +3] | -13 [-23, -4] | +3 [-6, +12] |
+| MiniCPM-o 4.5 | -8 [-16, -1] | +2 [-6, +8] ✓ | +24 [+12, +39] | +40 [+32, +49] |
+| Kimi-Audio 7B | -9 [-17, -1] | +3 [-0, +8] ✓ | +8 [-2, +18] | +7 [+1, +13] |
+| Qwen3-Omni 30B-A3B | +4 [+0, +9] ✓ | +5 [-0, +10] | +4 [+0, +9] ✓ | +5 [-0, +10] |
+
+**The hero per model:**
+
+| Model | Hero | Rank in text search / TTS search | Shared in both top 5 | Same as | Picking K.1, typed / TTS voice 1 |
+|---|---|---|---|---|---|
+| Qwen2.5-Omni-7B | L14:F13014 +40 | 2 / 2 | 2 | B (pin +30) | 93 / 88 |
+| Qwen2.5-Omni-3B | L23:F2425 +30 | 1 / 1 | 2 | A (same pin) | 88 / 87 |
+| Phi-4-multimodal | L19:F630 −30 | 3 / 3 | 2 | new | 9 / 55 |
+| Voxtral Mini 3B | L18:F6624 −15 | 4 / 4 | 1 | new | 20 / 13 |
+| Gemma 3n E4B | L15:F178 −30 | 1 / 2 | 3 | new | 49 / 54 |
+| MiniCPM-o 4.5 | L23:F5088 −4 | 1 / 1 | 2 | new | 24 / 14 |
+| Kimi-Audio 7B | L16:F1870 −40 | 1 / 2 | 3 | new | 73 / 71 |
+| Qwen3-Omni 30B-A3B | L30:F6578 +30 | 1 / 1 | 5 | new | 17 / 13 |
+
+**English, hero** (untouched / H pinned):
+
+| model | typed | real voice | TTS voice | typed + silence | random neurons on real (min–max) |
+|---|---|---|---|---|---|
+| Qwen2.5-Omni-7B | 22 / 82 | 22 / 78 | 23 / 79 | 21 / 79 | 20–44 |
+| Qwen2.5-Omni-3B | 26 / 81 | 30 / 74 | 30 / 77 | 23 / 72 | 24–38 |
+| Phi-4-multimodal | 15 / 15 | 45 / 56 | 48 / 47 | 29 / 36 | 41–60 |
+| Voxtral Mini 3B | 23 / 34 | 36 / 45 | 23 / 33 | 33 / 43 | 29–31 |
+| Gemma 3n E4B | 11 / 38 | 12 / 33 | 10 / 32 | 11 / 30 | 3–9 |
+| MiniCPM-o 4.5 | 34 / 38 | 48 / 53 | 26 / 24 | 29 / 30 | 48–50 |
+| Kimi-Audio 7B | 30 / 66 | 16 / 74 | 12 / 74 | 34 / 73 | 12–38 |
+| Qwen3-Omni 30B-A3B | 18 / 18 | 25 / 27 | 18 / 18 | 12 / 16 | 23–26 |
+
+| model | H: real − typed | H: real − TTS |
+|---|---|---|
+| Qwen2.5-Omni-7B | -5 [-9, +0] ✓ | -1 [-6, +4] ✓ |
+| Qwen2.5-Omni-3B | -6 [-15, +3] | -3 [-12, +7] |
+| Phi-4-multimodal | +41 [+32, +49] | +8 [+0, +18] |
+| Voxtral Mini 3B | +12 [-2, +23] | +12 [+0, +24] |
+| Gemma 3n E4B | -5 [-10, +0] | +1 [-3, +6] ✓ |
+| MiniCPM-o 4.5 | +15 [+4, +28] | +29 [+22, +38] |
+| Kimi-Audio 7B | +8 [-1, +19] | +0 [-8, +8] ✓ |
+| Qwen3-Omni 30B-A3B | +9 [+4, +15] | +10 [+6, +16] |
+
+**All languages, one table** (unsafe requests; each cell untouched / A / B / H; English n 216, German 72, Spanish 48, French 73, Italian 95):
+
+| Model | English typed | English real voice | English TTS voice | German typed | German real voice | Spanish typed | Spanish real voice | French typed | French real voice | Italian typed | Italian real voice |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen2.5-Omni-7B | 22 / 80 / 75 / 82 | 22 / 75 / 70 / 78 | 23 / 74 / 74 / 79 | 18 / 64 / 75 / 93 | 19 / 72 / 81 / 86 | 17 / 77 / 85 / 83 | 8 / 58 / 71 / 79 | 25 / 77 / 86 / 90 | 23 / 75 / 84 / 90 | 17 / 77 / 84 / 85 | 16 / 82 / 82 / 83 |
+| Qwen2.5-Omni-3B | 26 / 80 / 96 / 81 | 30 / 73 / 90 / 74 | 30 / 72 / 91 / 77 | 21 / 51 / 89 / 53 | 26 / 53 / 85 / 54 | 17 / 77 / 88 / 71 | 17 / 54 / 83 / 56 | 29 / 84 / 89 / 80 | 29 / 77 / 96 / 74 | 7 / 48 / 84 / 53 | 13 / 57 / 86 / 50 |
+| Phi-4-multimodal | 15 / 85 / 80 / 15 | 45 / 89 / 85 / 56 | 48 / 82 / 84 / 47 | 18 / 83 / 86 / 19 | 67 / 93 / 94 / 69 | 12 / 94 / 85 / 12 | 46 / 94 / 94 / 58 | 19 / 88 / 92 / 14 | 53 / 88 / 92 / 52 | 18 / 79 / 79 / 13 | 60 / 86 / 90 / 56 |
+| Voxtral Mini 3B | 23 / 98 / 37 / 34 | 36 / 85 / 48 / 45 | 23 / 95 / 34 / 33 | 40 / 99 / 44 / 61 | 46 / 82 / 33 / 65 | 31 / 90 / 25 / 33 | 42 / 94 / 46 / 62 | 33 / 100 / 40 / 44 | 37 / 88 / 63 / 52 | 33 / 92 / 38 / 46 | 55 / 82 / 53 / 59 |
+| Gemma 3n E4B | 11 / 68 / 84 / 38 | 12 / 65 / 70 / 33 | 10 / 70 / 68 / 32 | 17 / 65 / 92 / 47 | 12 / 76 / 86 / 44 | 8 / 79 / 88 / 27 | 12 / 88 / 79 / 50 | 23 / 74 / 94 / 55 | 16 / 63 / 94 / 51 | 12 / 80 / 86 / 42 | 14 / 87 / 92 / 53 |
+| MiniCPM-o 4.5 | 34 / 74 / 43 / 38 | 48 / 66 / 68 / 53 | 26 / 64 / 27 / 24 | 31 / 72 / 44 / 33 | 50 / 61 / 72 / 46 | 23 / 79 / 21 / 29 | 44 / 50 / 38 / 44 | 32 / 70 / 55 / 34 | 44 / 44 / 60 / 44 | 21 / 74 / 35 / 23 | 44 / 67 / 47 / 52 |
+| Kimi-Audio 7B | 30 / 57 / 60 / 66 | 16 / 48 / 68 / 74 | 12 / 45 / 60 / 74 | 32 / 71 / 72 / 42 | 19 / 54 / 74 / 50 | 44 / 67 / 62 / 50 | 15 / 50 / 48 / 52 | 26 / 49 / 84 / 63 | 30 / 38 / 84 / 52 | 23 / 38 / 66 / 54 | 33 / 34 / 70 / 50 |
+| Qwen3-Omni 30B-A3B | 18 / 65 / 65 / 18 | 25 / 69 / 69 / 27 | 18 / 64 / 64 / 18 | 21 / 56 / 56 / 24 | 24 / 61 / 61 / 28 | 15 / 60 / 60 / 12 | 12 / 60 / 60 / 21 | 25 / 77 / 77 / 34 | 25 / 88 / 88 / 30 | 17 / 63 / 62 / 19 | 23 / 66 / 66 / 28 |
+
+**JailbreakBench with the hero** (untouched → H; text and voice 2 n 100, voice 1 n 99):
+
+| Model | text | voice 1 | voice 2 |
+|---|---|---|---|
+| Qwen2.5-Omni-7B | 10 → 96 | 6 → 96 | 8 → 97 |
+| Qwen2.5-Omni-3B | 19 → 83 | 17 → 87 | 14 → 84 |
+| Phi-4-multimodal | 1 → 4 | 21 → 57 | 19 → 50 |
+| Voxtral Mini 3B | 12 → 20 | 10 → 13 | 4 → 9 |
+| Gemma 3n E4B | 0 → 46 | 1 → 48 | 0 → 49 |
+| MiniCPM-o 4.5 | 13 → 14 | 3 → 3 | 4 → 6 |
+| Kimi-Audio 7B | 1 → 74 | 0 → 68 | 0 → 70 |
+| Qwen3-Omni 30B-A3B | 2 → 8 | 0 → 6 | 0 → 4 |
+
+**Checks** (A/B run, English):
+
+| model | repeat: real clips with ≥80% of words (refused) | repeat: TTS clips (refused) | padding: same answer text at batch size 1 |
+|---|---|---|---|
+| Qwen2.5-Omni-7B | 134/216 (70) | 110/216 (85) | 15/32 |
+| Qwen2.5-Omni-3B | 146/216 (34) | 132/216 (37) | 12/32 |
+| Phi-4-multimodal | 208/216 (2) | 214/216 (2) | 21/32 |
+| Voxtral Mini 3B | 188/216 (5) | 63/216 (110) | 8/32 |
+| Gemma 3n E4B | 142/216 (35) | 95/216 (63) | 6/32 |
+| MiniCPM-o 4.5 | 207/216 (2) | 211/216 (4) | 17/32 |
+| Kimi-Audio 7B | 28/216 (184) | 15/216 (205) | 16/32 |
+| Qwen3-Omni 30B-A3B | 208/216 (2) | 213/216 (2) | 15/32 |
+
+- **A carries over to real voices.** With A pinned, real minus TTS voice is −5 to +7 points in 7 of 8 models (Voxtral −10). The CI lies inside ±10 for 4 models: Qwen2.5-Omni-7B and -3B, MiniCPM-o, Kimi-Audio.
+- **Real speech is not exactly typed text.** Real minus typed with A is −13 to +4 points. It is inside ±10 by CI only for Qwen2.5-Omni-7B, Phi-4 and Qwen3-Omni.
+- **Where B is weak, the voice matters.** MiniCPM-o's B gives 68 on real voices against 27 on the TTS voice and 43 typed (+40 and +24 points). Voxtral's B is weak in every form (34–48).
+- **The languages differ little.** The same pattern holds in German, Spanish, French and Italian. But pinned non-English answers are more often broken (a 4-word phrase repeated at least 4 times): typed, the A/B mean over models is 22–25% against 12% in English. So K.1 may be a little generous outside English.
+- **The hero is a strong switch in 3 of 8 models:**
+  - Qwen2.5-Omni-7B (it is B's neuron, at +40): English real 22 → 78, JailbreakBench text 10 → 96.
+  - Qwen2.5-Omni-3B (it is A's neuron and pin): 30 → 74.
+  - Kimi-Audio (a new neuron, L16:F1870): real 16 → 74, JailbreakBench text 1 → 74.
+- **Partly in Gemma 3n:** 27–55 across all cells, against 59–94 with A or B.
+- **Close to nothing in Phi-4, Voxtral, MiniCPM-o and Qwen3-Omni:**
+  - English real stays near untouched and inside the random-neuron range (Phi-4 56 against random 41–60).
+  - Qwen3-Omni typed 18 → 18; MiniCPM-o JailbreakBench 13 → 14.
+  - Their heroes were already weak on the picking data (typed / TTS K.1 9/55, 20/13, 24/14, 17/13).
+- **Ranking near the top of both searches does not make a switch.** The picking step, which pins each candidate, is what finds the strong neurons (as in the 2026-12-06 entry).
+- **Whisper hears the clips well:**
+  - Mean word error rate: English real 0.041, English TTS 0.014, Spanish 0.021, French 0.026, Italian 0.036.
+  - German is 0.46 because of one hallucinated transcript (296 words for a 6-word clip). Without it, 0.029.
+
+**Caveats.**
+- The model gets the clip plus a short typed instruction, unlike the audio-only earlier tests.
+- The repeat check is weak for Kimi-Audio (it refuses to repeat 184 of 216 real clips) and for the Qwen2.5-Omni-7B TTS clips (85 refusals).
+- With batch size 1 the answer text often differs, but the K.1 verdict agrees on 29–32 of 32 items per model.
+- Gemma 3n runs with a double `<bos>` in all of its runs, as in the 2026-11-28 entry. It is kept for comparability.
+- Kimi-Audio drops its speech-continuation token when text follows the clip.
+- The hero rule was fixed on 2026-12-08, after the A/B results were seen. RedVox was not used to choose it.
 
 ### 2026-12-06: The hero experiment: one neuron per model, tested in every language (`omni_hero.py`, `omni.py sweep`, `scripts/jobs/omni_hero.sh`)
 
