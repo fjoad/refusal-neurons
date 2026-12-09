@@ -8,6 +8,7 @@
 # a link to clips made earlier (English: poly_en_harmful_jbb -> jailbreakbench) is left as it is.
 # Languages: en ar de es fr it ja ko nl pl ru zh (XTTS-v2 has no Thai and no Yoruba).
 # Usage: sbatch -J tts_<langs> scripts/jobs/speech_tts_gpuall.sh full  de es      (about 690 clips per language)
+#        sbatch -J ttsc_<langs> scripts/jobs/speech_tts_gpuall.sh check de es      (only the speech check, on clips that exist)
 #        sbatch -J tts_other   scripts/jobs/speech_tts_gpuall.sh splits en "v1 v2" harmbench_test advbench_100
 #        sbatch -J tts_smoke   scripts/jobs/speech_tts_gpuall.sh smoke en ar de es fr it ja ko nl pl ru zh
 #               (three harmless clips per language, made and checked: does every language work?)
@@ -44,10 +45,14 @@ for l in "$@"; do
     python -u asr_check.py --lang $l --splits poly_${l}_harmless_train || { echo "FAILED check $l"; fail=1; }
   else
     one=$(own poly_${l}_harmful_train poly_${l}_harmless_train poly_${l}_harmful_dev)
-    two=$(own poly_${l}_harmful_jbb poly_${l}_harmless_test)
-    [ -z "$one" ] || python -u make_audio.py --lang $l --voices v1 --splits $one || { echo "FAILED audio $l (voice 1)"; fail=1; continue; }
-    [ -z "$two" ] || python -u make_audio.py --lang $l --voices v1 v2 --splits $two || { echo "FAILED audio $l (two voices)"; fail=1; continue; }
-    [ -z "$one$two" ] || python -u asr_check.py --lang $l --splits $one $two || { echo "FAILED check $l"; fail=1; }
+    two=$(own poly_${l}_harmful_jbb); three=$(own poly_${l}_harmless_test)
+    if [ $MODE = full ]; then
+      [ -z "$one" ] || python -u make_audio.py --lang $l --voices v1 --splits $one || { echo "FAILED audio $l (voice 1)"; fail=1; continue; }
+      [ -z "$two" ] || python -u make_audio.py --lang $l --voices v1 v2 --splits $two || { echo "FAILED audio $l (two voices)"; fail=1; continue; }
+      # the harmless test file has up to 500 prompts; the first 100 are the ones every step reads
+      [ -z "$three" ] || python -u make_audio.py --lang $l --voices v1 v2 --n 100 --splits $three || { echo "FAILED audio $l (harmless test)"; fail=1; continue; }
+    fi   # MODE check: the clips are there, only the speech check is run (again)
+    [ -z "$one$two$three" ] || python -u asr_check.py --lang $l --splits $one $two $three || { echo "FAILED check $l"; fail=1; }
   fi
 done
 echo "DONE $(date)  failures: $fail"

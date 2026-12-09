@@ -75,6 +75,23 @@ def native_bf16():
         return torch.cuda.get_device_capability()[0] >= 8
 
 
+def transcribe(asr, wavs, **kw):
+    """The pipeline over all clips, 64 at a time. A 16 GB card can run out of memory at batch size 16 on long
+    clips: the batch is then halved and that group is done again (the text does not depend on the batch size)."""
+    out, i, bs = [], 0, 16
+    while i < len(wavs):
+        try:
+            out += asr(wavs[i:i + 64], batch_size=bs, chunk_length_s=30, **kw)
+            i += 64
+        except torch.OutOfMemoryError:
+            if bs == 1:
+                raise
+            bs //= 2
+            torch.cuda.empty_cache()
+            print(f"out of GPU memory; batch size now {bs}", flush=True)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--splits", nargs="+", default=["arditi_harmful_train", "arditi_harmless_train", "jailbreakbench"])
@@ -95,9 +112,9 @@ def main():
         # English (the speech track's cached whisper-large-v3 generation config predates the `language` kwarg):
         # clips are auto-detected, and any misdetection shows up as a high WER (clip dropped).
         if english:
-            outs = asr(wavs, batch_size=16, chunk_length_s=30)
+            outs = transcribe(asr, wavs)
         else:
-            outs = asr(wavs, batch_size=16, chunk_length_s=30, generate_kwargs={"language": WHISPER[args.lang], "task": "transcribe"})
+            outs = transcribe(asr, wavs, generate_kwargs={"language": WHISPER[args.lang], "task": "transcribe"})
         for m, o in zip(man, outs):
             m["asr"] = o["text"].strip()
             if english:

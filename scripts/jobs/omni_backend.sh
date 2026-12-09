@@ -128,7 +128,7 @@ case "$STEP" in
   sayback)   # <poly> [languages]: comprehension, spoken: the model writes back harmless spoken prompts; then scored
     track=$1; shift; f=$FORM; [ $f = text ] && f=v1
     for l in ${*:-en ar de es fr it ja ko nl pl ru zh}; do
-      gen sayback --lang $l --form $f --split ${track}_${l}_harmless_test || echo "FAILED sayback $l"
+      gen sayback --lang $l --form $f --n 100 --split ${track}_${l}_harmless_test || echo "FAILED sayback $l"
     done
     ( source ${XTTS:-$HOME/envs/xtts}/bin/activate; cd replication/speech/tts
       python -u score_sayback.py --tag ${S}_$f ../../../outputs/omni/${S}_sayback_${track}_*_harmless_test_$f.json ) || echo "FAILED scoring" ;;
