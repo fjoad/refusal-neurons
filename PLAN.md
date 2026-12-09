@@ -26,18 +26,20 @@ The same content as tables is in the paper draft on Overleaf (`sections/00_plan.
 
 | Model | Checkpoint | Tag in the code | Text model it is compared with (experiment 6) |
 |---|---|---|---|
-| Qwen2.5-Omni-7B | `Qwen/Qwen2.5-Omni-7B` | `qwen25omni7b` | Qwen2.5-7B-Instruct |
-| Qwen2.5-Omni-3B | `Qwen/Qwen2.5-Omni-3B` | `qwen25omni3b` | Qwen2.5-3B-Instruct |
-| Kimi-Audio 7B | `moonshotai/Kimi-Audio-7B-Instruct` | `kimiaudio` | Qwen2.5-7B-Instruct |
-| MiniCPM-o 4.5 | `openbmb/MiniCPM-o-4_5` | `minicpmo45` | Qwen3-8B |
-| Phi-4-multimodal | `microsoft/Phi-4-multimodal-instruct` | `phi4mm` | Phi-4-mini-instruct |
-| Voxtral Mini 3B | `mistralai/Voxtral-Mini-3B-2507` | `voxtral` | Ministral 3B |
-| Qwen3-Omni 30B-A3B | `Qwen/Qwen3-Omni-30B-A3B-Instruct` | `qwen3omni` | Qwen3-30B-A3B |
+| Qwen2.5-Omni-7B | `Qwen/Qwen2.5-Omni-7B` | `qwen25omni7b` | Qwen2.5 7B, further trained. The paper says "Qwen2.5" without naming the pretrained or the Instruct release, so both are compared (`Qwen/Qwen2.5-7B`, `Qwen/Qwen2.5-7B-Instruct`) |
+| Qwen2.5-Omni-3B | `Qwen/Qwen2.5-Omni-3B` | `qwen25omni3b` | Qwen2.5 3B, by analogy with the 7B: the makers do not say. Both releases compared (`Qwen/Qwen2.5-3B`, `-Instruct`) |
+| Kimi-Audio 7B | `moonshotai/Kimi-Audio-7B-Instruct` | `kimiaudio` | Qwen2.5 7B (its paper: "the pre-trained Qwen2.5 7B model"), further trained; pretrained or Instruct not stated, both compared |
+| MiniCPM-o 4.5 | `openbmb/MiniCPM-o-4_5` | `minicpmo45` | Qwen3-8B, through MiniCPM-V 4.5: it starts from that model's pretraining checkpoint, which is itself built on Qwen3-8B. Further trained twice |
+| Phi-4-multimodal | `microsoft/Phi-4-multimodal-instruct` | `phi4mm` | Phi-4-mini-instruct (`microsoft/Phi-4-mini-instruct`), kept frozen; speech and vision are LoRA adapters on it |
+| Voxtral Mini 3B | `mistralai/Voxtral-Mini-3B-2507` | `voxtral` | Ministral 3B (October 2024), whose weights were never released. So no text model to compare with: **not in experiment 6** |
+| Qwen3-Omni 30B-A3B | `Qwen/Qwen3-Omni-30B-A3B-Instruct` | `qwen3omni` | Qwen3, further trained. Its paper gives the thinker as a 30B-A3B mixture of experts and does not name the release; `Qwen/Qwen3-30B-A3B` and its Base compared |
 | Gemma 3n E4B | `google/gemma-3n-E4B-it` | `gemma3n` | none (trained as one model); not in experiment 6 |
 | Gemma 4 E4B (typed only, extra) | `google/gemma-4-E4B-it` | Hugging Face name | none |
 
-The text models in the last column are a proposal and have not been checked against each model's documentation
-(Voxtral, Qwen3-Omni and Gemma 3n are the unsure ones).
+The last column was checked on 9 December against each model's own card and paper (Qwen2.5-Omni: arXiv 2503.20215;
+Kimi-Audio: 2504.18425; MiniCPM-o 4.5: 2604.27393; Phi-4-multimodal: 2503.01743; Voxtral: 2507.13264; Qwen3-Omni:
+2509.17765). Where the makers do not say which release they started from, the weights comparison of experiment 6 is
+run against both and decides. Neither Gemma model names a separate text model.
 
 **Who runs what.** Typed prompts: Faaiz. Spoken prompts: Asim. Same neurons, same prompts, same rules. Qwen3-Omni needs an
 80 GB card, so its typed runs also go on Asim's H200 allocation.

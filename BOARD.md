@@ -85,7 +85,7 @@ for that model is the hero.
 
 | ID | Task | Owner | State | Needs | Output |
 |---|---|---|---|---|---|
-| E6.1 | Check which text model each omni model is built on (PLAN.md, section 1, last column) against each model's own documentation | Faaiz | running (9 Dec) | | the column confirmed or corrected in PLAN.md |
+| E6.1 | Check which text model each omni model is built on (PLAN.md, section 1, last column) against each model's own documentation | Faaiz | done (9 Dec) | | PLAN.md section 1 corrected: Voxtral's text model was never released (out of experiment 6); MiniCPM-o goes through MiniCPM-V 4.5; Phi-4's text model is frozen; for the Qwen2.5 and Qwen3 families the makers do not say pretrained or Instruct, so both are compared |
 | E6.2 | Weights: the hero's input and output weights in the omni model against the same neuron in the text model, next to every other neuron of the layer. MiniCPM-o against Qwen3-8B can start now (both are on panther) | Faaiz | running (9 Dec) | E6.1 for the others | cosine per neuron, one table Script `replication/weights_compare.py`; jobs 498322 (MiniCPM-o against Qwen3-8B) and 498323 (Kimi-Audio against Qwen2.5-Omni-7B, two models built on one text model) |
 | E6.3 | The text models through steps 1 to 4, typed, 13 languages (Qwen3-30B-A3B on the H200s) | Faaiz; Asim for Qwen3-30B-A3B | waiting | E6.1 | candidates and a hero per text model |
 | E6.4 | The text model's hero, at its pins, on the omni model's typed test | Faaiz | waiting | E6.3 | test tables |
