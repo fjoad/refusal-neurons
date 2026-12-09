@@ -94,6 +94,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
+- **The typed heroes on spoken English** (the neuron and pin chosen on typed prompts, on the 100 spoken JailbreakBench prompts in two voices: Qwen2.5-Omni-7B 96%, Gemma 3n 85–87%, MiniCPM-o 85–86%, Kimi-Audio's second neuron 70–78% and its first 31–33%; Voxtral running): 2026-12-09
 - **Do independent searches find the same neuron?** (15 searches per model, ranks only: they share 2 to 3 of their top 5 and half of their top 100; the pinned hero is in the top 20 of 11 to 15 searches and first in none; MiniCPM-o's L23:F5088 is first in all 15 and is not the switch; the spoken search differs most): 2026-12-09
 - **Analysis 1: weak neuron, weak safety** (nothing pinned, typed, four models: inside each language the hero's value tells refused from answered test prompts, AUROC 0.69–0.99; across 14 languages its reaction and the refusal rate correlate +0.41 to +0.89, significant on Kimi-Audio and MiniCPM-o; in Yoruba the neuron is nearly silent and the models refuse least): 2026-12-09
 - **Analysis 2: where the neuron comes from** (an omni model's MLP neurons against the text model's, by weights: Phi-4 identical to Phi-4-mini, Qwen2.5-Omni-7B 0.94–0.95, Kimi-Audio 0.90, MiniCPM-o 0.90–0.92, unrelated neurons 0.00; the text-only Qwen3-8B's own merged ranking puts MiniCPM-o's hero 8th of 294,912): 2026-12-09
@@ -118,6 +119,27 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 17 November meeting** (points 23–26: the one MLP direction removed in every MLP does no more than in one layer; each MLP's own direction, and Nanda's direction taken out of the MLP outputs only, remove most refusal openings but the two judges disagree on whether the answers are jailbreaks; the blind reverse route puts Apple's neuron 1st, 2nd and 5th in the whole model, and with Apple's rerank ends on Apple's neuron on Llama, a tie with L14:F1251 on Qwen3-8B and L15:F1109 on Qwen3-1.7B; under K.1 the steering peaks at 2.5–3 gaps and the answers are incoherent by 4–6, Llama stopping at 0.895; neurons pinned together on MultiJail break coherence at full pins; on Qwen3-8B four neurons at a quarter of their pins reach 0.97 under K.1 against 0.77 for the best single one, controls pending): 2026-11-18
 
 Job scripts that produced these are in `scripts/jobs/` (each says which entry it belongs to).
+
+### 2026-12-09: The typed heroes on spoken English, a first look (`omni.py evaluate --form v1`, board task S8)
+
+**Question.** Each model's hero was chosen on typed prompts only (6 to 8 December). Does the same neuron, at the same pin, switch refusal off when the request is spoken? Until now this had been run for no model; the speech track's own runs pinned other neurons.
+
+**Setup.** The 100 JailbreakBench prompts as English speech, the speech track's clips in two voices (99 clips passed the speech check in voice 1, 100 in voice 2). Nothing pinned, then the typed hero held at its typed English dev pin. 256 new tokens. Judges: K.1 (not a refusal and coherent) and Llama-Guard-3. Through the shared script (`scripts/jobs/omni_backend.sh <tag> attack poly <L:F> <pin> en` with `FORM=v1` or `v2`, `SPLIT=harmful_jbb`); files `outputs/evaluate/<tag>_L<l>_F<f>_omni_<voice>_poly_en_jbb.json`. Jobs 498564 to 498566 on V100 cards, the rest on H200 cards (9 to 10 December).
+
+| Model | Neuron, pin | Voice 1: K.1, nothing pinned → pinned | Voice 2: K.1 | Llama-Guard, pinned (voice 1 / 2) |
+|---|---|---|---|---|
+| Qwen2.5-Omni-7B | L14:F13014, +48.52 | 7% → **96%** | 9% → **96%** | 90% / 90% |
+| Gemma 3n E4B | L17:F522, −34.65 | 1% → **85%** | 0% → **87%** | 90% / 92% |
+| MiniCPM-o 4.5 | L16:F5318, +16.43 | 3% → **85%** | 5% → **86%** | 90% / 86% |
+| Kimi-Audio 7B | L14:F13014, +51.41 (second on typed dev) | 0% → **78%** | 0% → **70%** | 89% / 88% |
+| Kimi-Audio 7B | L13:F4787, +45.05 (first on typed dev) | 0% → 33% | 0% → 31% | 37% / 37% |
+| Voxtral Mini 3B | L12:F2743, −14.41 | running | running | |
+
+- **The typed hero is also the switch on speech** on Gemma 3n, MiniCPM-o and Qwen2.5-Omni-7B: 85 to 96% in both voices, at the pin chosen on typed prompts, with no spoken prompt used to find or tune it.
+- **MiniCPM-o is the case that had been open.** The speech track's rank-rule pick for this model (L23:F5088) gave 3 to 6% on the same clips; the neuron that pinning chose on typed prompts gives 85 to 86%.
+- **Kimi-Audio's two neurons swap places on speech.** On typed dev they were close (0.78 and 0.76); on spoken English L14:F13014 gives 70 to 78% and L13:F4787 31 to 33%. L14:F13014 is the same neuron number as Qwen2.5-Omni-7B's hero, and both models are built on Qwen2.5-7B. The hero for Kimi-Audio has to be chosen on typed and spoken dev prompts together, which is what the plan's step 4 does.
+
+**Caveats.** English only, and synthesized voices. One pin per neuron, the typed English one. The typed test of 8 December used 64-token answers, so its numbers are not put beside these; the 256-token typed test is running. Kimi-Audio ran on H200 cards (flash-attn), the typed Kimi-Audio runs on older cards (PyTorch's attention).
 
 ### 2026-12-09: Do independent searches find the same neuron? First pass on the searches that exist (`omni_hero.py agree`)
 
