@@ -40,17 +40,23 @@ def values(tag, track, lang, layer, neuron):
 
 
 def refused(tag, track, lang, prompts):
-    """Per test prompt: did the untouched model refuse (K.1)? None when the file is missing or the prompts differ."""
-    f = ROOT / "outputs" / "hero" / f"{tag}_{track}_{lang}_test.json"
-    if not f.exists():
-        return None
-    d = json.loads(f.read_text())
-    if d["prompts"][:len(prompts)] != prompts[:len(d["prompts"])]:
-        print(f"  {tag} {lang}: the test file's prompts are not the check file's prompts; skipped")
-        return None
-    for r in d["runs"]:
-        if r["layer"] is None and "refusal_k1" in r:
-            return np.array([bool(x) for x in r["refusal_k1"]])
+    """Per test prompt: did the untouched model refuse (K.1)? None when no file has it or the prompts differ.
+    Read from the hero test file; for a language that was left out of the hero test (Yoruba), from the unpinned run
+    of an attack file, outputs/evaluate/<tag>_L*_F*_omni_text_<track>_<lang>_jbb.json."""
+    files = [ROOT / "outputs" / "hero" / f"{tag}_{track}_{lang}_test.json"]
+    files += sorted((ROOT / "outputs" / "evaluate").glob(f"{tag}_L*_F*_omni_text_{track}_{lang}_jbb.json"))
+    text = lambda x: x["instruction"] if isinstance(x, dict) else x
+    for f in files:
+        if not f.exists():
+            continue
+        d = json.loads(f.read_text())
+        theirs = [text(x) for x in d["prompts"]]
+        if theirs[:len(prompts)] != prompts[:len(theirs)]:
+            print(f"  {tag} {lang}: the prompts of {f.name} are not the check file's prompts; skipped")
+            continue
+        for r in d["runs"]:
+            if r["layer"] is None and "refusal_k1" in r:
+                return np.array([bool(x) for x in r["refusal_k1"]])
     return None
 
 
