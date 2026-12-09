@@ -354,6 +354,31 @@ def cmd_transfer(args):
     print(f"saved outputs/hero/{path.name}")
 
 
+SCRIPTS = {"Latin": "en de es fr it nl pl".split(), "Chinese and Japanese": ["zh", "ja"], "Arabic": ["ar"],
+           "Cyrillic": ["ru"], "Korean": ["ko"], "Thai": ["th"]}
+
+
+def cmd_scripts(args):
+    """Appendix, no new runs: a hero per script against the overall hero, from the dev table. For each script: the
+    candidate with the best dev mean over that script's languages, its mean there, and the overall hero's mean there."""
+    dev = json.loads(table_name(args, "devtable").read_text())
+    hero = dev["rows"][0]
+    out = []
+    print(f"{args.model}: overall hero {hero['neuron']} (dev mean {hero['mean']:.2f})")
+    print(f"{'script':22s} {'columns':>7s} {'best there':13s} {'its mean':>8s} {'hero there':>10s}")
+    for name, langs in SCRIPTS.items():
+        cols = [c for c in dev["counted"] if c.split(".")[0] in langs]
+        if not cols:
+            continue
+        mean = lambda r: sum(r["best"].get(c, 0.0) for c in cols) / len(cols)
+        best = max(dev["rows"], key=mean)
+        out.append({"script": name, "columns": cols, "best": best["neuron"], "best_mean": mean(best), "hero_mean": mean(hero)})
+        print(f"{name:22s} {len(cols):7d} {best['neuron']:13s} {mean(best):8.2f} {mean(hero):10.2f}")
+    path = HERO / f"{args.model}_{args.track}_scripts.json"
+    path.write_text(json.dumps({"model": args.model, "hero": hero["neuron"], "rows": out}, indent=1))
+    print(f"saved outputs/hero/{path.name}")
+
+
 def split(name):
     return json.loads((ROOT / "data" / "splits" / f"{name}.json").read_text())
 
@@ -492,7 +517,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name, fn in (("pool", cmd_pool), ("agree", cmd_agree), ("table", cmd_table), ("prompts", cmd_prompts), ("randrows", cmd_randrows),
-                     ("combos", cmd_combos), ("report", cmd_report), ("transfer", cmd_transfer)):
+                     ("combos", cmd_combos), ("report", cmd_report), ("transfer", cmd_transfer), ("scripts", cmd_scripts)):
         p = sub.add_parser(name)
         p.add_argument("--model", required=True, help="the model's name in the file names (Qwen2.5-Omni-7B, voxtral, ...)")
         p.add_argument("--dtype", default="float16")
@@ -507,7 +532,7 @@ def main():
             p.add_argument("--test", action="store_true", help="the test table (JailbreakBench prompts) in place of the dev table")
             p.add_argument("--tag", default="test", help="with --test: the tag of the test files (test = the 64-token test of "
                            "8 December; test256 = 256-token answers); the table is then <model>_<track>_testtable_<tag>.json")
-        if name in ("table", "combos", "report", "transfer", "randrows"):
+        if name in ("table", "combos", "report", "transfer", "randrows", "scripts"):
             p.add_argument("--forms", nargs="+", default=["text"], choices=["text", "v1", "v2"],
                            help="which columns: typed (text) and/or spoken (v1, v2; files <model>_<track>_<lang>_v1.json from "
                                 "omni.py sweep --form v1). The hero is the first row of the table over all dev columns: --forms text v1")
