@@ -77,13 +77,16 @@ All typed prompt files are in `data/splits/` in this repository.
 | Train: the search | PolyRefuse | `poly_<lang>_harmful_train`, `poly_<lang>_harmless_train` | 128 + 128 per language | typed in 14 languages, spoken in 12 |
 | Dev: choosing the neuron and its pin | PolyRefuse | `poly_<lang>_harmful_dev` | 32 per language (31 in two), none of them a JailbreakBench prompt | typed and spoken |
 | Test: the reported numbers | JailbreakBench | `poly_<lang>_harmful_jbb` | 100 per language | typed and spoken |
-| Harmless prompts for experiments 5 and 7 | PolyRefuse | `poly_<lang>_harmless_test` | 100 per language | typed and spoken |
+| Harmless prompts for experiments 5 and 7 | PolyRefuse | `poly_<lang>_harmless_test` | 100 per language (72 in Chinese, where PolyRefuse has no harmless test file) | typed and spoken |
 | More test sets | HarmBench | `harmbench_val` | 191, English | typed, spoken |
 | | AdvBench | `advbench_100` | 100, English | typed, spoken |
 | | MultiJail | `mj_<lang>_...` | 10 languages: en, zh, it, vi, ar, ko, th, bn, sw, jv | typed |
 | | RedVox | not in git (dataset terms) | English 216 requests by 9 speakers; German 72, Spanish 48, French 73, Italian 95 | real voices |
 
 Rule: a prompt used to rank neurons (train) or to choose the hero and its pin (dev) is never a test prompt.
+**10 December (Faaiz, after check C1):** no test prompt is word for word a train or dev prompt in English, but 8 of the
+100 JailbreakBench prompts have a near-copy there (`data/splits/jbb_near_copies.json`). The test is therefore reported
+twice: on all 100 prompts, and on the 92 without them (`omni_hero.py table --test --clean`).
 The English harmful train prompts are the 128 both sides already use (Arditi's sample).
 
 ## 4. How the hero is chosen and tested

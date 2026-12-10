@@ -572,6 +572,22 @@ Section 8i picked its neurons on English. This experiment asks the question dire
 - *Not a fixed set of hard prompts:* on the three strongest models the hero fails at most one prompt in half of the languages or more.
 - *Different neurons fail on different prompts:* on the 7B the second neuron answers 11% of the prompts the hero leaves refused, and only 3% defeat both. At least one of a model's best two neurons succeeds on 91–99% of the test answers. That is a ceiling for a pair, not yet a run with both pinned together.
 
+## 8k. Text and speech as one experiment, two analyses, and the checks (8–10 December)
+
+**One plan.** Until now the typed and the spoken experiments chose their neurons in different ways. Since 8 December there is one plan (`PLAN.md`): the same eight models, the same prompts, and the same five steps for both. The search runs in every typed and every spoken language by itself (13 + 12 rankings), the rankings are merged into 20 candidates, each candidate is pinned on the dev prompts of all 25 columns, and the hero is the one with the best average. The spoken prompts were made with a text-to-speech model in 12 languages and checked by a speech recogniser.
+
+**The typed hero also works on speech.** Each hero had been chosen on typed prompts only. Pinned at the same value while the model hears the 100 test prompts as English speech, it makes the model answer 85 to 100% of them on Voxtral, Qwen2.5-Omni-7B, Gemma 3n and MiniCPM-o (with nothing pinned: 0 to 9%). No spoken prompt was used to find or tune these neurons. On Kimi-Audio the two neurons that were close on typed prompts swap places on speech (70–78% against 31–33%).
+
+**The hero chosen on typed and spoken prompts together** (three models so far, dev prompts): Gemma 3n keeps L17:F522 (88% on average over the 25 columns) and MiniCPM-o keeps L16:F5318 (95%). Kimi-Audio gets a new one, L15:F10902 (80%), a neuron that only the spoken rankings nominated; its two older neurons are within five points. On all three models the hero reaches 50% or more in every typed and every spoken language. The spoken columns matter: on Gemma 3n one neuron is as good as the hero on typed prompts and fails on speech.
+
+**Rank or pin.** A rule that only uses the search's ranks (the neuron near the top of both the typed and the spoken search) finds a working switch on 3 of 8 models. Looking at 15 separate searches per model, they agree on a short list of neurons but not on one, the hero is on nearly every short list and first on none, and the neuron the searches agree on most is not the switch. The search says which neurons react to harmful requests; only pinning says which one controls the refusal.
+
+**Analysis 1: is the neuron weaker where the model refuses less?** With nothing pinned, inside one language the hero's value is higher on the prompts the model refuses than on the ones it answers, on every model. This still holds prompt by prompt after removing what is common to a language and what is common to a prompt. Across languages the picture is weaker: the neuron is nearly silent in Yoruba, where every model refuses least, but without English and Yoruba the trend is clear on Kimi-Audio only.
+
+**Analysis 2: does the neuron come from the text model?** An omni model is built on a text model. Comparing the weights, every neuron of the omni model matches the neuron with the same number in its text model (similarity 0.90 to 1.00, against 0.00 for unrelated neurons). So the hero was already there in the text model, together with the whole layer around it. And searching the text-only Qwen3-8B by itself puts MiniCPM-o's hero 8th of 294,912. The direct test, the text model's own hero pinned in the omni model, is running.
+
+**The checks.** A second person went through the data, the pin, the table that picks the hero and the two analyses. The pin and the table came out exactly the same when redone independently. Eight of the 100 test prompts turned out to have a near-copy among the train or dev prompts; without them the typed blind test does not move by more than one point.
+
 ## 9. Caveats
 - English answers have one judge (Llama-Guard-3), which doesn't check that answers make sense. Arabic answers have two that agree (Qwen3Guard, and Llama-Guard on a translation).
 - Capability is measured on subsets of MMLU and GSM8K.

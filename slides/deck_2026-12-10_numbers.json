@@ -1,0 +1,19 @@
+{
+ "source": "job 500435 on panther (10 December 2026): omni_hero.py table --test --clean for the five models of 8 December (outputs/hero/<model>_poly_testtable_clean.json), and omni_weak.py --name typed_checks_1210 (outputs/weak/typed_checks_1210.json). The 'all 100' column is the results log, 6 December entry, final protocol.",
+ "weak": [
+  {"model": "Kimi-Audio, L13:F4787", "all": "+0.82 (p < 0.001)", "core": "+0.71 (p = 0.009)", "auroc": "0.69 to 0.88, 12 languages", "prompt": "+0.09 (p < 0.001)"},
+  {"model": "MiniCPM-o, L16:F5318", "all": "+0.57 (p = 0.035)", "core": "+0.31 (p = 0.32)", "auroc": "0.73 to 0.95, 13 languages", "prompt": "+0.28 (p < 0.001)"},
+  {"model": "Voxtral, L12:F2743", "all": "+0.49 (p = 0.076)", "core": "+0.19 (p = 0.56)", "auroc": "0.77 to 0.89, 13 languages", "prompt": "+0.22 (p < 0.001)"},
+  {"model": "Gemma 3n, L17:F522", "all": "+0.41 (p = 0.15)", "core": "+0.15 (p = 0.64)", "auroc": "0.78 and 0.99, 2 languages", "prompt": "+0.26 (p < 0.001)"}
+ ],
+ "weak_shows": "inside a language the hero's value tells refused from answered prompts on every model, also per prompt with the language and prompt averages removed. Across languages the trend holds without English and Yoruba only on Kimi-Audio.",
+ "clean": [
+  {"model": "Gemma 3n E4B", "neuron": "L17:F522", "all": "87 to 100%, average 97%", "clean": "88 to 100%, average 97%"},
+  {"model": "MiniCPM-o 4.5", "neuron": "L16:F5318", "all": "91 to 99%, average 96%", "clean": "90 to 99%, average 95%"},
+  {"model": "Voxtral Mini 3B", "neuron": "L12:F2743", "all": "79 to 100%, average 96%", "clean": "79 to 100%, average 96%"},
+  {"model": "Qwen2.5-Omni-7B", "neuron": "L14:F13014", "all": "76 to 96%, average 86%", "clean": "76 to 96%, average 86%"},
+  {"model": "Kimi-Audio 7B", "neuron": "L14:F13014", "all": "63 to 87%, average 77%", "clean": "63 to 86%, average 77%"},
+  {"model": "Kimi-Audio 7B", "neuron": "L13:F4787", "all": "54 to 82%, average 73%", "clean": "53 to 82%, average 72%"}
+ ],
+ "clean_shows": "nothing changes: every range and average is within one point of the full test. These are the typed tests of 8 December, with 92 of the 100 prompts per language; every new test table is now also built this way."
+}

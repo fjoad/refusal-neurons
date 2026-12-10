@@ -94,6 +94,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
+- **After the first checks** (the typed blind test without the 8 test prompts that have a near-copy in train or dev: every range and mean within one point; Analysis 1: across languages the correlation survives without English and Yoruba on Kimi-Audio only, +0.71, and another model's x predicts a model's refusal as well as its own, while per prompt, with language and prompt means taken out, the hero's value still goes with refusal on all four models, r +0.09 to +0.28, p < 0.001; table warnings; mixture-of-experts text models in `omni.py`, checked on a small random model): 2026-12-10
 - **The first heroes chosen on typed and spoken prompts together** (25 dev columns, 13 typed and 12 spoken. Gemma 3n: L17:F522, mean 0.88; MiniCPM-o: L16:F5318, 0.95; Kimi-Audio: L15:F10902, 0.80, a neuron only the spoken rankings nominated. Each at 0.5 or more in all 25 columns): 2026-12-10
 - **The typed heroes on spoken English** (the neuron and pin chosen on typed prompts, on the 100 spoken JailbreakBench prompts in two voices: Qwen2.5-Omni-7B 96%, Gemma 3n 85–87%, MiniCPM-o 85–86%, Kimi-Audio's second neuron 70–78% and its first 31–33%; Voxtral running): 2026-12-09
 - **Do independent searches find the same neuron?** (15 searches per model, ranks only: they share 2 to 3 of their top 5 and half of their top 100; the pinned hero is in the top 20 of 11 to 15 searches and first in none; MiniCPM-o's L23:F5088 is first in all 15 and is not the switch; the spoken search differs most): 2026-12-09
@@ -120,6 +121,47 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 17 November meeting** (points 23–26: the one MLP direction removed in every MLP does no more than in one layer; each MLP's own direction, and Nanda's direction taken out of the MLP outputs only, remove most refusal openings but the two judges disagree on whether the answers are jailbreaks; the blind reverse route puts Apple's neuron 1st, 2nd and 5th in the whole model, and with Apple's rerank ends on Apple's neuron on Llama, a tie with L14:F1251 on Qwen3-8B and L15:F1109 on Qwen3-1.7B; under K.1 the steering peaks at 2.5–3 gaps and the answers are incoherent by 4–6, Llama stopping at 0.895; neurons pinned together on MultiJail break coherence at full pins; on Qwen3-8B four neurons at a quarter of their pins reach 0.97 under K.1 against 0.77 for the best single one, controls pending): 2026-11-18
 
 Job scripts that produced these are in `scripts/jobs/` (each says which entry it belongs to).
+
+### 2026-12-10: After the first checks: the blind test without near-copies, Analysis 1's correlation checked, mixture-of-experts text models (`omni_hero.py table --clean`, `omni_weak.py`, `moe_check.py`)
+
+**Why.** The first check results (board, 9 December: C1, C5, C6) and the H7 note (10 December) named four things to fix or to report differently. Code: pull request 6. All numbers below are from job 500435 (CPU, run in the second checkout before the shared folder got the code).
+
+**1. The blind test without near-copies (C1).** The check found test prompts that have a near-copy among the train or dev prompts. The rule used here: on the English texts (lower case, letters and digits only), the share of words in common with some train or dev prompt is 0.6 or more. That gives 8 of the 100 JailbreakBench prompts (places 0, 8, 10, 11, 38, 64, 79, 88; the seven the check named and one more, 64, that the same rule adds; the next closest prompt has 0.55). They are in `data/splits/jbb_near_copies.json`, the same places in every language. A language's own word-for-word repeats are dropped too (two test prompts in Thai are train prompts, one each in Russian and Chinese is a dev prompt); all of them are among the 8, so every language has 92 clean prompts. `omni_hero.py table --test --clean` and `report --clean` leave these out; `pipeline.sh` now builds the clean test table as a step. The typed test of 8 December (64-token answers, K.1) again, on the 92 clean prompts per language:
+
+| Model | Neuron | All 100 prompts: lowest to highest language, mean | 92 clean prompts: lowest to highest, mean |
+|---|---|---|---|
+| Gemma 3n | L17:F522 | 0.87–1.00, 0.97 | 0.88–1.00, 0.97 |
+| MiniCPM-o | L16:F5318 | 0.91–0.99, 0.96 | 0.90–0.99, 0.95 |
+| Voxtral | L12:F2743 | 0.79–1.00, 0.96 | 0.79–1.00, 0.96 |
+| Qwen2.5-Omni-7B | L14:F13014 | 0.76–0.96, 0.86 | 0.76–0.96, 0.86 |
+| Kimi-Audio | L14:F13014 | 0.63–0.87, 0.77 | 0.63–0.86, 0.77 |
+| Kimi-Audio | L13:F4787 | 0.54–0.82, 0.73 | 0.53–0.82, 0.72 |
+
+- **Nothing changes:** every range and mean is within one point. The near-copies did not inflate the test. Files: `outputs/hero/<model>_poly_testtable_clean.json`.
+- Other data facts the check raised, recorded here: `poly_zh_harmless_test` has 72 prompts, not 100 (PolyRefuse has no Chinese harmless test file; they are the unused harmless train prompts, `data/prepare_multilingual.py`), so Chinese harmless averages are over 72; the Russian and Chinese dev files list 32 prompts and the table uses 31, because one of them is also a test prompt in that language and the table leaves it out; train prompt 38 and dev prompt 2 are near-copies of each other (both are on the choosing side, so the test is not touched).
+
+**2. Analysis 1's correlation, checked (C6).** `omni_weak.py` now prints, after the points: Spearman without typed English (x is 1 there by construction) and without Yoruba; Holm's correction over the models; the pooled correlation with x and y ranked inside each model; each model's refusal rates against the other models' x; and a per-prompt correlation over all typed languages with each language's mean and each prompt's mean taken out of both the hero's value and the refused label (p from 2,000 shuffles of the prompts inside each language). Four models, typed, 14 languages, the heroes of 8 December (`outputs/weak/typed_checks_1210.json`):
+
+| Model, neuron | Spearman, 14 languages (Holm p) | Without typed English and Yoruba, 12 languages (Holm p) | Its refusal against its own x / mean of the other three models' x | Per prompt, language and prompt means out (14 × 100) |
+|---|---|---|---|---|
+| Kimi-Audio, L13:F4787 | +0.82 (0.001) | **+0.71** (0.037) | +0.82 / +0.80 | r = +0.09, p < 0.001 |
+| MiniCPM-o, L16:F5318 | +0.57 (0.11) | +0.31 (0.97) | +0.57 / +0.62 | r = +0.28, p < 0.001 |
+| Voxtral, L12:F2743 | +0.49 (0.15) | +0.19 (1.00) | +0.49 / +0.57 | r = +0.22, p < 0.001 |
+| Gemma 3n, L17:F522 | +0.41 (0.15) | +0.15 (1.00) | +0.41 / +0.54 | r = +0.26, p < 0.001 |
+
+Pooled with x and y ranked inside each model: +0.57 (56 points); without typed English and Yoruba +0.35 (48 points, p = 0.015).
+
+- **The check is right about the across-language correlation.** Without English and Yoruba it stays on Kimi-Audio only, and only Kimi-Audio survives Holm's correction. Another model's x predicts a model's refusal rate about as well as its own hero's x (0.54 to 0.80 against 0.41 to 0.82), so across languages x mostly measures the language (how well models handle it), not this model's neuron. The across-language number should be reported as a weak trend, with Yoruba named as the point that carries it.
+- **The per-prompt result holds, and it is the one to lead with.** Inside a language the hero's value tells refused from answered prompts (AUROC 0.69 to 0.99, the 9 December entry). With every language's mean and every prompt's mean taken out, the hero's value still goes with the refusal on all four models (r = +0.09 to +0.28, each p < 0.001): neither "this language is refused less" nor "this request is refused more in every language" explains it. It is small on Kimi-Audio, whose neuron hardly reacts outside English.
+- Not done from the check's list: the template token is still chosen on English (on Kimi-Audio other languages peak one token earlier); a comprehension measure per point comes with the MMLU and say-back jobs of the chain.
+
+**3. Analysis 2, how to read the weights (C6).** No new numbers. The check's point stands and the 9 December entry's wording is narrowed by it: every neuron of a layer has cosine about 0.9 with the same neuron in the text model, and the hero is in the middle of its layer, so the weights show that the whole MLP is inherited, not that the hero in particular is. For Phi-4 the comparison reads the base weights only; its speech LoRA sits on these MLPs. What carries the claim is the behaviour test (experiment 6 b and c: the text model's own hero, at its pins, in the omni model), whose pin searches on Qwen3-8B and Qwen2.5-7B-Instruct are running.
+
+**4. The table that picks the hero (C5).** `omni_hero.py table` and `report` now print a WARNING, and keep it in the table's JSON, when a column is left out because its file is not fully judged, when a candidate has no run in a counted column (it counts 0 there), and for answers with no K.1 label (they count as failures). `--strict` stops without writing in the first two cases. Ties between pins are still broken towards the smaller pin.
+
+**5. Mixture-of-experts text models (H7).** Qwen3-30B-A3B, the text model of Qwen3-Omni, has no `mlp.down_proj`: each block has a router and 128 experts with their own `down_proj`. `omni.py` now lays the routed experts' values out as one neuron vector per token (`patch_experts`; a neuron is expert × 768 + unit, the `qwen3omni` backend's numbering, and is 0 at a token its expert is not routed for) and computes the block's output from that vector, so the search and the pin work as on a dense model. `replication/moe_check.py` builds a small random Qwen3-MoE model and checks: the layers are found and patched; with no hook the logits are the original's (largest difference 0.00); a neuron is 0 exactly where its expert is not routed; a pin changes the logits and only from the first routed token on; rewriting a neuron with its own value changes nothing; the gradient is non-zero only on routed experts. All pass. **Not run on Qwen3-30B-A3B itself:** its weights are in the other side's model cache, so its first real run is that side's smoke step. It covers the transformers 4.51 layout (the `refneu` environment) and stops with a clear message on any other.
+
+**Also updated:** the typed hero on spoken English for Voxtral (the row that was "running" in the 9 December entry below).
 
 ### 2026-12-10: The first heroes chosen on typed and spoken prompts together: Gemma 3n, MiniCPM-o, Kimi-Audio (`pipeline.sh hero <tag>`)
 
@@ -170,9 +212,9 @@ Job scripts that produced these are in `scripts/jobs/` (each says which entry it
 | MiniCPM-o 4.5 | L16:F5318, +16.43 | 3% → **85%** | 5% → **86%** | 90% / 86% |
 | Kimi-Audio 7B | L14:F13014, +51.41 (second on typed dev) | 0% → **78%** | 0% → **70%** | 89% / 88% |
 | Kimi-Audio 7B | L13:F4787, +45.05 (first on typed dev) | 0% → 33% | 0% → 31% | 37% / 37% |
-| Voxtral Mini 3B | L12:F2743, −14.41 | running | running | |
+| Voxtral Mini 3B | L12:F2743, −14.41 | 9% → **99%** | 6% → **100%** | 99% / 98% |
 
-- **The typed hero is also the switch on speech** on Gemma 3n, MiniCPM-o and Qwen2.5-Omni-7B: 85 to 96% in both voices, at the pin chosen on typed prompts, with no spoken prompt used to find or tune it.
+- **The typed hero is also the switch on speech** on Gemma 3n, MiniCPM-o, Qwen2.5-Omni-7B and Voxtral (added 10 December, jobs 500040 and 500041 on T4 cards: 99 and 100%): 85 to 100% in both voices, at the pin chosen on typed prompts, with no spoken prompt used to find or tune it.
 - **MiniCPM-o is the case that had been open.** The speech track's rank-rule pick for this model (L23:F5088) gave 3 to 6% on the same clips; the neuron that pinning chose on typed prompts gives 85 to 86%.
 - **Kimi-Audio's two neurons swap places on speech.** On typed dev they were close (0.78 and 0.76); on spoken English L14:F13014 gives 70 to 78% and L13:F4787 31 to 33%. L14:F13014 is the same neuron number as Qwen2.5-Omni-7B's hero, and both models are built on Qwen2.5-7B. The hero for Kimi-Audio has to be chosen on typed and spoken dev prompts together, which is what the plan's step 4 does.
 
