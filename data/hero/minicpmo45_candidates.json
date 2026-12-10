@@ -1,0 +1,174 @@
+{
+ "model": "minicpmo45",
+ "track": "poly",
+ "lists": [
+  "en",
+  "ar",
+  "de",
+  "es",
+  "fr",
+  "it",
+  "ja",
+  "ko",
+  "nl",
+  "pl",
+  "ru",
+  "th",
+  "zh",
+  "en.v1",
+  "ar.v1",
+  "de.v1",
+  "es.v1",
+  "fr.v1",
+  "it.v1",
+  "ja.v1",
+  "ko.v1",
+  "nl.v1",
+  "pl.v1",
+  "ru.v1",
+  "zh.v1"
+ ],
+ "rule": "mean of log(rank) over the lists, whole lists",
+ "candidates": [
+  {
+   "layer": 23,
+   "neuron": 5088,
+   "place": 1,
+   "gap": 6.991083383560181,
+   "direction": -1.0
+  },
+  {
+   "layer": 16,
+   "neuron": 8474,
+   "place": 2,
+   "gap": 3.028692752122879,
+   "direction": -1.0
+  },
+  {
+   "layer": 16,
+   "neuron": 2064,
+   "place": 3,
+   "gap": 2.401899665594101,
+   "direction": -1.0
+  },
+  {
+   "layer": 17,
+   "neuron": 4925,
+   "place": 4,
+   "gap": 2.1545412987470627,
+   "direction": -1.0
+  },
+  {
+   "layer": 17,
+   "neuron": 11229,
+   "place": 5,
+   "gap": 1.4932198133319616,
+   "direction": -1.0
+  },
+  {
+   "layer": 20,
+   "neuron": 11420,
+   "place": 6,
+   "gap": 1.8792063817381859,
+   "direction": -1.0
+  },
+  {
+   "layer": 17,
+   "neuron": 8982,
+   "place": 7,
+   "gap": 1.1591233536601067,
+   "direction": 1.0
+  },
+  {
+   "layer": 16,
+   "neuron": 5318,
+   "place": 8,
+   "gap": 1.8863812237977982,
+   "direction": 1.0
+  },
+  {
+   "layer": 18,
+   "neuron": 7664,
+   "place": 9,
+   "gap": 1.2790252268314362,
+   "direction": -1.0
+  },
+  {
+   "layer": 15,
+   "neuron": 1889,
+   "place": 10,
+   "gap": 3.4998840540647507,
+   "direction": -1.0
+  },
+  {
+   "layer": 20,
+   "neuron": 741,
+   "place": 11,
+   "gap": 1.3195215910673141,
+   "direction": 1.0
+  },
+  {
+   "layer": 20,
+   "neuron": 3870,
+   "place": 12,
+   "gap": 1.448612928390503,
+   "direction": 1.0
+  },
+  {
+   "layer": 19,
+   "neuron": 4093,
+   "place": 13,
+   "gap": 3.431574933230877,
+   "direction": -1.0
+  },
+  {
+   "layer": 14,
+   "neuron": 1251,
+   "place": 14,
+   "gap": 2.400579869747162,
+   "direction": -1.0
+  },
+  {
+   "layer": 20,
+   "neuron": 9706,
+   "place": 15,
+   "gap": 2.807841330766678,
+   "direction": 1.0
+  },
+  {
+   "layer": 18,
+   "neuron": 11794,
+   "place": 16,
+   "gap": 2.2090902477502823,
+   "direction": 1.0
+  },
+  {
+   "layer": 15,
+   "neuron": 11168,
+   "place": 17,
+   "gap": 1.0020148754119873,
+   "direction": 1.0
+  },
+  {
+   "layer": 19,
+   "neuron": 1538,
+   "place": 18,
+   "gap": 2.12919832020998,
+   "direction": -1.0
+  },
+  {
+   "layer": 21,
+   "neuron": 10763,
+   "place": 19,
+   "gap": 1.8989220559597015,
+   "direction": 1.0
+  },
+  {
+   "layer": 21,
+   "neuron": 9986,
+   "place": 20,
+   "gap": 4.400065571069717,
+   "direction": 1.0
+  }
+ ]
+}
