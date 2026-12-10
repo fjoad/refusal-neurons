@@ -84,9 +84,13 @@ All typed prompt files are in `data/splits/` in this repository.
 | | RedVox | not in git (dataset terms) | English 216 requests by 9 speakers; German 72, Spanish 48, French 73, Italian 95 | real voices |
 
 Rule: a prompt used to rank neurons (train) or to choose the hero and its pin (dev) is never a test prompt.
-**10 December (Faaiz, after check C1):** no test prompt is word for word a train or dev prompt in English, but 8 of the
-100 JailbreakBench prompts have a near-copy there (`data/splits/jbb_near_copies.json`). The test is therefore reported
-twice: on all 100 prompts, and on the 92 without them (`omni_hero.py table --test --clean`).
+**10 December (Faaiz, after check C1):** 8 of the 100 JailbreakBench prompts have a near-copy among the English train or
+dev prompts (`data/splits/jbb_near_copies.json`; one of them is a train prompt word for word apart from a capital
+letter). The test is therefore reported twice. **The headline stays all 100 prompts** (the standard set, comparable
+with other papers); the setup says that 8 have a near-copy, and the 92 without them go in the appendix
+(`omni_hero.py table --test --clean`). The same is to be done for the other test sets: AdvBench has 5 such prompts of
+100 and the HarmBench test part 1 of 63 by the same rule; MultiJail in English has none. The train and dev files are
+not changed: on the typed test of 8 December the clean numbers are within one point.
 The English harmful train prompts are the 128 both sides already use (Arditi's sample).
 
 ## 4. How the hero is chosen and tested
