@@ -64,6 +64,8 @@ hero)
   t2=$(FORM=v1 TOP=4 MAX_NEW=256 TAG=test256 JUDGES="$BOTH" sub $tab test_v1 $LONG $NICE $HS $M poly $SPOKEN)
   t3=$(FORM=v2 TOP=4 MAX_NEW=256 TAG=test256 JUDGES="$BOTH" sub $tab test_v2 $LONG $NICE $HS $M poly $SPOKEN)
   tt=$(sub $t1:$ty:$t2:$t3 testtable $CPU replication/omni_hero.py table --model $S --test --tag test256 --forms text v1 v2)
+  # the same test without the test prompts that have a near-copy in train or dev (data/splits/jbb_near_copies.json)
+  sub $tt testtable_clean $CPU replication/omni_hero.py table --model $S --test --tag test256 --clean --forms text v1 v2 >/dev/null
   sub $tt transfer $CPU replication/omni_hero.py transfer --model $S --forms text v1 --tag test256 >/dev/null
   sub $tab scripts $CPU replication/omni_hero.py scripts --model $S --forms text v1 >/dev/null   # appendix: a hero per script
   # controls: three random neurons of the hero's layer at the hero's pins; the best two and three together

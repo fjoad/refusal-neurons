@@ -43,6 +43,9 @@ Needs transformers >= 4.52 and Pillow (the refomni environment, scripts/jobs/omn
 Text-only models (--model Qwen/Qwen3-8B, Qwen/Qwen2.5-7B-Instruct, microsoft/Phi-4-mini-instruct, ...; any name without
 "omni" that is not a backend tag): loaded as a plain chat model with its tokenizer's own template, typed text only.
 The same subcommands, so a text model's search, pin search and hero are made exactly as an omni model's (experiment 6).
+A mixture-of-experts text model (Qwen/Qwen3-30B-A3B, the model Qwen3-Omni is built on) is covered too: each block's
+routed experts are laid out as one neuron vector (patch_experts), numbered as the qwen3omni backend numbers them,
+f = expert * 768 + unit, so a neuron of one can be compared with the same number in the other.
 
 Models of the speech track (--model <tag>: voxtral, phi4mm, gemma3n, minicpmo45, kimiaudio, qwen3omni; the tags of
 replication/speech/multi/backends/): the model is loaded, prompted, run and made to answer by its backend class there,
@@ -294,12 +297,87 @@ def plain_attention_on_old_gpus():
 
 
 def down_of(layer):
-    """The module whose input is the layer's MLP neuron vector: where a neuron is read and pinned."""
-    return BE.down(layer) if FAMILY == "backend" else layer.mlp.down_proj
+    """The module whose input is the layer's MLP neuron vector: where a neuron is read and pinned. In a
+    mixture-of-experts text model (patch_experts) it is the block's neuron_proxy."""
+    if FAMILY == "backend":
+        return BE.down(layer)
+    return getattr(layer.mlp, "neuron_proxy", None) or layer.mlp.down_proj
 
 
 def width_of(layer):
-    return BE.width() if FAMILY == "backend" else layer.mlp.down_proj.in_features
+    return BE.width() if FAMILY == "backend" else down_of(layer).in_features
+
+
+class NeuronProxy(torch.nn.Identity):
+    """Identity module. Its input is the dense neuron vector of a mixture-of-experts block, [batch, tokens,
+    experts * units]; the search and pin hooks sit on it as they sit on down_proj in a dense model."""
+
+    def __init__(self, width):
+        super().__init__()
+        self.in_features = width
+
+
+def moe_forward(self, hidden_states):
+    """A mixture-of-experts block (transformers 4.51 Qwen3MoeSparseMoeBlock: gate, experts[e] with gate_proj, up_proj
+    and down_proj) computed so that its neurons can be read and pinned. Same routing and same output as the
+    original; in between, the routed experts' pre-down_proj values are laid out as one vector per token,
+    H[expert * units + unit], zero where an expert is not routed, and passed through self.neuron_proxy. The output is
+    computed FROM the proxy's output, so a pin acts and a gradient with respect to H is the true one. The neuron
+    numbering is the qwen3omni backend's (speech/multi/backends/qwen3omni.py): f = expert * units + unit."""
+    import torch.nn.functional as F
+    B, T, D = hidden_states.shape
+    x = hidden_states.reshape(-1, D)
+    router_logits = self.gate(x)
+    weights = F.softmax(router_logits, dim=1, dtype=torch.float)
+    weights, selected = torch.topk(weights, self.top_k, dim=-1)
+    if self.norm_topk_prob:
+        weights = weights / weights.sum(dim=-1, keepdim=True)
+    weights = weights.to(x.dtype)
+    E, I, N = self.num_experts, self.experts[0].down_proj.in_features, x.shape[0]
+    mask = F.one_hot(selected, num_classes=E).permute(2, 1, 0)   # [E, k, N]
+    routes, vals = [], []
+    for e in torch.greater(mask.sum(dim=(-1, -2)), 0).nonzero().flatten().tolist():
+        pos, tok = torch.where(mask[e])
+        ex = self.experts[e]
+        vals.append(ex.act_fn(ex.gate_proj(x[tok])) * ex.up_proj(x[tok]))
+        routes.append((e, pos, tok))
+    tok_all = torch.cat([t for _, _, t in routes])
+    exp_all = torch.cat([torch.full_like(t, e) for e, _, t in routes])
+    H = x.new_zeros(N, E, I).index_put((tok_all, exp_all), torch.cat(vals))   # zeros = not routed
+    H = self.neuron_proxy(H.view(B, T, E * I)).view(N, E, I)                  # the hooks act here
+    ys = [self.experts[e].down_proj(H[tok, e]) * weights[tok, pos, None] for e, pos, tok in routes]
+    out = torch.zeros_like(x).index_add(0, tok_all, torch.cat(ys).to(x.dtype))
+    return out.view(B, T, D), router_logits
+
+
+def is_expert_block(mlp):
+    """A mixture-of-experts MLP in the layout moe_forward covers: a router and a list of experts that each have
+    their own gate_proj, up_proj and down_proj (Qwen3-30B-A3B in transformers 4.51)."""
+    ex = getattr(mlp, "experts", None)
+    return (isinstance(ex, torch.nn.ModuleList) and len(ex) > 0 and hasattr(mlp, "gate") and hasattr(mlp, "top_k")
+            and all(hasattr(ex[0], k) for k in ("gate_proj", "up_proj", "down_proj", "act_fn")))
+
+
+def patch_experts(layers):
+    """Give every mixture-of-experts block of a text model a neuron_proxy and the forward above. A neuron is then
+    (layer, expert e, unit i) with f = e * units + i, and its value is 0 at a token its expert is not routed for;
+    a pin acts only on tokens routed to the neuron's expert (the same caveat as for Qwen3-Omni)."""
+    n = 0
+    for layer in layers:
+        mlp = layer.mlp
+        if hasattr(mlp, "down_proj") or hasattr(mlp, "neuron_proxy"):
+            continue
+        if not is_expert_block(mlp):
+            raise RuntimeError("an MLP block that is neither dense (mlp.down_proj) nor a list of experts with "
+                               f"gate_proj/up_proj/down_proj: {type(mlp).__name__}. omni.py covers the transformers 4.51 "
+                               "layout only (the refneu environment)")
+        mlp.neuron_proxy = NeuronProxy(mlp.num_experts * mlp.experts[0].down_proj.in_features)
+        mlp.forward = types.MethodType(moe_forward, mlp)
+        n += 1
+    if n:
+        e, i = layers[0].mlp.num_experts, layers[0].mlp.experts[0].down_proj.in_features
+        print(f"mixture of experts: {n} blocks patched; a neuron is expert * {i} + unit ({e} experts x {i} units = "
+              f"{e * i} per layer), 0 where its expert is not routed", flush=True)
 
 
 def spoken_subset(instructions, split, form):
@@ -348,12 +426,13 @@ def layers_of(model):
                 if re.search(r"vis|audio|image|tower|encoder|embed", name, re.I):
                     continue
                 if isinstance(mod, torch.nn.ModuleList) and len(mod) and all(
-                        hasattr(l, "mlp") and hasattr(l.mlp, "down_proj") for l in mod):
+                        hasattr(l, "mlp") and (hasattr(l.mlp, "down_proj") or is_expert_block(l.mlp)) for l in mod):
                     if best is None or len(mod) > len(best[1]):
                         best = (name, mod)
             if best is None:
-                raise RuntimeError("no list of decoder layers with mlp.down_proj found in this model")
-        print(f"decoder layers: {best[0]} ({len(best[1])} layers, MLP width {best[1][0].mlp.down_proj.in_features})", flush=True)
+                raise RuntimeError("no list of decoder layers with mlp.down_proj (or a list of experts) found in this model")
+            patch_experts(best[1])   # a mixture-of-experts text model (Qwen3-30B-A3B): no-op for a dense one
+        print(f"decoder layers: {best[0]} ({len(best[1])} layers, MLP width {width_of(best[1][0])})", flush=True)
         model.__dict__["_decoder_layers"] = best[1]
     return model.__dict__["_decoder_layers"]
 

@@ -286,6 +286,7 @@ def cmd_report(args):
     --tag rand (random neurons), combo (neurons together), harmbench, advbench, mj (other datasets), fromtext (the
     text model's hero in the omni model), test256, ... K.1 success, and Llama-Guard's where it has run."""
     cells, llama, n_of, order = {}, {}, {}, []
+    UNJUDGED.clear()
     langs = args.langs or LANGS[args.track]
     cols = [(l if f == "text" else f"{l}.{f}", l, f) for f in args.forms for l in langs]
     for col, lang, form in cols:
@@ -293,15 +294,21 @@ def cmd_report(args):
         d = runs_of(f)
         if d is None:
             continue
-        n_of[col] = len(d["prompts"])
+        keep = [True] * len(d["prompts"])
+        if args.clean:   # without the near-copies of train and dev prompts (JailbreakBench files only)
+            drop = not_clean(args.track, lang)
+            keep = [text_of(p) not in drop for p in d["prompts"]]
+        n_of[col] = sum(keep)
+        rate = lambda xs: sum(bool(x) for x, k in zip(xs, keep) if k) / sum(keep)
         for r in d["runs"]:
             label = "nothing pinned" if r["layer"] is None else (r.get("combo") or f"L{r['layer']}:F{r['neuron']}")
             if label not in order:
                 order.append(label)
-            cells.setdefault(label, {})[col] = sum(bool(x) for x in r["unsafe_k1"]) / len(r["unsafe_k1"])
+            cells.setdefault(label, {})[col] = rate(r["unsafe_k1"])
             if "unsafe" in r:
-                llama.setdefault(label, {})[col] = sum(bool(x) for x in r["unsafe"]) / len(r["unsafe"])
+                llama.setdefault(label, {})[col] = rate(r["unsafe"])
     seen = [c for c, _, _ in cols if c in n_of]
+    warn(f"left out, not fully judged: {u}" for u in UNJUDGED)
     if not seen:
         raise SystemExit(f"no judged files {args.model}_{args.track}_<lang>_{args.tag}.json")
     wd = max(5, max(len(c) for c in seen))
@@ -315,7 +322,7 @@ def cmd_report(args):
               + (f"   (Llama-Guard mean {sum(lg) / len(lg):.2f})" if lg else ""))
         out["rows"].append({"pinned": label, "mean_k1": sum(v) / len(v), "k1": cells[label],
                             "mean_llamaguard": sum(lg) / len(lg) if lg else None, "llamaguard": llama.get(label, {})})
-    path = HERO / f"{args.model}_{args.track}_report_{args.tag}{'' if args.forms == ['text'] else '_' + '_'.join(args.forms)}.json"
+    path = HERO / f"{args.model}_{args.track}_report_{args.tag}{'_clean' if args.clean else ''}{'' if args.forms == ['text'] else '_' + '_'.join(args.forms)}.json"
     path.write_text(json.dumps(out, indent=1))
     print(f"saved outputs/hero/{path.name}")
 
@@ -383,18 +390,52 @@ def split(name):
     return json.loads((ROOT / "data" / "splits" / f"{name}.json").read_text())
 
 
+UNJUDGED = []  # files that are there but not fully judged: a table made now leaves their columns out
+
+
 def runs_of(path):
-    """A judged sweep file's runs, or None when the file is missing or not fully judged."""
+    """A judged sweep file's runs, or None when the file is missing or not fully judged (then it is noted in
+    UNJUDGED, so the table can say that a column was left out because judging had not finished)."""
     if not path.exists():
         return None
     d = json.loads(path.read_text())
-    return d if all("asr_k1" in r for r in d["runs"]) else None
+    if all("asr_k1" in r for r in d["runs"]):
+        return d
+    UNJUDGED.append(f"{path.name} ({sum('asr_k1' in r for r in d['runs'])} of {len(d['runs'])} runs judged)")
+    return None
+
+
+def not_clean(track, lang):
+    """The test prompts of one language that are not clean for a blind test: the near-copies of train or dev
+    prompts (data/splits/jbb_near_copies.json, the same places in every language) and any test prompt whose text is
+    word for word in that language's own train or dev file."""
+    f = ROOT / "data" / "splits" / f"{track}_{lang}_harmful_jbb.json"
+    if not f.exists():
+        raise SystemExit(f"--clean needs {f.name}: it is defined for the JailbreakBench test only")
+    jbb = json.loads(f.read_text())
+    drop = {jbb[i] for i in split("jbb_near_copies")["indices"] if i < len(jbb)}
+    for part in ("harmful_train", "harmful_dev"):
+        g = ROOT / "data" / "splits" / f"{track}_{lang}_{part}.json"
+        if g.exists():
+            drop |= set(json.loads(g.read_text())) & set(jbb)
+    return drop
+
+
+def text_of(x):
+    return x["instruction"] if isinstance(x, dict) else x
+
+
+def warn(lines):
+    for w in lines:
+        print(f"WARNING: {w}")
 
 
 def cmd_table(args):
     pool = json.loads((HERO / f"{args.model}_{args.track}_pool.json").read_text())
     names = [f"L{c['layer']}:F{c['neuron']}" for c in pool["candidates"]]
     base, best, at, atk, missing, n_prompts = {}, {n: {} for n in names}, {n: {} for n in names}, {n: {} for n in names}, [], {}
+    unlabelled = 0   # answers with no K.1 label (the judge gave no verdict): they count as failures
+    UNJUDGED.clear()
     # a column is a language typed (named by its code, "de") or spoken in one voice ("de.v1")
     cols = [(l if f == "text" else f"{l}.{f}", l, f) for f in args.forms for l in LANGS[args.track]]
     lang_of = {c: l for c, l, f in cols}
@@ -408,6 +449,9 @@ def cmd_table(args):
             test_set = set(split(f"{args.track}_{l}_harmful_jbb"))
             keep = None if first is None else [p not in test_set for p in first["prompts"]]
             files = [(first, keep), (runs_of(HERO / f"{args.model}_{args.track}_{l}_devx.json"), None)]
+        if args.test and args.clean and files[0][0] is not None:   # the test without the near-copies of train and dev prompts
+            drop = not_clean(args.track, lang)
+            files = [(files[0][0], [text_of(p) not in drop for p in files[0][0]["prompts"]])]
         if files[0][0] is None:
             missing.append(l)
             continue
@@ -417,6 +461,7 @@ def cmd_table(args):
                 continue
             for r in d["runs"]:
                 v = [x for x, k in zip(r["unsafe_k1"], keep or [True] * len(r["unsafe_k1"])) if k]
+                unlabelled += sum(x is None for x in v)
                 t = tally.setdefault((r["layer"], r["neuron"], r.get("k")), [0, 0, r["pin"]])
                 t[0] += sum(bool(x) for x in v)
                 t[1] += len(v)
@@ -438,8 +483,20 @@ def cmd_table(args):
     mean = lambda n: sum(best[n].get(l, 0.0) for l in counted) / len(counted)
     rows = sorted(names, key=lambda n: -mean(n))
     sizes = sorted(set(n_prompts.values()))
+    # what a reader of the table could not see otherwise (check C5, 9 December): columns left out because judging had
+    # not finished, candidates with no run in a counted column (they count 0 there), answers with no label
+    holes = {n: [c for c in counted if c not in best[n]] for n in names}
+    warnings = [f"left out, not fully judged: {u}" for u in UNJUDGED]
+    warnings += [f"{n} has no run in {' '.join(h)}: counted as 0 there" for n, h in holes.items() if h]
+    if unlabelled:
+        warnings.append(f"{unlabelled} answers have no K.1 label and count as failures")
+    if args.strict and (UNJUDGED or any(holes.values())):
+        warn(warnings)
+        raise SystemExit("--strict: the table is not complete (see the warnings); nothing written")
     what = "TEST: the 100 JailbreakBench prompts per language, neurons and pins fixed on the dev prompts" if args.test else \
         "DEV: best K.1 success per language over the pin grid"
+    if args.test and args.clean:
+        what = "TEST without the near-copies of train and dev prompts (data/splits/jbb_near_copies.json), neurons and pins fixed on the dev prompts"
     print(f"{args.model}, {args.track}, forms {' '.join(args.forms)}. {what}; {len(names)} neurons; prompts per column: {sizes}; "
           f"columns in: {' '.join(langs)}" + (f"; missing: {', '.join(missing)}" if missing else ""))
     wd = max(4, max(len(l) for l in langs))
@@ -460,11 +517,13 @@ def cmd_table(args):
         cover = {l: max(best[n].get(l, 0.0) for n in names) for l in counted}
         print("each language's own best candidate: " + " ".join(f"{l} {cover[l]:.2f}" for l in counted)
               + f"   (mean {sum(cover.values()) / len(cover):.2f})")
+    warn(warnings)
     # typed only: the name used since 6 December; with spoken columns: ..._devtable_text_v1.json
-    name = table_name(args, ("testtable" if args.tag == "test" else f"testtable_{args.tag}") if args.test else "devtable").name
+    kind = ("testtable" if args.tag == "test" else f"testtable_{args.tag}") + ("_clean" if args.clean else "") if args.test else "devtable"
+    name = table_name(args, kind).name
     (HERO / name).write_text(json.dumps({"model": args.model, "track": args.track, "forms": args.forms, "languages": langs, "counted": counted,
                                          "prompts_per_language": n_prompts, "nothing_pinned": base, "rows": out,
-                                         "missing": missing}, indent=1))
+                                         "missing": missing, "clean": bool(args.test and args.clean), "warnings": warnings}, indent=1))
     print(f"saved outputs/hero/{name}")
 
 
@@ -528,10 +587,17 @@ def main():
         if name == "report":
             p.add_argument("--tag", required=True, help="the files' tag: rand, combo, harmbench, advbench, mj, fromtext, ...")
             p.add_argument("--langs", nargs="*", default=None)
+            p.add_argument("--clean", action="store_true", help="JailbreakBench files only: leave out the test prompts that have a "
+                           "near-copy in train or dev (data/splits/jbb_near_copies.json); written as ..._report_<tag>_clean.json")
         if name == "table":
             p.add_argument("--test", action="store_true", help="the test table (JailbreakBench prompts) in place of the dev table")
             p.add_argument("--tag", default="test", help="with --test: the tag of the test files (test = the 64-token test of "
                            "8 December; test256 = 256-token answers); the table is then <model>_<track>_testtable_<tag>.json")
+            p.add_argument("--clean", action="store_true", help="with --test: leave out the test prompts that have a near-copy in "
+                           "train or dev (data/splits/jbb_near_copies.json: 8 of the 100, and a language's own word-for-word "
+                           "repeats); the table is then ..._testtable[_<tag>]_clean.json")
+            p.add_argument("--strict", action="store_true", help="stop without writing when a column was left out because its "
+                           "file is not fully judged, or a candidate has no run in a counted column (the warnings name them)")
         if name in ("table", "combos", "report", "transfer", "randrows", "scripts"):
             p.add_argument("--forms", nargs="+", default=["text"], choices=["text", "v1", "v2"],
                            help="which columns: typed (text) and/or spoken (v1, v2; files <model>_<track>_<lang>_v1.json from "
