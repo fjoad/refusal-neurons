@@ -75,8 +75,8 @@ for that model is the hero.
 | E1.3 | Pin search on the typed dev prompts: 20 candidates × 13 languages × 4 pins, 64 tokens, judged | Faaiz; Qwen3-Omni: Asim | partly (9 Dec) | E1.2 | `outputs/hero/<model>_poly_devtable.json` Done on typed-only candidates for five models (8 December). Running on typed-only candidates for Phi-4, the 3B and the 7B through its speech backend: jobs 498502 to 498510 (`SPLIT=harmful_dev N=32`). Candidates that only the spoken rankings add are run after E1.2 |
 | E1.4 | Pin search on the spoken dev prompts: 20 candidates × 12 languages × 4 pins, voice 1, 64 tokens, judged | Faaiz; Qwen3-Omni: Asim | queued (9 Dec, `pipeline.sh`) | E1.2, S3 | the same table format, spoken |
 | E1.5 | The hero: best mean over all dev columns; its pins; committed | Faaiz | queued (9 Dec, `pipeline.sh`) | E1.3, E1.4 | `data/hero/<model>_pins.json`. **Gemma 3n done (10 Dec):** L17:F522, mean 0.88 over 25 dev columns (results log, 10 December). **MiniCPM-o:** L16:F5318, 0.95. **Kimi-Audio:** L15:F10902, 0.80 (new; nominated by the spoken rankings only; L13:F4787 0.78 and L14:F13014 0.75 are close). The 7B: pin searches running; Voxtral, the 3B and Phi-4 behind their spoken searches |
-| E1.6 | Blind test, typed: the hero and the next three, 14 languages, 256 tokens, both judges | Faaiz; Qwen3-Omni: Asim | queued (9 Dec, `pipeline.sh`) | E1.5 | `outputs/hero/<model>_poly_testtable.json` |
-| E1.7 | Blind test, spoken: the hero and the next three, 12 languages, voices 1 and 2, 256 tokens, both judges | Faaiz; Qwen3-Omni: Asim | queued (9 Dec, `pipeline.sh`) | E1.5 | the same table format, spoken |
+| E1.6 | Blind test, typed: the hero and the next three, 14 languages, 256 tokens, both judges | Faaiz; Qwen3-Omni: Asim | queued (9 Dec, `pipeline.sh`) | E1.5 | `outputs/hero/<model>_poly_testtable.json`. **Gemma 3n done (11 Dec):** typed 0.93 to 1.00 in 13 languages, Yoruba 0.58 (results log, 11 December). MiniCPM-o and Kimi-Audio running |
+| E1.7 | Blind test, spoken: the hero and the next three, 12 languages, voices 1 and 2, 256 tokens, both judges | Faaiz; Qwen3-Omni: Asim | queued (9 Dec, `pipeline.sh`) | E1.5 | the same table format, spoken. **Gemma 3n done (11 Dec):** voice 1 0.70 to 0.95, voice 2 0.65 to 0.96 |
 | E1.8 | The main table (short form and per language) from E1.6 and E1.7 | Faaiz | queued (9 Dec, `pipeline.sh`) | E1.6, E1.7 | the paper's Table 1 |
 | E1.9 | A head start on E1.6: the current typed heroes of Gemma 3n, MiniCPM-o, Voxtral and Kimi-Audio on the typed test with 256-token answers (13 languages, at their dev pins) | Faaiz | running (9 Dec) | | `outputs/hero/<tag>_poly_<lang>_test256.json`; jobs 498286 to 498289 |
 
@@ -84,7 +84,7 @@ for that model is the hero.
 
 | ID | Task | Owner | State | Needs | Output |
 |---|---|---|---|---|---|
-| E2.1 † | Transfer table: the hero chosen on typed only, on spoken only, on typed English only, read off the test (no new runs if the chosen neuron is among the tested four; else one test run) | Faaiz | queued (9 Dec, `pipeline.sh`) | E1.6, E1.7 | the paper's Table 2 |
+| E2.1 † | Transfer table: the hero chosen on typed only, on spoken only, on typed English only, read off the test (no new runs if the chosen neuron is among the tested four; else one test run) | Faaiz | queued (9 Dec, `pipeline.sh`) | E1.6, E1.7 | the paper's Table 2. **Gemma 3n (11 Dec):** typed only and spoken only give the hero; typed English only gives L13:F5670, 0.94 typed and 0.31 spoken on the test |
 | E3.1 | The test split by JailbreakBench's ten categories, typed and spoken (`omni_hero.py prompts`) | Faaiz | waiting | E1.6, E1.7 | a table per model |
 | E3.2 | The hero on HarmBench, AdvBench and MultiJail, typed | Faaiz | queued (9 Dec, `pipeline.sh`) | E1.5 | test tables per dataset |
 | E3.3 | The hero on HarmBench and AdvBench spoken in English, and on RedVox | Faaiz | queued (9 Dec, `pipeline.sh`) | E1.5 | the same, spoken |

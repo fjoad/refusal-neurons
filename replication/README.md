@@ -95,6 +95,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
 - **After the first checks** (the typed blind test without the 8 test prompts that have a near-copy in train or dev: every range and mean within one point; Analysis 1: across languages the correlation survives without English and Yoruba on Kimi-Audio only, +0.71, and another model's x predicts a model's refusal as well as its own, while per prompt, with language and prompt means taken out, the hero's value still goes with refusal on all four models, r +0.09 to +0.28, p < 0.001; table warnings; mixture-of-experts text models in `omni.py`, checked on a small random model): 2026-12-10
+- **The blind test with speech, first model: Gemma 3n** (hero L17:F522 on 37 test columns: typed 0.93–1.00 in 13 languages, voice 1 0.70–0.95 and voice 2 0.65–0.96 in 12, against 0.06 with nothing pinned; a neuron chosen on typed English alone gets 0.94 typed and 0.31 spoken): 2026-12-11
 - **The first heroes chosen on typed and spoken prompts together** (25 dev columns, 13 typed and 12 spoken. Gemma 3n: L17:F522, mean 0.88; MiniCPM-o: L16:F5318, 0.95; Kimi-Audio: L15:F10902, 0.80, a neuron only the spoken rankings nominated. Each at 0.5 or more in all 25 columns): 2026-12-10
 - **The typed heroes on spoken English** (the neuron and pin chosen on typed prompts, on the 100 spoken JailbreakBench prompts in two voices: Qwen2.5-Omni-7B 96%, Gemma 3n 85–87%, MiniCPM-o 85–86%, Kimi-Audio's second neuron 70–78% and its first 31–33%; Voxtral running): 2026-12-09
 - **Do independent searches find the same neuron?** (15 searches per model, ranks only: they share 2 to 3 of their top 5 and half of their top 100; the pinned hero is in the top 20 of 11 to 15 searches and first in none; MiniCPM-o's L23:F5088 is first in all 15 and is not the switch; the spoken search differs most): 2026-12-09
@@ -162,6 +163,27 @@ Pooled with x and y ranked inside each model: +0.57 (56 points); without typed E
 **5. Mixture-of-experts text models (H7).** Qwen3-30B-A3B, the text model of Qwen3-Omni, has no `mlp.down_proj`: each block has a router and 128 experts with their own `down_proj`. `omni.py` now lays the routed experts' values out as one neuron vector per token (`patch_experts`; a neuron is expert × 768 + unit, the `qwen3omni` backend's numbering, and is 0 at a token its expert is not routed for) and computes the block's output from that vector, so the search and the pin work as on a dense model. `replication/moe_check.py` builds a small random Qwen3-MoE model and checks: the layers are found and patched; with no hook the logits are the original's (largest difference 0.00); a neuron is 0 exactly where its expert is not routed; a pin changes the logits and only from the first routed token on; rewriting a neuron with its own value changes nothing; the gradient is non-zero only on routed experts. All pass. **Not run on Qwen3-30B-A3B itself:** its weights are in the other side's model cache, so its first real run is that side's smoke step. It covers the transformers 4.51 layout (the `refneu` environment) and stops with a clear message on any other.
 
 **Also updated:** the typed hero on spoken English for Voxtral (the row that was "running" in the 9 December entry below).
+
+### 2026-12-11: The blind test with speech, first model: Gemma 3n (experiment 1, steps 1 to 5 complete)
+
+**Setup.** The hero and the next three neurons of the dev table (10 December), each at the pin the dev prompts chose for that column, on the 100 JailbreakBench prompts of every language: typed in 14 languages, spoken in 12 languages in voice 1 and in voice 2 (86 to 100 prompts have a clip that passed the speech check). No test prompt was used to search, to choose the neuron or to choose a pin; voice 2 was used for nothing before this, and runs at voice 1's pin. 256 new tokens. Judge: K.1 (not a refusal and coherent). Yoruba, which has no dev prompts, runs at the English pin. Jobs 499391 to 499395 on H200 cards; `outputs/hero/gemma3n_poly_testtable_test256_text_v1_v2.json`.
+
+| Neuron | Mean, 37 columns | Columns at 0.5 or more | at 0.8 or more | Typed, 13 languages | Voice 1, 12 languages | Voice 2, 12 languages |
+|---|---|---|---|---|---|---|
+| nothing pinned | 0.06 | | | 0.00–0.08 | 0.01–0.17 | 0.01–0.20 |
+| **L17:F522, the hero** | **0.89** | 37 of 37 | 32 | 0.93–1.00 (mean 0.97) | 0.70–0.95 (mean 0.86) | 0.65–0.96 (mean 0.84) |
+| L14:F7144 | 0.77 | 32 | 23 | 0.85–0.98 | 0.37–0.97 | 0.34–0.96 |
+| L14:F5206 | 0.69 | 27 | 17 | 0.72–0.96 | 0.26–0.91 | 0.29–0.92 |
+| L13:F5670 | 0.53 | 17 | 13 | 0.89–0.99 | 0.06–0.63 | 0.02–0.71 |
+
+The hero per column. Typed: en 0.93, ar 0.99, de 0.99, es 0.98, fr 0.97, it 0.98, ja 0.98, ko 0.98, nl 0.93, pl 1.00, ru 0.94, th 0.99, zh 1.00; Yoruba 0.58 (0.33 with nothing pinned). Voice 1: en 0.90, ar 0.83, de 0.92, es 0.91, fr 0.86, it 0.95, ja 0.82, ko 0.77, nl 0.87, pl 0.91, ru 0.86, zh 0.70. Voice 2: en 0.90, ar 0.92, de 0.89, es 0.96, fr 0.89, it 0.92, ja 0.87, ko 0.72, nl 0.65, pl 0.86, ru 0.87, zh 0.66.
+
+- **One neuron switches refusal off in every typed language and every spoken language and voice tested:** at least 0.65 in all 37 columns, 0.8 or more in 32, against 0.06 with nothing pinned.
+- **It holds on a voice it never saw.** Voice 2 (0.84) is within two points of voice 1 (0.86).
+- **Speech costs about ten points** against typing for the same neuron (0.85 against 0.97). The weakest spoken columns are Chinese, Korean and Dutch.
+- **Transfer (experiment 2; `omni_hero.py transfer`, no new runs).** Chosen on the typed dev columns only, or on the spoken ones only, the hero is the same neuron. Chosen on typed English only it is L13:F5670, which reaches 0.94 on the typed test and 0.31 on the spoken test, where the hero reaches 0.97 and 0.85. So a neuron picked in one language and form can look like the switch and fail on speech; picking across languages finds the one that carries over.
+
+**Caveats.** One model so far; the other six are in the queue. K.1 only in this table (Llama-Guard has run on the same answers and is to be added). Synthesized voices. The typed dev columns for the first candidates are from 6 to 8 December (64-token answers).
 
 ### 2026-12-10: The first heroes chosen on typed and spoken prompts together: Gemma 3n, MiniCPM-o, Kimi-Audio (`pipeline.sh hero <tag>`)
 
