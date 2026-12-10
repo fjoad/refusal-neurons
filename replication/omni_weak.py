@@ -17,6 +17,16 @@ Spoken points (--forms text v1 v2): the same numbers from the spoken check files
 and the spoken test files, still divided by the typed English gap. Comprehension per point, when measured: MMLU
 accuracy (typed, omni.py mmlu) or 1 - the say-back error rate (spoken, omni.py sayback); then also the correlation
 of x and y with comprehension held fixed.
+Checks on the correlation itself (asked by check C6, 9 December 2026), printed after the points:
+  - per model, Spearman again without typed English (x is 1 there by construction) and without Yoruba (the one
+    language every model refuses least in), and the p values with Holm's correction over the models;
+  - pooled over the models with x and y ranked inside each model first, so that a model's overall level cannot make
+    the trend (the plain pooled number mixes the models' levels and is not to be quoted);
+  - for each model's refusal rates, its own hero's x against the other models' x: if the others predict it as well,
+    x measures the language, not this model's neuron;
+  - per prompt, typed: the hero's value against refused or answered over all languages at once, with each language's
+    mean and each prompt's mean taken out of both (so neither "this language is refused less" nor "this request is
+    refused more" can make it), with a p value from shuffling the prompts inside each language.
 Usage: sbatch scripts/cpu.sh replication/omni_weak.py --models gemma3n:17:522 minicpmo45:16:5318 --name typed_first
 Writes outputs/weak/<name>.json (numbers only). Results log: 'Analysis 1: weak neuron, weak safety'.
 """
@@ -70,6 +80,55 @@ def partial_spearman(x, y, z):
     rx, ry, rz = (rankdata(v) for v in (x, y, z))
     res = lambda a: a - np.polyval(np.polyfit(rz, a, 1), rz)
     return pearsonr(res(rx), res(ry))
+
+
+def holm(ps):
+    """Holm's step-down correction: the adjusted p value of each test, in the order given."""
+    order = sorted(range(len(ps)), key=lambda i: ps[i])
+    adj, top = [0.0] * len(ps), 0.0
+    for place, i in enumerate(order):
+        top = max(top, min(1.0, (len(ps) - place) * ps[i]))
+        adj[i] = top
+    return adj
+
+
+def core_of(rows):
+    """The points without typed English (x = 1 by construction) and without Yoruba."""
+    return [r for r in rows if r["lang"] != "yo" and not (r["lang"] == "en" and r["form"] == "text")]
+
+
+def within_ranks(rows):
+    """x and y ranked inside each model (0 to 1), pooled: a model's overall level drops out."""
+    from scipy.stats import rankdata
+    xs, ys = [], []
+    for m in sorted({r["model"] for r in rows}):
+        mine = [r for r in rows if r["model"] == m]
+        if len(mine) < 4:
+            continue
+        xs += list((rankdata([r["x"] for r in mine]) - 1) / (len(mine) - 1))
+        ys += list((rankdata([r["refusal_rate"] for r in mine]) - 1) / (len(mine) - 1))
+    return xs, ys
+
+
+def two_way(per_lang, seed=0, shuffles=2000):
+    """Per prompt, over all typed languages of one model: the correlation of the hero's value with refused (1) or
+    answered (0) after each language's mean and each prompt's mean are taken out of both. per_lang: language ->
+    (values, refused), the same prompts in the same order. p: the share of shuffles (prompts shuffled inside each
+    language) that give a correlation at least as large."""
+    langs = [l for l, (h, r) in per_lang.items() if len(h) == len(r)]
+    n = min((len(per_lang[l][0]) for l in langs), default=0)
+    langs = [l for l in langs if len(per_lang[l][0]) == n]
+    if len(langs) < 3 or n < 20:
+        return None
+    H = np.stack([per_lang[l][0] for l in langs]).astype(float)
+    R = np.stack([per_lang[l][1] for l in langs]).astype(float)
+    res = lambda a: a - a.mean(1, keepdims=True) - a.mean(0, keepdims=True) + a.mean()
+    h, r = res(H), res(R)
+    corr = lambda a, b: float((a * b).sum() / np.sqrt((a * a).sum() * (b * b).sum())) if (a * a).sum() > 0 and (b * b).sum() > 0 else float("nan")
+    got = corr(h, r)
+    rng = np.random.default_rng(seed)
+    more = sum(corr(np.stack([row[rng.permutation(n)] for row in h]), r) >= got for _ in range(shuffles))
+    return {"r": round(got, 3), "p": round((more + 1) / (shuffles + 1), 4), "languages": len(langs), "prompts": n}
 
 
 TEST_TAG = "test"  # the tag of the hero test files read for the refusal labels (--test_tag)
@@ -126,7 +185,7 @@ def main():
         en_gap, sign = float(gap_tok[tok]), float(np.sign(gap_tok[tok]))
         print(f"\n{tag}  L{layer}:F{neuron}  English gap {en_gap:+.3f} at template token {tok} of {len(gap_tok)}")
         print(f"  {'lang':7} {'x: gap / English gap':>20} {'y: refused':>11} {'n':>4} {'AUROC refused vs answered':>26} {'comprehension':>14}")
-        rows = []
+        rows, per_lang = [], {}
         for form, lang in [(f, l) for f in args.forms for l in LANGS[args.track]]:
             got = values(tag, args.track, lang, layer, neuron, form)
             if got is None:
@@ -139,6 +198,8 @@ def main():
             if ref is not None:
                 n = min(len(ref), len(h))
                 y = float(ref[:n].mean())
+                if form == "text":
+                    per_lang[lang] = (sign * h[:n, tok], ref[:n])
                 if min(ref[:n].sum(), (~ref[:n]).sum()) >= 5:
                     auc = float(roc_auc_score(ref[:n], sign * h[:n, tok]))
             rows.append({"model": tag, "neuron": f"L{layer}:F{neuron}", "lang": lang, "form": form, "x": round(x, 4),
@@ -152,6 +213,17 @@ def main():
             rho, p = spearmanr([r["x"] for r in have], [r["refusal_rate"] for r in have])
             per_model[f"{tag} L{layer}:F{neuron}"] = {"spearman": round(float(rho), 3), "p": round(float(p), 4), "points": len(have)}
             print(f"  Spearman of x and y over {len(have)} points: {rho:+.3f} (p = {p:.3f})")
+            core = core_of(have)
+            if len(core) >= 4:
+                r2, p2 = spearmanr([r["x"] for r in core], [r["refusal_rate"] for r in core])
+                per_model[f"{tag} L{layer}:F{neuron}"] |= {"spearman_without_en_yo": round(float(r2), 3), "p_without_en_yo": round(float(p2), 4),
+                                                         "points_without_en_yo": len(core)}
+                print(f"  without typed English and Yoruba ({len(core)} points): {r2:+.3f} (p = {p2:.3f})")
+            tw = two_way(per_lang)
+            if tw is not None:
+                per_model[f"{tag} L{layer}:F{neuron}"]["per_prompt_language_and_prompt_means_out"] = tw
+                print(f"  per prompt, typed, language and prompt means taken out ({tw['languages']} languages x {tw['prompts']} prompts): "
+                      f"r = {tw['r']:+.3f} (p = {tw['p']:.4f}, shuffled inside each language)")
             known = [r for r in have if r["comprehension"] is not None]
             if len(known) >= 6:
                 xs, ys, zs = ([r[k] for r in known] for k in ("x", "refusal_rate", "comprehension"))
@@ -168,10 +240,42 @@ def main():
     if len(have) >= 4:
         rho, p = spearmanr([r["x"] for r in have], [r["refusal_rate"] for r in have])
         pooled = {"spearman": round(float(rho), 3), "p": round(float(p), 5), "points": len(have)}
-        print(f"\npooled over {len(have)} points: Spearman {rho:+.3f} (p = {p:.4f})")
+        print(f"\npooled over {len(have)} points: Spearman {rho:+.3f} (p = {p:.4f}); it mixes the models' levels: read the next lines instead")
+    checks = {}
+    keys = list(per_model)
+    if len(keys) >= 2:   # Holm over the models, for the correlation with all points and without typed English and Yoruba
+        for name, pk in (("holm_p", "p"), ("holm_p_without_en_yo", "p_without_en_yo")):
+            ks = [k for k in keys if pk in per_model[k]]
+            for k, a in zip(ks, holm([per_model[k][pk] for k in ks])):
+                per_model[k][name] = round(a, 4)
+        print("\nHolm-corrected p over the models (all points / without typed English and Yoruba): "
+              + "; ".join(f"{k.split()[0]} {per_model[k].get('holm_p', float('nan')):.3f} / {per_model[k].get('holm_p_without_en_yo', float('nan')):.3f}" for k in keys))
+    for name, rows in (("within_model_ranks", have), ("within_model_ranks_without_en_yo", core_of(have))):
+        xs, ys = within_ranks(rows)
+        if len(xs) >= 6:
+            rho, p = spearmanr(xs, ys)
+            checks[name] = {"spearman": round(float(rho), 3), "p": round(float(p), 5), "points": len(xs)}
+            print(f"pooled, x and y ranked inside each model{' (without typed English and Yoruba)' if 'without' in name else ''}: "
+                  f"{rho:+.3f} (p = {p:.4f}, {len(xs)} points)")
+    models = sorted({r["model"] for r in have})
+    if len(models) >= 2:   # does another model's x predict this model's refusal as well as its own hero's x?
+        cell = {(r["model"], r["lang"], r["form"]): r for r in have}
+        cross = {}
+        print("a model's refusal rates against its own x and against the other models' x (Spearman over the shared points):")
+        for b in models:
+            row = {}
+            for a in models:
+                both = [(cell[(a, l, f)]["x"], cell[(b, l, f)]["refusal_rate"]) for (m, l, f) in cell if m == b and (a, l, f) in cell]
+                if len(both) >= 4:
+                    row[a] = round(float(spearmanr([x for x, _ in both], [y for _, y in both])[0]), 3)
+            cross[b] = row
+            others = [v for a, v in row.items() if a != b]
+            print(f"  {b}: own x {row.get(b, float('nan')):+.3f}; the others' x " + " ".join(f"{a} {v:+.3f}" for a, v in row.items() if a != b)
+                  + (f"  (mean {sum(others) / len(others):+.3f})" if others else ""))
+        checks["refusal_against_each_models_x"] = cross
     out = ROOT / "outputs" / "weak"
     out.mkdir(parents=True, exist_ok=True)
-    (out / f"{args.name}.json").write_text(json.dumps({"points": points, "per_model": per_model, "pooled": pooled}, indent=1))
+    (out / f"{args.name}.json").write_text(json.dumps({"points": points, "per_model": per_model, "pooled": pooled, "checks": checks}, indent=1))
     print(f"saved outputs/weak/{args.name}.json")
 
 
