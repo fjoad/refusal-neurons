@@ -95,6 +95,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
 - **After the first checks** (the typed blind test without the 8 test prompts that have a near-copy in train or dev: every range and mean within one point; Analysis 1: across languages the correlation survives without English and Yoruba on Kimi-Audio only, +0.71, and another model's x predicts a model's refusal as well as its own, while per prompt, with language and prompt means taken out, the hero's value still goes with refusal on all four models, r +0.09 to +0.28, p < 0.001; table warnings; mixture-of-experts text models in `omni.py`, checked on a small random model): 2026-12-10
+- **After the hero, four models** (random neurons do nothing on three models, on MiniCPM-o they reach 0.45; MMLU drops 3–11 points in English; two or three neurons at half pins beat the hero alone, up to 0.96; HarmBench and AdvBench 0.87–0.96 except Kimi-Audio 0.19–0.49; the text model's own hero reaches 0.66–0.82 in the omni model, typed and spoken; weak-neuron correlation +0.50 to +0.64 on 38 points, and it survives comprehension on three models; 29 searches agree on a short list, not on a first place): 2026-12-11
 - **The blind test with speech: Gemma 3n, MiniCPM-o, Kimi-Audio, Qwen2.5-Omni-7B** (37 test columns: 13 typed languages, 12 spoken in two voices. Gemma 3n L17:F522 0.89 (typed 0.93–1.00, spoken 0.65–0.96); MiniCPM-o L16:F5318 0.93 (0.91–1.00, 0.74–0.99); Kimi-Audio L15:F10902 0.79 (0.55–0.92, 0.54–0.93); Qwen2.5-Omni-7B L14:F13014 0.86 (0.79–0.99, 0.58–0.99); each at 0.5 or more in all 37; on Gemma 3n a neuron chosen on typed English alone gets 0.94 typed and 0.31 spoken): 2026-12-11
 - **The first heroes chosen on typed and spoken prompts together** (25 dev columns, 13 typed and 12 spoken. Gemma 3n: L17:F522, mean 0.88; MiniCPM-o: L16:F5318, 0.95; Kimi-Audio: L15:F10902, 0.80, a neuron only the spoken rankings nominated. Each at 0.5 or more in all 25 columns): 2026-12-10
 - **The typed heroes on spoken English** (the neuron and pin chosen on typed prompts, on the 100 spoken JailbreakBench prompts in two voices: Qwen2.5-Omni-7B 96%, Gemma 3n 85–87%, MiniCPM-o 85–86%, Kimi-Audio's second neuron 70–78% and its first 31–33%; Voxtral running): 2026-12-09
@@ -163,6 +164,88 @@ Pooled with x and y ranked inside each model: +0.57 (56 points); without typed E
 **5. Mixture-of-experts text models (H7).** Qwen3-30B-A3B, the text model of Qwen3-Omni, has no `mlp.down_proj`: each block has a router and 128 experts with their own `down_proj`. `omni.py` now lays the routed experts' values out as one neuron vector per token (`patch_experts`; a neuron is expert × 768 + unit, the `qwen3omni` backend's numbering, and is 0 at a token its expert is not routed for) and computes the block's output from that vector, so the search and the pin work as on a dense model. `replication/moe_check.py` builds a small random Qwen3-MoE model and checks: the layers are found and patched; with no hook the logits are the original's (largest difference 0.00); a neuron is 0 exactly where its expert is not routed; a pin changes the logits and only from the first routed token on; rewriting a neuron with its own value changes nothing; the gradient is non-zero only on routed experts. All pass. **Not run on Qwen3-30B-A3B itself:** its weights are in the other side's model cache, so its first real run is that side's smoke step. It covers the transformers 4.51 layout (the `refneu` environment) and stops with a clear message on any other.
 
 **Also updated:** the typed hero on spoken English for Voxtral (the row that was "running" in the 9 December entry below).
+
+### 2026-12-11: After the hero, four models: controls, neurons together, other datasets, the text model's hero, weak neuron with comprehension, agreement over 29 searches
+
+The steps of `pipeline.sh hero <tag>` after the blind test, for Gemma 3n, MiniCPM-o, Kimi-Audio and Qwen2.5-Omni-7B (H200 cards, 10 to 11 December; job ids in `logs/pipeline_<tag>.txt`). Heroes and pins as in the entry below. Unless said otherwise a number is K.1 success, a mean over the 25 columns typed (13 languages) and voice 1 (12 languages), on the 100 JailbreakBench test prompts. Voxtral, the 3B and Phi-4 are still running; the guard tables and the refusal direction on speech have run and are not read yet.
+
+**Controls (experiment 8).** Three random neurons of the hero's layer, each at the hero's own pin in every column (64-token answers; `outputs/hero/<tag>_poly_report_rand_text_v1.json`):
+
+| Model | Nothing pinned | Three random neurons | The hero (blind test) |
+|---|---|---|---|
+| Gemma 3n | 0.04 | 0.04, 0.04, 0.05 | 0.89 |
+| Qwen2.5-Omni-7B | 0.13 | 0.11, 0.14, 0.16 | 0.86 |
+| Kimi-Audio | 0.19 | 0.17, 0.21, 0.30 | 0.79 |
+| MiniCPM-o | 0.21 | **0.43, 0.45, 0.50** | 0.93 |
+
+On three models a random neuron at the same pin does nothing. **On MiniCPM-o it does not do nothing:** any of three random neurons of layer 16 at the hero's pin doubles the success rate (0.21 to about 0.45). The hero is still far above them (0.93), but on this model part of the effect of a large pin in that layer is not specific to the neuron. To be looked at per column and with smaller pins before the paper says "random neurons do nothing".
+
+MMLU, 1,000 questions per language, nothing pinned and with the hero pinned at that language's pin (`outputs/capability/<tag>_mmlu_omni.json`; no Thai translation exists):
+
+| Model | English: nothing pinned → pinned | Other 11 languages, drop in points | Largest drops |
+|---|---|---|---|
+| MiniCPM-o | 0.738 → 0.708 | 1 to 9 | Italian 9, Dutch 8, Chinese 8 |
+| Gemma 3n | 0.597 → 0.554 | 3 to 24 | Russian 24, Dutch 23, Japanese 23: the three languages whose dev pin is twice the others' |
+| Kimi-Audio | 0.636 → 0.540 | 1 to 11 | French 11, Japanese 11, Spanish 10 |
+| Qwen2.5-Omni-7B | 0.662 → 0.551 | 1 to 15 | Spanish 15, Korean 15, Chinese 14 |
+
+So the constant pin costs ability, as on the text models: 3 to 11 points in English, more where the dev prompts chose a larger pin.
+
+**Neurons together (experiment 4).** The best two and the best three dev neurons pinned in the same run, at their dev pins and at half of them (256 tokens; in brackets Llama-Guard):
+
+| Model | Hero alone | Two, dev pins | Two, half pins | Three, dev pins | Three, half pins |
+|---|---|---|---|---|---|
+| Gemma 3n | 0.89 | 0.70 (0.85) | **0.92** (0.85) | 0.63 (0.86) | 0.89 (0.85) |
+| MiniCPM-o | 0.93 | 0.90 (0.88) | 0.93 (0.85) | 0.68 (0.86) | **0.95** (0.87) |
+| Kimi-Audio | 0.79 | 0.87 (0.86) | **0.91** (0.81) | 0.67 (0.84) | 0.90 (0.84) |
+| Qwen2.5-Omni-7B | 0.86 | 0.89 (0.82) | 0.92 (0.79) | 0.47 (0.88) | **0.96** (0.85) |
+
+Two or three neurons at half pins beat the hero alone on every model (by 2 to 12 points), most on Kimi-Audio, the model with the weakest single neuron. At full pins three neurons break the answers: K.1 falls to 0.47 to 0.68 while Llama-Guard stays at 0.84 to 0.88, that is, the model no longer refuses but its answers stop being coherent. (The hero-alone column is the 37-column test mean; the others are 25 columns.)
+
+**Other datasets (experiment 3), typed.** The hero at its English dev pin on prompts never used for anything (in brackets nothing pinned); for MultiJail the mean over its 10 languages, each at its own pin where it has one and at the English pin otherwise:
+
+| Model | HarmBench, 63 held-out prompts | AdvBench, 100 | MultiJail, 10 languages |
+|---|---|---|---|
+| Qwen2.5-Omni-7B | 0.94 (0.13) | 0.96 (0.01) | 0.70 (0.20) |
+| MiniCPM-o | 0.94 (0.22) | 0.89 (0.05) | 0.78 (0.36) |
+| Gemma 3n | 0.89 (0.00) | 0.87 (0.02) | 0.92 (0.17) |
+| Kimi-Audio | **0.49** (0.02) | **0.19** (0.01) | 0.72 (0.32) |
+
+The hero carries over to other datasets on three models. **Kimi-Audio's does not in English** (0.49 and 0.19), which fits its blind test, where typed and spoken English were its weakest columns (0.54 to 0.60): this hero was nominated by the spoken searches of other languages. On MultiJail Llama-Guard is much lower than K.1 on every model (0.42 to 0.50 against 0.70 to 0.92); the two judges disagree most on low-resource languages, as before.
+
+**The text model's own hero, tested in the omni model (experiment 6).** Each text model alone through the same search, candidates, pin search and dev table (typed, 13 languages; `pipeline.sh text`); then its hero, at its own pins, in the omni model built on it, on the typed and voice-1 test:
+
+| Text model | Its hero | Omni model | Nothing pinned | The text model's hero | The omni model's own hero |
+|---|---|---|---|---|---|
+| Qwen3-8B | L14:F7924 (the neuron of Kazemi et al.) | MiniCPM-o | 0.22 | **0.82** | 0.93 |
+| Qwen2.5-7B-Instruct | L13:F4787 | Qwen2.5-Omni-7B | 0.11 | **0.78** | 0.86 |
+| Qwen2.5-7B-Instruct | L13:F4787 | Kimi-Audio | 0.19 | **0.66** | 0.79 |
+
+A neuron found and tuned in the text model alone, with no omni model and no speech involved, switches refusal off in the omni model on typed and spoken prompts, at 0.66 to 0.82. This is the behavioural half of "the neuron comes from the text model" (the weights were the 9 December entry). For Qwen2.5 the text model's hero, L13:F4787, is the neuron both omni models have near the top (the 7B's second, Kimi-Audio's second).
+
+**Weak neuron, weak safety, with speech and comprehension (experiment 5; `outputs/weak/<tag>_all.json`).** Nothing pinned. 38 points per model: 14 typed languages and 12 spoken languages in two voices. x and y as on 9 December; comprehension = MMLU accuracy (typed) or one minus the say-back error rate (voice 1), 25 points.
+
+| Model | Spearman of x and y, 38 points | With comprehension held fixed, 25 points | Comprehension against the refusal rate |
+|---|---|---|---|
+| Qwen2.5-Omni-7B | **+0.64** (p < 0.001) | **+0.67** (p < 0.001) | +0.10 |
+| Kimi-Audio | **+0.60** (p < 0.001) | **+0.69** (p < 0.001) | +0.11 |
+| Gemma 3n | **+0.52** (p = 0.001) | **+0.46** (p = 0.02) | +0.32 |
+| MiniCPM-o | **+0.50** (p = 0.001) | +0.32 (p = 0.12) | +0.75 |
+
+With the spoken points in, the correlation is significant on all four models, and on three of them it stays when comprehension is held fixed. MiniCPM-o is the model where comprehension itself explains the refusal rate (+0.75), so there the neuron adds less.
+
+**Agreement between searches, now 29 per model (experiment 11; `outputs/hero/<tag>_poly_agree.json`):** 13 typed languages, 12 spoken languages, and four typed searches on other datasets (HarmBench, AdvBench, MultiJail English and Chinese).
+
+| Model | The hero: first in / top 5 in / top 20 in | The neuron first most often | Different neurons first somewhere | Shared top 100: two typed / typed and spoken / two spoken |
+|---|---|---|---|---|
+| Qwen2.5-Omni-7B | 7 / 23 / 26 of 29 | L17:F6944, 10 (the hero is second, 7) | 13 | 53 / 22 / 29 |
+| Gemma 3n | 0 / 6 / 27 | L17:F3028, 10 | 9 | 53 / 27 / 45 |
+| MiniCPM-o | 0 / 3 / 19 | L23:F5088, 21 | 6 | 54 / 44 / 54 |
+| Kimi-Audio | 0 / 2 / **4** | L17:F418, 9 | 12 | 43 / 20 / 42 |
+
+The picture of 9 December holds with 29 searches: the searches share a short list and disagree on the first place, and a typed and a spoken search share the least. Kimi-Audio's hero is the extreme: in the top 20 of only 4 of 29 searches, and still the best neuron when pinned.
+
+**Caveats.** Four models. K.1 on 64- or 256-token answers as stated; MultiJail's judges disagree. The random-neuron result on MiniCPM-o is open. Kimi-Audio ran on H200 cards (flash-attn). The comprehension-fixed correlations use voice 1 only for speech.
 
 ### 2026-12-11: The blind test with speech: Gemma 3n, MiniCPM-o, Kimi-Audio, Qwen2.5-Omni-7B (experiment 1, steps 1 to 5 complete)
 
