@@ -19,6 +19,7 @@
 #SBATCH --mem=64GB
 #SBATCH -t 08:00:00
 #SBATCH -o logs/%x_%j.log
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 set -euo pipefail
 export PYTHONUNBUFFERED=1 PYTHONUTF8=1 HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false COQUI_TOS_AGREED=1
 source "$HOME/envs/${ENV:-refneu-omni}/bin/activate"

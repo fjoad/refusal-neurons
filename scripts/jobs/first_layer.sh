@@ -10,6 +10,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/first_layer.sh <model>     (Qwen/Qwen3-8B | meta-llama/Llama-3.1-8B-Instruct | Qwen/Qwen3-1.7B)
 source ~/anaconda3/bin/activate refneu
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUNBUFFERED=1

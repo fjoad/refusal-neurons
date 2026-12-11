@@ -23,7 +23,7 @@
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
 set -uo pipefail
-umask 002
+umask 000
 export PYTHONUNBUFFERED=1 PYTHONUTF8=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false COQUI_TOS_AGREED=1
 MODE=$1; shift
 R=${R:-/export/home/fjoad/refusal-neurons}; A=$R/data/audio_speech   # R: another checkout (its data/audio_speech may be a link)

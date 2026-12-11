@@ -17,6 +17,7 @@
 #SBATCH -t 08:00:00
 #SBATCH --exclude=crirdchpxd006
 #SBATCH -o logs/%x_%j.log
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 set -euo pipefail
 MODEL=$1; shift
 FORMS=("$@"); [ ${#FORMS[@]} -gt 0 ] || FORMS=(text v1 v2)

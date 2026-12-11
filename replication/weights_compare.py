@@ -18,6 +18,8 @@ Usage: sbatch scripts/cpu.sh replication/weights_compare.py --a openbmb/MiniCPM-
            (it takes the stack with gate_proj/up_proj/down_proj that has the most layers).
 Writes outputs/weights/<name>.json. Results log: 'Analysis 2: the omni model's neurons against the text model's'.
 """
+import os
+os.umask(0)  # every file and folder a run creates is open to all panther users (AGENTS.md, 2026-12-12)
 import argparse
 import json
 import os

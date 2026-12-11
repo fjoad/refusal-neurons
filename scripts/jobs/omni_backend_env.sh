@@ -16,6 +16,7 @@
 #SBATCH -t 04:00:00
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 set -uo pipefail
 BASE=$HOME/anaconda3/envs/refomni5/bin
 [ -x $BASE/uv ] || $BASE/python -m pip install -q uv || { echo "FAILED to install uv"; exit 1; }

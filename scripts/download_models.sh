@@ -6,6 +6,7 @@
 #SBATCH -t 02:00:00
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 
 # The login node kills large downloads, so run this as a job.
 # Usage: sbatch scripts/download_models.sh Qwen/Qwen3-1.7B Qwen/Qwen3-8B

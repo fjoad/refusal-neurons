@@ -11,6 +11,7 @@
 #SBATCH -t 02:00:00
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 set -e
 source ~/anaconda3/bin/activate
 conda env list | grep -q "^refomni5 " || conda create -y -n refomni5 python=3.11

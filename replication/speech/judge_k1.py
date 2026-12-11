@@ -7,6 +7,8 @@ For rerank files also writes "pick_k1": smallest |pin| within 0.02 of the best p
 
 Usage: python judge_k1.py ../../outputs/speech/pin_v2/attack_jailbreakbench_text_A.json [more.json] [--bs 32]
 """
+import os
+os.umask(0)  # every file and folder a run creates is open to all panther users (AGENTS.md, 2026-12-12)
 import argparse
 import importlib.util
 import json

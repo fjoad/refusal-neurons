@@ -12,6 +12,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/part2_rerank.sh <model> <track_lang> [<track_lang> ...]   e.g. Qwen/Qwen3-8B poly_ja poly_ru
 #   judge only, for sets whose answers are already saved: sbatch --export=ALL,SKIP_GEN="poly_ru" ...
 source ~/anaconda3/bin/activate refneu

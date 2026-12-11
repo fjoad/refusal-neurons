@@ -10,6 +10,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Batch size 4: 512-token answers at 16 run out of memory on 16 GB cards (gemma-2 needs eager attention).
 # Usage: sbatch --gres=gpu:v100_16GB:2 scripts/jobs/judge_k1.sh <output JSON> ...   (globs allowed, quoted)
 source ~/anaconda3/bin/activate refneu

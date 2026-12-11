@@ -13,6 +13,7 @@
 #SBATCH -t 02:00:00
 #SBATCH --exclude=crirdchpxd006
 #SBATCH -o logs/%x_%j.log
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 set -euo pipefail
 export PYTHONUNBUFFERED=1 HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false PYTHONUTF8=1
 export TMPDIR=$HOME/.cache/jobtmp/${SLURM_JOB_ID:-$$}; mkdir -p "$TMPDIR"; trap 'rm -rf "$TMPDIR"' EXIT

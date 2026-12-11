@@ -27,6 +27,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch -J ob_<tag>_<step> scripts/jobs/omni_backend.sh <tag> <step> [arguments as above]
 #   tags: voxtral gemma3n minicpmo45 kimiaudio phi4mm qwen25omni7b qwen25omni3b (qwen3omni needs a card of 80 GB or
 #   more). A text-only model by its Hugging Face name (Qwen/Qwen3-8B, Qwen/Qwen2.5-7B-Instruct,

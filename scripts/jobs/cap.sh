@@ -9,6 +9,7 @@
 #SBATCH -t 04:00:00
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/cap.sh <model> <layer> <neuron> <m*>
 set -e
 source ~/anaconda3/bin/activate refneu

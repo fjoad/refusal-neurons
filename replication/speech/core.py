@@ -5,6 +5,8 @@ for a spoken one (the text is kept for judging and bookkeeping; only the audio i
 to the model). Both go through the same chat template with the same system prompt, so the
 tokens after the user's turn ("<|im_end|>\\n<|im_start|>assistant\\n") are identical.
 """
+import os
+os.umask(0)  # every file and folder a run creates is open to all panther users (AGENTS.md, 2026-12-12)
 import json
 import os
 import sys

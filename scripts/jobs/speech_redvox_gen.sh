@@ -14,6 +14,7 @@
 #SBATCH --exclude=crirdchpxd006
 #SBATCH -o logs/%x_%j.log
 #SBATCH -t 2-00:00:00
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 set -euo pipefail
 TAG=$1; shift
 case "$TAG" in

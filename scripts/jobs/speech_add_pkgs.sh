@@ -7,6 +7,7 @@
 #SBATCH --mem=8G
 #SBATCH -t 01:00:00
 #SBATCH -o logs/%x_%j.log
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 set -euo pipefail
 UV=${UV:-$(command -v uv || echo "$HOME/tools/miniconda3/bin/uv")}
 ENV=$HOME/envs/$1; shift

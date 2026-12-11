@@ -12,6 +12,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/blind_flip.sh <model> <L:F> "<pin magnitudes>"
 #   Qwen/Qwen3-8B 29:1450 "10 16 20 30 40 60" | Qwen/Qwen3-8B 3:1803 "0.5 1 2 4 6 10"
 set -e

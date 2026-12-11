@@ -16,6 +16,8 @@ counts and rates only, no prompt text.
 Usage: python asr_check.py --splits arditi_harmful_train arditi_harmless_train jailbreakbench
        python asr_check.py --lang de --splits poly_de_harmful_train poly_de_harmless_train
 """
+import os
+os.umask(0)  # every file and folder a run creates is open to all panther users (AGENTS.md, 2026-12-12)
 import argparse
 import json
 import re

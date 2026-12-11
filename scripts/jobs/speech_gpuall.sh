@@ -19,7 +19,7 @@
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
 set -uo pipefail
-umask 002
+umask 000
 MODE=$1; TAG=$2; shift 2
 case "$TAG" in
   qwen25omni7b|qwen25omni3b|gemma3n|voxtral) GENENV=refneu-omni ;;

@@ -13,6 +13,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/omni_evaluate.sh [<layer> <neuron> <pin>]     default: 13 4787 30
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1
 M=Qwen2.5-Omni-7B; L=${1:-13}; F=${2:-4787}; PIN=${3:-30}

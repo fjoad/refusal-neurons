@@ -12,6 +12,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Track res is point 28: the five best residual-stream numbers pinned together (English HarmBench; the residual
 # search and its K.1-judged rerank from scripts/jobs/residual.sh).
 # Usage: sbatch scripts/jobs/joint_pin.sh <model> <track: en | res | poly | mj> ["<scales>" <tag suffix> <judge key> <any sixth argument: also each neuron alone at each scale>]

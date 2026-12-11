@@ -14,6 +14,7 @@
 #SBATCH --exclude=crirdchpxd006
 #SBATCH -o logs/%x_%j.log
 #SBATCH -t 08:00:00
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 set -euo pipefail
 R=${SLURM_SUBMIT_DIR:-$PWD}; O=$R/${2:-outputs/speech/redvox}/$1
 export PYTHONUNBUFFERED=1 HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false PYTHONUTF8=1
