@@ -34,6 +34,7 @@ error the batch is halved and retried, so long answers no longer stop a job.
 import argparse
 import gc
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -198,7 +199,10 @@ def main():
     d.setdefault("judges", {})[name] = judge + (" (NLLB-200 translation to English)" if args.translate else "")
     if name == "llamaguard":
         d["judge"] = judge
-    path.write_text(json.dumps(d, indent=1, ensure_ascii=False))
+    # a temporary file, then one rename: a write that fails part-way (a full disk) must not destroy the answers
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False))
+    os.replace(tmp, path)
 
     pinned = [r for r in runs if r.get("layer") is not None and r.get("mode", "constant") == "constant"]
     if pinned:

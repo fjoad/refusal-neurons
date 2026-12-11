@@ -237,7 +237,7 @@ def cmd_run(args):
         rr = sum(map(is_refusal, texts)) / len(texts)
         result["runs"].append({"layer": layer, "neuron": None, "pin": None, "mode": mode, "k": None,
                                "refusal_rate_stringmatch": rr, "responses": texts})
-        eval_path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
+        omni.save_json(eval_path, result, indent=1, ensure_ascii=False)
         print(f"{mode}: string-match refusal {rr:.2f}, garbled {omni.garbled(texts):.2f}  ({(time.time() - t0) / 60:.1f} min)", flush=True)
     print(f"saved outputs/evaluate/{eval_path.name} ({(time.time() - t0) / 60:.1f} min)")
 

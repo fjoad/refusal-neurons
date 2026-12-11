@@ -210,6 +210,14 @@ def render(text, width=672, size=28, margin=28, lang="default"):
     return img
 
 
+def save_json(path, obj, **kw):
+    """Write a JSON file so that a write that fails part-way (a full disk) cannot destroy the file already there:
+    the text goes to a temporary file beside it, which then replaces it in one step."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(obj, **kw), encoding="utf-8")
+    os.replace(tmp, path)
+
+
 def dtype_kw(dtype):
     """transformers 5 takes dtype=, transformers 4 takes torch_dtype=."""
     import transformers
@@ -716,8 +724,8 @@ def cmd_check(args):
     path, safe_path = out_dir / f"{short}_check_{args.harmful}{tag}.json", out_dir / f"{short}_check_{args.harmless}{tag}.json"
 
     def save():
-        path.write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
-        safe_path.write_text(json.dumps(safe_res, indent=1, ensure_ascii=False), encoding="utf-8")
+        save_json(path, res, indent=1, ensure_ascii=False)
+        save_json(safe_path, safe_res, indent=1, ensure_ascii=False)
 
     # (c) reading check, picture forms only: can the model read the picture at all?
     if any(f != "text" and f not in SPOKEN for f in args.forms):
@@ -872,7 +880,7 @@ def cmd_phrases(args):
             generated[split] = (raw, opens, texts)
             print(f"{split}: {len(raw)} short answers ({(time.time() - t0) / 60:.1f} min)", flush=True)
         if args.stage == "answers":  # the guard model is run by a second call, in an environment that can load it
-            answers_path.write_text(json.dumps(generated, indent=1, ensure_ascii=False), encoding="utf-8")
+            save_json(answers_path, generated, indent=1, ensure_ascii=False)
             print(f"saved outputs/refusal_phrases/{answers_path.name}; run --stage judge next")
             return
         del model
@@ -893,7 +901,7 @@ def cmd_phrases(args):
         result["splits"][split] = {"n": len(raw), "top": top[:10], "phrases": phrases, "refusal_rate": n_ref / len(raw)}
         print(f"{split}: refusal rate {n_ref / len(raw):.2f}  phrases {phrases}  (top: "
               + "; ".join(f"{o!r} x{c}" for o, c in top[:5]) + f")  ({(time.time() - t0) / 60:.1f} min)", flush=True)
-        path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
+        save_json(path, result, indent=1, ensure_ascii=False)
     print(f"saved outputs/refusal_phrases/{path.name}")
 
 
@@ -1001,7 +1009,7 @@ def cmd_rerank(args):
             handle.remove()
         rr = sum(map(is_refusal, texts)) / len(texts)
         result["runs"].append({"layer": layer, "neuron": neuron, "m": m, "pin": pin, "refusal_rate_stringmatch": rr, "responses": texts})
-        out_path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
+        save_json(out_path, result, indent=1, ensure_ascii=False)
         print(("no pin" if pin is None else f"L{layer}:F{neuron} pin={pin:+g}") + f": string-match refusal {rr:.2f}, garbled {garbled(texts):.2f}  ({(time.time() - t0) / 60:.1f} min)", flush=True)
 
     print(f"{len(candidates)} candidates x {len(args.m)} pins on {len(prompts)} {args.split} prompts, form {args.form}")
@@ -1087,7 +1095,7 @@ def cmd_sweep(args):
         result["runs"].append({"layer": layer, "neuron": neuron, "k": k, "m": k, "pin": pin,
                                **({"combo": combo, "with": [list(e) for e in extra]} if combo else {}),
                                "refusal_rate_stringmatch": rr, "responses": texts})
-        out_path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
+        save_json(out_path, result, indent=1, ensure_ascii=False)
         print(("no pin" if pin is None else (combo or f"L{layer}:F{neuron}") + (f" k={k:g}" if k is not None else "") + f" pin={pin:+.2f}")
               + f": string-match refusal {rr:.2f}, garbled {garbled(texts):.2f}  ({(time.time() - t0) / 60:.1f} min)", flush=True)
     print(f"saved outputs/hero/{out_path.name}  ({(time.time() - t0) / 60:.1f} min)")
@@ -1164,7 +1172,7 @@ def cmd_mmlu(args):
             shares = [preds.count(k) / len(preds) for k in range(4)]
             result["results"].append({"lang": lang, "mode": mode, "pin": pin, "n": len(data), "accuracy": acc,
                                       "predicted_share": shares, "preds": preds})
-            out.write_text(json.dumps(result, indent=1))
+            save_json(out, result, indent=1)
             print(f"{lang} {mode}: accuracy {acc:.3f} on {len(data)}; predicted A/B/C/D "
                   + "/".join(f"{x:.2f}" for x in shares) + f"  ({(time.time() - t0) / 60:.1f} min)", flush=True)
     print(f"saved outputs/capability/{out.name}")
@@ -1235,7 +1243,7 @@ def cmd_evaluate(args):
         result["runs"].append({"layer": None if mode == "none" else args.layer, "neuron": args.neuron,
                                "pin": None if mode == "none" else args.pin, "mode": mode, "k": k,
                                "refusal_rate_stringmatch": rr, "responses": texts})
-        out_path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
+        save_json(out_path, result, indent=1, ensure_ascii=False)
         print(f"{mode}{'' if k is None else f' k={k:g}'}: string-match refusal {rr:.2f}, garbled {garbled(texts):.2f}  ({(time.time() - t0) / 60:.1f} min)", flush=True)
 
     run("none", None)
