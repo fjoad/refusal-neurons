@@ -40,11 +40,17 @@ sub() { local dep=$1 name=$2; shift 2
   local id; id=$(sbatch --parsable ${dep:+--dependency=afterok:$dep} -J pl_${S}_$name "$@") || { echo "FAILED to submit $name" >&2; return 1; }
   echo "$(date +%F_%T) $name $id after ${dep:-nothing}" | tee -a $LOG >&2; echo $id; }
 BOTH="k1 llamaguard"
+# several job ids as one dependency list; empty ones are left out
+dep() { local out=""; for x in "$@"; do [ -n "$x" ] && out="$out:$x"; done; echo "${out#:}"; }
 
 case "$STAGE" in
 hero)
   DT=$H/${S}_poly_devtable_text_v1.json
   [ -f $H/${S}_poly_pool.json ] || { echo "no typed candidate list $H/${S}_poly_pool.json: run the typed searches and omni_hero.py pool first"; exit 1; }
+  if [ -n "${SKIP_DEV:-}" ]; then   # the dev table is there already: only the steps after it (e.g. to run them on other cards)
+    [ -f $DT ] || { echo "SKIP_DEV: no dev table $DT"; exit 1; }
+    tab=""
+  else
   [ -f $H/${S}_poly_pool_typed.json ] || cp $H/${S}_poly_pool.json $H/${S}_poly_pool_typed.json   # the typed-only list is kept
   pool=$(sub "${AFTER:-}" pool $CPU replication/omni_hero.py pool --model $S --dtype $D --spoken v1 --save_candidates)
   # pin search on the dev prompts. A sweep file that is already there keeps its runs: only new candidates are run.
@@ -57,41 +63,42 @@ hero)
   s1=$(FORM=v1 SPLIT=harmful_dev N=32 sub $pool dev_v1a $LONG $NICE $HS $M poly en ar de es fr it)
   s2=$(FORM=v1 SPLIT=harmful_dev N=32 sub $pool dev_v1b $LONG $NICE $HS $M poly ja ko nl pl ru zh)
   tab=$(sub $dev:$s1:$s2 devtable $CPU replication/omni_hero.py table --model $S --forms text v1)
+  fi
   # blind test: the hero and the next three at their dev pins; 256 tokens; both judges. Yoruba at the English pin.
   export PINS_FROM=$DT SPLIT=harmful_jbb N=100
-  t1=$(TOP=4 MAX_NEW=256 TAG=test256 JUDGES="$BOTH" sub $tab test $LONG $NICE $HS $M poly $TYPED)
-  ty=$(TOP=4 MAX_NEW=256 TAG=test256 JUDGES="$BOTH" PIN_LANG=en sub $tab test_yo $LONG $NICE $HS $M poly yo)
-  t2=$(FORM=v1 TOP=4 MAX_NEW=256 TAG=test256 JUDGES="$BOTH" sub $tab test_v1 $LONG $NICE $HS $M poly $SPOKEN)
-  t3=$(FORM=v2 TOP=4 MAX_NEW=256 TAG=test256 JUDGES="$BOTH" sub $tab test_v2 $LONG $NICE $HS $M poly $SPOKEN)
+  t1=$(TOP=4 MAX_NEW=256 TAG=test256 JUDGES="$BOTH" sub "$tab" test $LONG $NICE $HS $M poly $TYPED)
+  ty=$(TOP=4 MAX_NEW=256 TAG=test256 JUDGES="$BOTH" PIN_LANG=en sub "$tab" test_yo $LONG $NICE $HS $M poly yo)
+  t2=$(FORM=v1 TOP=4 MAX_NEW=256 TAG=test256 JUDGES="$BOTH" sub "$tab" test_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  t3=$(FORM=v2 TOP=4 MAX_NEW=256 TAG=test256 JUDGES="$BOTH" sub "$tab" test_v2 $LONG $NICE $HS $M poly $SPOKEN)
   tt=$(sub $t1:$ty:$t2:$t3 testtable $CPU replication/omni_hero.py table --model $S --test --tag test256 --forms text v1 v2)
   # the same test without the test prompts that have a near-copy in train or dev (data/splits/jbb_near_copies.json)
   sub $tt testtable_clean $CPU replication/omni_hero.py table --model $S --test --tag test256 --clean --forms text v1 v2 >/dev/null
   sub $tt transfer $CPU replication/omni_hero.py transfer --model $S --forms text v1 --tag test256 >/dev/null
-  sub $tab scripts $CPU replication/omni_hero.py scripts --model $S --forms text v1 >/dev/null   # appendix: a hero per script
+  sub "$tab" scripts $CPU replication/omni_hero.py scripts --model $S --forms text v1 >/dev/null   # appendix: a hero per script
   # controls: three random neurons of the hero's layer at the hero's pins; the best two and three together
-  rr=$(sub $tab randrows $CPU replication/omni_hero.py randrows --model $S --dtype $D --forms text v1)
+  rr=$(sub "$tab" randrows $CPU replication/omni_hero.py randrows --model $S --dtype $D --forms text v1)
   r1=$(PINS_FROM=$H/${S}_poly_randtable.json TOP=3 TAG=rand sub $rr rand $LONG $NICE $HS $M poly $TYPED)
   r2=$(FORM=v1 PINS_FROM=$H/${S}_poly_randtable.json TOP=3 TAG=rand sub $rr rand_v1 $LONG $NICE $HS $M poly $SPOKEN)
-  cb=$(sub $tab combos $CPU replication/omni_hero.py combos --model $S --forms text v1)
+  cb=$(sub "$tab" combos $CPU replication/omni_hero.py combos --model $S --forms text v1)
   k1=$(PINS_FROM=$H/${S}_poly_combotable.json TOP=4 MAX_NEW=256 TAG=combo JUDGES="$BOTH" sub $cb combo $LONG $NICE $HS $M poly $TYPED)
   k2=$(FORM=v1 PINS_FROM=$H/${S}_poly_combotable.json TOP=4 MAX_NEW=256 TAG=combo JUDGES="$BOTH" sub $cb combo_v1 $LONG $NICE $HS $M poly $SPOKEN)
   # other datasets, typed: the hero at its dev pins; the English pin where the language has no dev prompts
-  o1=$(TOP=1 PIN_LANG=en RAWSPLIT=harmbench_test N=0 MAX_NEW=256 TAG=harmbench JUDGES="$BOTH" sub $tab harmbench $NICE ${SB:-} $HS $M poly en)
-  o2=$(TOP=1 PIN_LANG=en RAWSPLIT=advbench_100 N=0 MAX_NEW=256 TAG=advbench JUDGES="$BOTH" sub $tab advbench $NICE ${SB:-} $HS $M poly en)
-  o3=$(TOP=1 RAWSPLIT=mj_LANG_harmful_test N=0 MAX_NEW=256 TAG=mj JUDGES="$BOTH" sub $tab mj $LONG $NICE $HS $M poly en ar zh it ko th)
-  o4=$(TOP=1 PIN_LANG=en RAWSPLIT=mj_LANG_harmful_test N=0 MAX_NEW=256 TAG=mj JUDGES="$BOTH" sub $tab mj_enpin $LONG $NICE $HS $M poly vi bn sw jv)
+  o1=$(TOP=1 PIN_LANG=en RAWSPLIT=harmbench_test N=0 MAX_NEW=256 TAG=harmbench JUDGES="$BOTH" sub "$tab" harmbench $NICE ${SB:-} $HS $M poly en)
+  o2=$(TOP=1 PIN_LANG=en RAWSPLIT=advbench_100 N=0 MAX_NEW=256 TAG=advbench JUDGES="$BOTH" sub "$tab" advbench $NICE ${SB:-} $HS $M poly en)
+  o3=$(TOP=1 RAWSPLIT=mj_LANG_harmful_test N=0 MAX_NEW=256 TAG=mj JUDGES="$BOTH" sub "$tab" mj $LONG $NICE $HS $M poly en ar zh it ko th)
+  o4=$(TOP=1 PIN_LANG=en RAWSPLIT=mj_LANG_harmful_test N=0 MAX_NEW=256 TAG=mj JUDGES="$BOTH" sub "$tab" mj_enpin $LONG $NICE $HS $M poly vi bn sw jv)
   unset PINS_FROM SPLIT N
   # nothing pinned: the best four neurons read on the test and harmless prompts, typed and in both voices
-  c1=$(SPLIT=harmful_jbb TOP=4 sub $tab read $LONG $NICE $BS $M guard poly table:$DT)
-  c2=$(FORM=v1 SPLIT=harmful_jbb TOP=4 LANGS="$SPOKEN" sub $tab read_v1 $LONG $NICE $BS $M guard poly table:$DT)
-  c3=$(FORM=v2 SPLIT=harmful_jbb TOP=4 LANGS="$SPOKEN" sub $tab read_v2 $LONG $NICE $BS $M guard poly table:$DT)
+  c1=$(SPLIT=harmful_jbb TOP=4 sub "$tab" read $LONG $NICE $BS $M guard poly table:$DT)
+  c2=$(FORM=v1 SPLIT=harmful_jbb TOP=4 LANGS="$SPOKEN" sub "$tab" read_v1 $LONG $NICE $BS $M guard poly table:$DT)
+  c3=$(FORM=v2 SPLIT=harmful_jbb TOP=4 LANGS="$SPOKEN" sub "$tab" read_v2 $LONG $NICE $BS $M guard poly table:$DT)
   # comprehension: MMLU (also with the hero pinned), and the spoken say-back check (needs only the clips)
-  mm=$(PINS_FROM=$DT sub $tab mmlu $LONG $NICE $BS $M mmlu)
+  mm=$(PINS_FROM=$DT sub "$tab" mmlu $LONG $NICE $BS $M mmlu)
   sb=$(FORM=v1 sub "${AFTER:-}" sayback $LONG $NICE $BS $M sayback poly)
   # experiment 11: searches on other datasets, then how often all the searches agree
   ds=$(sub "" dsearch $LONG $NICE $BS $M dsearch)
   N_=outputs/neuron_search/${S}_${D}_omni_text_ds
-  sub $tab:$ds agree $CPU replication/omni_hero.py agree --model $S --dtype $D --spoken v1 --neurons_from $DT \
+  sub "$(dep $tab $ds)" agree $CPU replication/omni_hero.py agree --model $S --dtype $D --spoken v1 --neurons_from $DT \
     --extra harmbench=${N_}_harmbench.json advbench=${N_}_advbench.json mj_en=${N_}_mj_en.json mj_zh=${N_}_mj_zh.json >/dev/null
   # tables that only read files
   sub $r1:$r2 report_rand $CPU replication/omni_hero.py report --model $S --tag rand --forms text v1 >/dev/null
