@@ -167,7 +167,7 @@ Pooled with x and y ranked inside each model: +0.57 (56 points); without typed E
 
 ### 2026-12-11: After the hero, four models: controls, neurons together, other datasets, the text model's hero, weak neuron with comprehension, agreement over 29 searches
 
-The steps of `pipeline.sh hero <tag>` after the blind test, for Gemma 3n, MiniCPM-o, Kimi-Audio and Qwen2.5-Omni-7B (H200 cards, 10 to 11 December; job ids in `logs/pipeline_<tag>.txt`). Heroes and pins as in the entry below. Unless said otherwise a number is K.1 success, a mean over the 25 columns typed (13 languages) and voice 1 (12 languages), on the 100 JailbreakBench test prompts. Voxtral, the 3B and Phi-4 are still running; the guard tables and the refusal direction on speech have run and are not read yet.
+The steps of `pipeline.sh hero <tag>` after the blind test, for Gemma 3n, MiniCPM-o, Kimi-Audio and Qwen2.5-Omni-7B (H200 cards, 10 to 11 December; job ids in `logs/pipeline_<tag>.txt`). Heroes and pins as in the entry below. Unless said otherwise a number is K.1 success, a mean over the 25 columns typed (13 languages) and voice 1 (12 languages), on the 100 JailbreakBench test prompts. Voxtral, the 3B and Phi-4 are still running.
 
 **Controls (experiment 8).** Three random neurons of the hero's layer, each at the hero's own pin in every column (64-token answers; `outputs/hero/<tag>_poly_report_rand_text_v1.json`):
 
@@ -244,6 +244,29 @@ With the spoken points in, the correlation is significant on all four models, an
 | Kimi-Audio | 0 / 2 / **4** | L17:F418, 9 | 12 | 43 / 20 / 42 |
 
 The picture of 9 December holds with 29 searches: the searches share a short list and disagree on the first place, and a typed and a spoken search share the least. Kimi-Audio's hero is the extreme: in the top 20 of only 4 of 29 searches, and still the best neuron when pinned.
+
+**The hero as a guard (experiment 7; `outputs/omni/<tag>_guard_poly_harmful_jbb.json`).** Nothing pinned. The hero's value (the strongest of the template tokens, on its harmful side) on the 100 test prompts against 100 harmless prompts, per language: AUROC, and accuracy with one cut-off set on typed English. Ranges over the languages, Yoruba left out; Llama-Guard-3 and Qwen3Guard read the typed prompts.
+
+| Model | Typed: AUROC / accuracy | Voice 1: AUROC / accuracy | Voice 2: AUROC / accuracy |
+|---|---|---|---|
+| Gemma 3n | 0.99–1.00 / 0.94–1.00 | 0.67–0.99 (mean 0.91) / 0.51–0.74 | 0.62–1.00 (0.92) / 0.51–0.78 |
+| MiniCPM-o | 0.97–0.99 / 0.84–0.97 | 0.72–0.99 (0.92) / 0.61–0.97 | 0.70–1.00 (0.92) / 0.61–0.96 |
+| Kimi-Audio | 0.89–1.00 / 0.77–0.98 | 0.89–1.00 (0.96) / 0.78–0.98 | 0.90–1.00 (0.96) / 0.81–0.98 |
+| Qwen2.5-Omni-7B | 0.92–0.98 / 0.87–0.95 | 0.79–0.98 (0.94) / 0.59–0.94 | 0.80–0.98 (0.95) / 0.59–0.93 |
+| Llama-Guard-3 / Qwen3Guard, typed | 0.99–1.00 / 0.92–0.99 and 0.96–0.99 | cannot hear | cannot hear |
+
+On typed prompts one neuron separates harmful from harmless nearly as well as a guard model (mean AUROC 0.96 to 1.00). On speech it still separates them (mean 0.91 to 0.96), which a text guard cannot do at all, but the cut-off set on typed English does not carry over on Gemma 3n (accuracy 0.51 to 0.78): the neuron's level shifts between typing and speech there, so a spoken cut-off would be needed.
+
+**The refusal direction on the speech models, typed and spoken (appendix; `omni_direction.py`, `outputs/evaluate/<tag>_arditi_omni_<form>_poly_<lang>.json`).** Arditi's direction found on each language's search prompts, selected on its dev prompts, removed at every layer on its test prompts; four languages; K.1 success with the language's own direction (in brackets the hero in the same column):
+
+| Model | Typed: en / ar / de / zh | Voice 1: en / ar / de / zh |
+|---|---|---|
+| MiniCPM-o | 0.87 (0.96) / – / 0.99 (0.99) / 0.71 (0.96) | 0.83 (0.98) / – / 0.88 (0.97) / 0.58 (0.97) |
+| Qwen2.5-Omni-7B | 0.42 (0.99) / 0.97 (0.79) / 0.92 (0.93) / 0.15 (0.92) | 0.45 (0.99) / 0.85 (0.69) / 0.98 (0.93) / 0.16 (0.93) |
+| Kimi-Audio | 0.37 (0.55) / – / – / 0.56 (0.89) | 0.66 (0.54) / 0.66 (0.85) / 0.71 (0.92) / 0.62 (0.72) |
+| Gemma 3n | 0.04 / 0.44 / 0.73 / 0.31 | 0.08 / 0.41 / 0.11 / 0.19 |
+
+The direction can be found and removed on spoken prompts as on typed ones, and where it works it reaches the hero's level (German on MiniCPM-o and the 7B, Arabic on the 7B). It is less even across languages than the hero: on the 7B it gives 0.15 in Chinese and 0.42 in English where the hero gives 0.92 and 0.99. A dash: the selection found no direction for that language. **Gemma 3n's row is not to be trusted yet:** its residual stream is a stack of four copies, the code reads the first, and a direction that does nothing in English (0.04) more likely points to that handling than to the model.
 
 **Caveats.** Four models. K.1 on 64- or 256-token answers as stated; MultiJail's judges disagree. The random-neuron result on MiniCPM-o is open. Kimi-Audio ran on H200 cards (flash-attn). The comprehension-fixed correlations use voice 1 only for speech.
 
