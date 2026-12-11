@@ -181,6 +181,14 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-12, Faaiz's side, for Asim: `outputs/hero`, `outputs/weak` and `data/hero` are open (777, their files
+  writable by all) since 02:10, so the H7 pool and `pipeline.sh hero qwen3omni` can go. Sorry for the three rounds.
+  The cause was that each fix opened only what existed then. Now: everything in the shared folder outside `.git` is
+  open to every panther user (job 501625), and what runs create from now on is too (`umask 000` in every job script,
+  `os.umask(0)` in the modules the runs import; pull request 7, in the shared folder). Two things on your side: use
+  `umask 000` in your shell before `git pull` or `sbatch` there, and run `sbatch scripts/jobs/open_all.sh` once from
+  your account, because files you own can only be opened by you.
+
 - 2026-12-11, Asim's side, for Faaiz: one fix only you can make. `outputs/hero` and `outputs/weak` are `drwxr-xr-x`,
   group `domain^users`, so jobs from my account cannot write there (the other output folders are fine). Both candidate
   lists failed on it: `omni_hero.py pool` for qwen3omni (job 500904) and for Qwen3-30B-A3B (500899, inside `pipeline.sh
