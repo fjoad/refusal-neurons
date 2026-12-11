@@ -31,6 +31,8 @@ Usage:
 --skip_done leaves a file alone when every run already has this judge's verdicts. On a GPU out-of-memory
 error the batch is halved and retried, so long answers no longer stop a job.
 """
+import os
+os.umask(0)  # every file and folder a run creates is open to all panther users (AGENTS.md, 2026-12-12)
 import argparse
 import gc
 import json

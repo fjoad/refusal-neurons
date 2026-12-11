@@ -22,6 +22,8 @@ languages. Scopes: PolyRefuse text, MultiJail text, both, PolyRefuse pictures, P
 Usage: sbatch scripts/cpu.sh replication/omni_champion.py
 Results log: '2026-11-28: One neuron for every language, chosen by a score'.
 """
+import os
+os.umask(0)  # every file and folder a run creates is open to all panther users (AGENTS.md, 2026-12-12)
 import argparse
 import json
 from pathlib import Path

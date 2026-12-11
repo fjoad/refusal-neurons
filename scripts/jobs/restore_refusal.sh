@@ -14,6 +14,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/restore_refusal.sh <model> <layer> <neuron> "<pins toward harmful, negative>"
 #   Qwen/Qwen3-1.7B 13 3270 "-10 -20 -40" | Qwen/Qwen3-8B 14 7924 "-4 -10 -20 -40" | meta-llama/Llama-3.1-8B-Instruct 11 4258 "-1 -2 -4"
 source ~/anaconda3/bin/activate refneu

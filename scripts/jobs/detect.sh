@@ -9,6 +9,7 @@
 #SBATCH -t 03:00:00
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 source ~/anaconda3/bin/activate refneu
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUNBUFFERED=1
 C="python -u replication/neuron_check.py --m 0 --n_gen 0"

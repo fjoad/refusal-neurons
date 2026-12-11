@@ -11,6 +11,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/omni_smoke.sh <Hugging Face model> [dtype, default bfloat16] [conda env, default refomni5; 'venv' = the refomni venv]
 #   From a second checkout (to test a change before the queued jobs see it): sbatch --chdir=<that checkout> ...
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1

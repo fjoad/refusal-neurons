@@ -13,6 +13,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/omni_check.sh [<pins, default "13:4787:30 14:13014:30"> [<tag> [<neurons to read, "L:F ..."> [<extra options>]]]]
 #   With the speech runs' system prompt and answer length (to line the two setups up):
 #   ... "13:4787:30 14:13014:30" sysomni "" "--system omni --max_new 256 --forms text image"

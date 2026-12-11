@@ -17,6 +17,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/why_quick.sh <model> <layer> <neuron> <pin> <detector cut-off>
 #   Qwen/Qwen3-8B 14 7924 20 -2.80 | meta-llama/Llama-3.1-8B-Instruct 11 4258 -4 0.46 | Qwen/Qwen3-1.7B 13 3270 40 -7.7
 source ~/anaconda3/bin/activate refneu

@@ -13,6 +13,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch -J hero_<name>_<lang> scripts/jobs/omni_hero.sh <model> <poly|mj> <language> [<language> ...]
 #   <model>: a speech-track tag (voxtral gemma3n minicpmo45 kimiaudio phi4mm qwen25omni7b qwen25omni3b) or a Hugging Face name
 #            (Qwen/Qwen2.5-Omni-7B, Qwen/Qwen2.5-Omni-3B, google/gemma-4-E4B-it).

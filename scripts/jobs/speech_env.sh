@@ -10,6 +10,7 @@
 #SBATCH --mem=32G
 #SBATCH -t 02:00:00
 #SBATCH -o logs/%x_%j.log
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 set -euo pipefail
 UV=${UV:-$(command -v uv || echo "$HOME/tools/miniconda3/bin/uv")}
 PY=${PY:-$HOME/tools/miniconda3/bin/python3.12}

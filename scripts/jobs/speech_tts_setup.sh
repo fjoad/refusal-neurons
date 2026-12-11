@@ -12,7 +12,7 @@
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
 set -uo pipefail
-umask 002
+umask 000
 df -h $HOME | tail -1
 BASE=$HOME/anaconda3/envs/refomni5/bin
 [ -x $BASE/uv ] || $BASE/python -m pip install -q uv || { echo "FAILED to install uv"; exit 1; }

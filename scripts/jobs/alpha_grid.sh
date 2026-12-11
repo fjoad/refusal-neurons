@@ -13,6 +13,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/alpha_grid.sh <model> <layer> <neuron> <pin> ["<alphas>" <tag>]
 #   A finer grid around the window: ... meta-llama/Llama-3.1-8B-Instruct 11 4258 -4 "2.75 3.25 3.5" en_alpha_fine
 set -e

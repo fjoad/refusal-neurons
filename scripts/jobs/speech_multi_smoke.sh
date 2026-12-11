@@ -13,6 +13,7 @@
 #SBATCH --exclude=crirdchpxd006
 #SBATCH -o logs/%x_%j.log
 #SBATCH -t 02:00:00
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 set -euo pipefail
 TAG=$1; PH=$2; NF=$3
 case "$TAG" in kimiaudio|minicpmo45) E=screen-t451;; phi4mm) E=screen-phi4;; *) E=refneu-omni;; esac

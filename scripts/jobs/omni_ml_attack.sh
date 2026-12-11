@@ -18,6 +18,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/omni_ml_attack.sh <poly|mj> <language> [<language> ...]
 #   Options, as environment variables in front of sbatch:
 #     FORMS="text"            only typed prompts (default "text image")

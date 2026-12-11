@@ -12,6 +12,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/part2_search.sh <model> <Apple's neuron L:F> [resume_from, e.g. mj_bn]
 # With resume_from, the phrase step is skipped (its file exists) and languages before it are skipped.
 set -e

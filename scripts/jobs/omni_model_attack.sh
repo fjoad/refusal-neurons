@@ -14,6 +14,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 #   ALSO="16:2096:-10"   further neurons held at these values in the pinned run (two neurons pinned together); give TAG too.
 #   SPLIT=harmful_rerank  another part of the language's prompts (default: the held-out ones).
 # Usage: [OMNI_ENV=refomni5 DTYPE=bfloat16] [MAX_NEW=128] [N=8 TAG=smoke] sbatch scripts/jobs/omni_model_attack.sh <Hugging Face model> <poly|mj> <L:F> <signed pin> <language> [<language> ...]

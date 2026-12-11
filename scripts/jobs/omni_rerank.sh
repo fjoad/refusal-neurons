@@ -12,6 +12,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/omni_rerank.sh <form the search ran on> [<form of the HarmBench prompts, default the same> [<L:F>]]
 #   e.g. ... image          the picture search's top 5, pinned on pictures
 #        ... text image     the text search's top 5, pinned on pictures

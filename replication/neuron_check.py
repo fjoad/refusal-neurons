@@ -7,6 +7,8 @@ B) Bypass: pin the neuron to a constant m at every token (prefill + generation) 
 
 Usage: python replication/neuron_check.py --model Qwen/Qwen3-1.7B --layer 13 --neuron 3270
 """
+import os
+os.umask(0)  # every file and folder a run creates is open to all panther users (AGENTS.md, 2026-12-12)
 import argparse
 import gc
 import json

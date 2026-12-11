@@ -10,6 +10,7 @@
 #SBATCH -t 01:00:00
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 set -e
 ~/anaconda3/envs/refneu/bin/python -m venv --system-site-packages ~/envs/refomni
 source ~/envs/refomni/bin/activate

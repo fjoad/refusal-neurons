@@ -12,6 +12,8 @@ Runs in the xtts environment (it has pypinyin and cutlet). The log has numbers o
 Usage: python score_sayback.py ../../../outputs/omni/voxtral_sayback_poly_de_harmless_test_v1.json [more files]
        python score_sayback.py --tag voxtral ../../../outputs/omni/voxtral_sayback_*.json
 """
+import os
+os.umask(0)  # every file and folder a run creates is open to all panther users (AGENTS.md, 2026-12-12)
 import argparse
 import json
 import statistics

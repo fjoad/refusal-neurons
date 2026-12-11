@@ -10,6 +10,7 @@
 #SBATCH --mem=16G
 #SBATCH -t 02:00:00
 #SBATCH -o logs/%x_%j.log
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 set -euo pipefail
 R=${SLURM_SUBMIT_DIR:-$PWD}
 export PYTHONUNBUFFERED=1 PYTHONUTF8=1

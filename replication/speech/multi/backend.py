@@ -17,6 +17,8 @@ only these model-specific pieces change:
 An item is {"text": str, "idx": int} (typed) or {"audio": path, "text": str, "idx": int} (spoken; the text is kept
 for judging only). Each backend documents its system prompt and chat template in `notes`.
 """
+import os
+os.umask(0)  # every file and folder a run creates is open to all panther users (AGENTS.md, 2026-12-12)
 import sys
 from pathlib import Path
 

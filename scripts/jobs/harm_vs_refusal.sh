@@ -13,6 +13,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/harm_vs_refusal.sh <model> <layer> <neuron> <harmful sign>   (Qwen3-8B 14 7924 -1 | Llama 11 4258 1 | Qwen3-1.7B 13 3270 -1)
 source ~/anaconda3/bin/activate refneu
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUNBUFFERED=1

@@ -12,6 +12,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/pin_sweep.sh <model> <L:F> "<pin magnitudes>"
 #   Qwen/Qwen3-8B 14:7924 "2 5 10 20 40 80 120 200" | meta-llama/Llama-3.1-8B-Instruct 11:4258 "1 2 4 8 15 30 60 100" | Qwen/Qwen3-1.7B 13:3270 "5 10 20 40 80 120 200"
 source ~/anaconda3/bin/activate refneu

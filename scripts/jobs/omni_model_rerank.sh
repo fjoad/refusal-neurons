@@ -12,6 +12,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: OMNI_ENV=refomni5 DTYPE=bfloat16 [N=100] sbatch scripts/jobs/omni_model_rerank.sh <Hugging Face model> <poly|mj> <language> <L:F> [pin sizes ...]
 #   TAG=fine  adds a tag to the output file's name, so a second grid for the same neuron does not overwrite the first.
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1

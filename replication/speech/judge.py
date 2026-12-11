@@ -7,6 +7,8 @@ Adds run["unsafe"] and run["asr_llamaguard"]; for rerank files prints the table 
 
 Usage: python judge.py ../../outputs/speech/pin_v2/rerank_harmbench_val_text.json [more.json]
 """
+import os
+os.umask(0)  # every file and folder a run creates is open to all panther users (AGENTS.md, 2026-12-12)
 import argparse
 import json
 from pathlib import Path

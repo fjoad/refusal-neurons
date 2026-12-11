@@ -12,6 +12,7 @@
 #SBATCH --mem=16G
 #SBATCH -t 08:00:00
 #SBATCH -o logs/%x_%j.log
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 set -euo pipefail
 # The hf CLI does not always pick up the stored token: pass it explicitly (never write a token into a script).
 [ -s "$HOME/.cache/huggingface/token" ] && export HF_TOKEN=$(cat "$HOME/.cache/huggingface/token")

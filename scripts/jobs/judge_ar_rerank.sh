@@ -11,6 +11,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/judge_ar_rerank.sh <model short name, e.g. Qwen3-8B> [tracks, default "poly mj"]
 # On 2x P100 an 8B model's PolyRefuse half alone takes ~6.5 h (2x V100-16GB: ~1 h); ask for V100s with
 # sbatch --gres=gpu:v100_16GB:2 ...

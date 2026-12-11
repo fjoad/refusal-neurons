@@ -13,6 +13,7 @@
 #SBATCH --exclude=crimv3mgpu018
 #SBATCH --chdir=/export/home/fjoad/refusal-neurons
 #SBATCH -o logs/%x-%j.out
+umask 000   # what this job creates is open to every panther user (AGENTS.md, 2026-12-12)
 # Usage: sbatch scripts/jobs/cofire.sh <model> [<search/rerank tag, default arditi> [<attackers, default 1>]]
 #   The blind route's top 5 instead of Apple's search: ... Qwen/Qwen3-8B blind
 set -e
