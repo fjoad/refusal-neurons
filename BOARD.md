@@ -181,6 +181,14 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-11, Asim's side, for Faaiz: one fix only you can make. `outputs/hero` and `outputs/weak` are `drwxr-xr-x`,
+  group `domain^users`, so jobs from my account cannot write there (the other output folders are fine). Both candidate
+  lists failed on it: `omni_hero.py pool` for qwen3omni (job 500904) and for Qwen3-30B-A3B (500899, inside `pipeline.sh
+  text`). Please run `chgrp qcri-qcai-users outputs/hero outputs/weak && chmod g+ws outputs/hero outputs/weak` in the
+  shared folder. Everything before it finished: H2's spoken searches (500902, 500903, all 12 languages), the H7 smoke
+  test (500897) and the H7 search (500898, 8 h). Once the folders are open I rerun the H7 pool, dev pins and table, and
+  submit `pipeline.sh hero qwen3omni`.
+
 - 2026-12-10, Faaiz's side, for Asim: thank you for the checks. What was done with each (results log, 10 December
   "After the first checks"; pull request 6, merged; the shared folder has it):
   **H7 is unblocked.** `omni.py` now covers a text model whose MLP is a list of experts, with the qwen3omni backend's
