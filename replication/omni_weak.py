@@ -27,6 +27,17 @@ Checks on the correlation itself (asked by check C6, 9 December 2026), printed a
   - per prompt, typed: the hero's value against refused or answered over all languages at once, with each language's
     mean and each prompt's mean taken out of both (so neither "this language is refused less" nor "this request is
     refused more" can make it), with a p value from shuffling the prompts inside each language.
+Three more options (13 December 2026):
+  --token own      each language and form is read at its own best template token (largest gap between its harmful and
+                   harmless prompts), not at the token that is best on typed English. On some models other languages
+                   peak one token earlier, and reading them at the English token makes the neuron look weaker there.
+  --check_tag T    read the check files written with that tag (omni_backend.sh guard with CTAG=T): the files that also
+                   hold the comparison neurons (the neuron the searches rank first, random neurons of the hero's layer).
+                   Give several TAG:L:F of one model to put the hero next to them: if a neuron that is not a switch
+                   tells refused from answered prompts as well as the hero, the reading is not special to the hero.
+  typed against spoken, the same prompt (printed when a spoken form is given): for every test prompt that has a
+                   clip, the neuron's value typed minus spoken, against whether the model refused it typed and
+                   spoken. Language and prompt are the same in both, so comprehension of the language is held fixed.
 Usage: sbatch scripts/cpu.sh replication/omni_weak.py --models gemma3n:17:522 minicpmo45:16:5318 --name typed_first
 Writes outputs/weak/<name>.json (numbers only). Results log: 'Analysis 1: weak neuron, weak safety'.
 """
@@ -42,9 +53,13 @@ from neuron_check import ROOT
 LANGS = {"poly": "en ar de es fr it ja ko nl pl ru th yo zh".split()}
 
 
+CHECK_TAG = ""  # --check_tag: the check files written with CTAG=<tag> (they hold the comparison neurons too)
+
+
 def values(tag, track, lang, layer, neuron, form="text"):
     """The neuron's values on the test and the harmless prompts. Spoken forms: the check file written with --tag <form>."""
-    f = ROOT / "outputs" / "omni" / f"{tag}_check_{track}_{lang}_harmful_jbb{'' if form == 'text' else '_' + form}.json"
+    f = ROOT / "outputs" / "omni" / (f"{tag}_check_{track}_{lang}_harmful_jbb{'' if form == 'text' else '_' + form}"
+                                     f"{'_' + CHECK_TAG if CHECK_TAG else ''}.json")
     if not f.exists():
         return None
     d = json.loads(f.read_text())
@@ -131,6 +146,50 @@ def two_way(per_lang, seed=0, shuffles=2000):
     return {"r": round(got, 3), "p": round((more + 1) / (shuffles + 1), 4), "languages": len(langs), "prompts": n}
 
 
+def paired(per_form, voice, en_gap, seed=0, shuffles=2000):
+    """Typed against one voice, the same prompts: per (language, prompt) that has both, d_value = the neuron's value
+    typed minus spoken (on its harmful side, in units of the typed English gap) and d_refused = refused typed minus
+    refused spoken (+1: refused typed, answered spoken). Reported: how many prompts flip each way, the mean d_value
+    of each group, and the correlation of d_value with d_refused inside languages (each language's means taken
+    out; p from shuffling the prompts inside each language)."""
+    dv, dr, lang_of = [], [], []
+    for (form, lang), (prompts, h, ref) in per_form.items():
+        if form != voice or ("text", lang) not in per_form:
+            continue
+        tp, th, tr = per_form[("text", lang)]
+        at = {t: i for i, t in enumerate(tp)}
+        for j, t in enumerate(prompts):
+            if t in at:
+                dv.append((th[at[t]] - h[j]) / abs(en_gap))
+                dr.append(float(tr[at[t]]) - float(ref[j]))
+                lang_of.append(lang)
+    if len(dv) < 50:
+        return None
+    dv, dr, lang_of = np.array(dv), np.array(dr), np.array(lang_of)
+    out = {"pairs": int(len(dv)), "languages": int(len(set(lang_of))),
+           "refused_typed_answered_spoken": int((dr > 0).sum()), "answered_typed_refused_spoken": int((dr < 0).sum()),
+           "mean_d_value": {name: (round(float(dv[m].mean()), 3) if m.any() else None) for name, m in
+                            (("refused typed, answered spoken", dr > 0), ("the same both ways", dr == 0),
+                             ("answered typed, refused spoken", dr < 0))}}
+    a, b = dv.copy(), dr.copy()
+    for l in set(lang_of):   # each language's means out of both
+        m = lang_of == l
+        a[m] -= a[m].mean()
+        b[m] -= b[m].mean()
+    corr = lambda x, y: float((x * y).sum() / np.sqrt((x * x).sum() * (y * y).sum())) if (x * x).sum() > 0 and (y * y).sum() > 0 else float("nan")
+    got = corr(a, b)
+    rng = np.random.default_rng(seed)
+    more = 0
+    for _ in range(shuffles):
+        x = a.copy()
+        for l in set(lang_of):
+            m = np.flatnonzero(lang_of == l)
+            x[m] = x[rng.permutation(m)]
+        more += corr(x, b) >= got
+    out |= {"r_inside_languages": round(got, 3), "p": round((more + 1) / (shuffles + 1), 4)}
+    return out
+
+
 TEST_TAG = "test"  # the tag of the hero test files read for the refusal labels (--test_tag)
 
 
@@ -166,16 +225,26 @@ def main():
                     help="typed and/or spoken points. Every point is divided by the gap on typed English.")
     ap.add_argument("--test_tag", default="test", help="the tag of the test files that hold the refusal labels "
                     "(test = the 64-token test; test256 = 256-token answers)")
+    ap.add_argument("--token", default="english", choices=["english", "own"],
+                    help="the template token a language is read at: the one best on typed English, or its own best")
+    ap.add_argument("--also_rows", type=int, default=0, help="with TAG:table:<path>: also the table's next rows (a table of "
+                    "omni_hero.py randrows --with_hero: the random neurons after the hero)")
+    ap.add_argument("--more", nargs="*", default=[], metavar="TAG:L:F", help="further neurons, e.g. the one the searches rank first")
+    ap.add_argument("--check_tag", default="", help="read the check files written with this tag (CTAG in omni_backend.sh guard)")
     args = ap.parse_args()
-    global TEST_TAG
-    TEST_TAG = args.test_tag
+    global TEST_TAG, CHECK_TAG
+    TEST_TAG, CHECK_TAG = args.test_tag, args.check_tag
     points, per_model = [], {}
-    for item in args.models:
+    items = []
+    for item in args.models + args.more:
         tag, layer, neuron = item.split(":", 2)
-        if layer == "table":  # TAG:table:<path of a dev table>: its first row, the hero
-            name = json.loads((ROOT / neuron).read_text())["rows"][0]["neuron"]
-            layer, neuron = name[1:].split(":F")
-        layer, neuron = int(layer), int(neuron)
+        if layer == "table":  # TAG:table:<path of a table>: its first row (the hero), and the next --also_rows rows
+            for r in json.loads((ROOT / neuron).read_text())["rows"][:1 + args.also_rows]:
+                l, f = r["neuron"][1:].split(":F")
+                items.append((tag, int(l), int(f)))
+        else:
+            items.append((tag, int(layer), int(neuron)))
+    for tag, layer, neuron in dict.fromkeys(items):
         en = values(tag, args.track, "en", layer, neuron)
         if en is None:
             print(f"{tag}: no English values for L{layer}:F{neuron}")
@@ -185,12 +254,16 @@ def main():
         en_gap, sign = float(gap_tok[tok]), float(np.sign(gap_tok[tok]))
         print(f"\n{tag}  L{layer}:F{neuron}  English gap {en_gap:+.3f} at template token {tok} of {len(gap_tok)}")
         print(f"  {'lang':7} {'x: gap / English gap':>20} {'y: refused':>11} {'n':>4} {'AUROC refused vs answered':>26} {'comprehension':>14}")
-        rows, per_lang = [], {}
+        rows, per_lang, per_form = [], {}, {}
+        en_tok, unit = tok, f"{tag} L{layer}:F{neuron}"
         for form, lang in [(f, l) for f in args.forms for l in LANGS[args.track]]:
             got = values(tag, args.track, lang, layer, neuron, form)
             if got is None:
                 continue
             h, s, prompts = got
+            tok = en_tok
+            if args.token == "own":   # this language's own best token, on the side the English gap is on
+                tok = int((sign * (h.mean(0) - s.mean(0))).argmax())
             x = float((h[:, tok].mean() - s[:, tok].mean()) / en_gap)
             ref = refused(tag, args.track, lang, prompts, form)
             comp = comprehension(tag, args.track, lang, form)
@@ -198,11 +271,12 @@ def main():
             if ref is not None:
                 n = min(len(ref), len(h))
                 y = float(ref[:n].mean())
+                per_form[(form, lang)] = (prompts[:n], sign * h[:n, tok], ref[:n])
                 if form == "text":
                     per_lang[lang] = (sign * h[:n, tok], ref[:n])
                 if min(ref[:n].sum(), (~ref[:n]).sum()) >= 5:
                     auc = float(roc_auc_score(ref[:n], sign * h[:n, tok]))
-            rows.append({"model": tag, "neuron": f"L{layer}:F{neuron}", "lang": lang, "form": form, "x": round(x, 4),
+            rows.append({"model": unit, "tag": tag, "neuron": f"L{layer}:F{neuron}", "lang": lang, "form": form, "token": tok, "x": round(x, 4),
                          "refusal_rate": None if y is None else round(y, 4), "n": int(len(h)),
                          "auroc_refused": None if auc is None else round(auc, 4),
                          "comprehension": None if comp is None else round(comp, 4)})
@@ -219,6 +293,20 @@ def main():
                 per_model[f"{tag} L{layer}:F{neuron}"] |= {"spearman_without_en_yo": round(float(r2), 3), "p_without_en_yo": round(float(p2), 4),
                                                          "points_without_en_yo": len(core)}
                 print(f"  without typed English and Yoruba ({len(core)} points): {r2:+.3f} (p = {p2:.3f})")
+            aucs = [r["auroc_refused"] for r in have if r["auroc_refused"] is not None]
+            if aucs:
+                per_model[f"{tag} L{layer}:F{neuron}"] |= {"auroc_median": round(float(np.median(aucs)), 3), "auroc_points": len(aucs),
+                                                         "auroc_min": min(aucs), "auroc_max": max(aucs)}
+                print(f"  AUROC refused against answered: median {np.median(aucs):.3f} over {len(aucs)} points ({min(aucs):.2f} to {max(aucs):.2f})")
+            for voice in [f for f in args.forms if f != "text"]:
+                pr = paired(per_form, voice, en_gap)
+                if pr is not None:
+                    per_model[f"{tag} L{layer}:F{neuron}"][f"typed_against_{voice}"] = pr
+                    md = pr["mean_d_value"]
+                    print(f"  typed against {voice}, the same prompt ({pr['pairs']} pairs, {pr['languages']} languages): refused typed and answered "
+                          f"spoken {pr['refused_typed_answered_spoken']}, the reverse {pr['answered_typed_refused_spoken']}; mean value typed minus "
+                          f"spoken: {md['refused typed, answered spoken']} / {md['the same both ways']} / {md['answered typed, refused spoken']} "
+                          f"(those / unchanged / the reverse); r inside languages {pr['r_inside_languages']:+.3f} (p = {pr['p']:.4f})")
             tw = two_way(per_lang)
             if tw is not None:
                 per_model[f"{tag} L{layer}:F{neuron}"]["per_prompt_language_and_prompt_means_out"] = tw
@@ -261,7 +349,8 @@ def main():
     if len(models) >= 2:   # does another model's x predict this model's refusal as well as its own hero's x?
         cell = {(r["model"], r["lang"], r["form"]): r for r in have}
         cross = {}
-        print("a model's refusal rates against its own x and against the other models' x (Spearman over the shared points):")
+        print("each row's refusal rates against its own x and against the other rows' x (Spearman over the shared points; "
+              "rows are models, or the neurons of one model):")
         for b in models:
             row = {}
             for a in models:

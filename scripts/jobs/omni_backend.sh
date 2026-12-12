@@ -85,12 +85,15 @@ case "$STEP" in
     split=${SPLIT:-$split}
     for l in ${LANGS:-$(langs_of $track)}; do
       echo "##### $M $track $l"
-      case "$W" in table:*) WATCH="--watch_from ${W#table:} --top ${TOP:-4}" ;; *) WATCH="--watch $W" ;; esac   # W=table:<dev table>: its best neurons
-      gen check --lang $l --forms $FORM ${V:+--tag $FORM} --n 100 --skip_answers $WATCH --harmful ${track}_${l}_${split} \
+      # W=table:<table>: its best neurons; WATCH_MORE="L:F ...": further neurons next to them (comparison neurons)
+      case "$W" in table:*) WATCH="--watch_from ${W#table:} --top ${TOP:-4}${WATCH_MORE:+ --watch $WATCH_MORE}" ;; *) WATCH="--watch $W" ;; esac
+      # CTAG=<tag>: the check files get this tag (after the voice), so the hero's own files are not overwritten
+      CT=${CTAG:-}; [ $FORM = text ] || CT=$FORM${CTAG:+_$CTAG}
+      gen check --lang $l --forms $FORM ${CT:+--tag $CT} --n 100 --skip_answers $WATCH --harmful ${track}_${l}_${split} \
         --harmless ${track}_${l}_harmless_test || echo "FAILED check $track $l"
     done
     # the guard table picks the guard models' saved scores by position in the default split, so it is built only for that
-    if [ -z "$SPLIT" ] && [ $FORM = text ]; then ours replication/omni_guard.py --track $track --model $S --neurons $W
+    if [ -z "$SPLIT" ] && [ $FORM = text ] && [ -z "${CTAG:-}" ]; then ours replication/omni_guard.py --track $track --model $S --neurons $W
     else echo "check files written for split $split (outputs/omni/${S}_check_${track}_<lang>_${split}.json); no guard table for this split"; fi ;;
   rerank)
     track=$1; l=$2; NEURON=$3; shift 3; PINS=${*:-5 10 15 20 30 40}

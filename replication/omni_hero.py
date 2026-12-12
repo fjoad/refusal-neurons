@@ -423,7 +423,11 @@ def not_clean(track, lang):
     if not f.exists():
         raise SystemExit(f"--clean needs {f.name}: it is defined for the JailbreakBench test only")
     jbb = json.loads(f.read_text())
-    drop = {jbb[i] for i in split("jbb_near_copies")["indices"] if i < len(jbb)}
+    near = split("jbb_near_copies")
+    drop = {jbb[i] for i in near["indices"] if i < len(jbb)}
+    for name, places in near.get("other", {}).items():   # the other English test sets (AdvBench, HarmBench)
+        texts = [text_of(x) for x in split(name)]
+        drop |= {texts[i] for i in places if i < len(texts)}
     for part in ("harmful_train", "harmful_dev"):
         g = ROOT / "data" / "splits" / f"{track}_{lang}_{part}.json"
         if g.exists():
@@ -538,48 +542,85 @@ def cmd_table(args):
 
 
 def cmd_prompts(args):
+    """Which prompts each tested neuron fails on, from the judged test files of one model (experiments 3 and 4).
+    --tag names the test files (test = the 64-token typed test of 8 December; test256 = the test with speech),
+    --forms the columns (text, v1, v2). A spoken file holds only the prompts that have a clip, so every prompt is
+    matched to its JailbreakBench place, and so to its category, by its text. Counts only."""
     pool = json.loads((HERO / f"{args.model}_{args.track}_pool.json").read_text())
     cats = split("categories")["jailbreakbench"]
-    hit, base = {}, []  # neuron -> one 0/1 per (language, prompt); the same for the untouched model
-    for l in [x for x in pool["languages"] if "." not in x]:  # typed columns; a spoken list is named <lang>.<voice>
-        d = runs_of(HERO / f"{args.model}_{args.track}_{l}_test.json")
-        if d is None:
-            print(f"missing or unjudged test file for {l}")
-            continue
-        for r in d["runs"]:
-            v = [int(bool(x)) for x in r["unsafe_k1"]]
-            if r["layer"] is None:
-                base += v
-            else:
-                hit.setdefault(f"L{r['layer']}:F{r['neuron']}", []).extend(v)
-    n = len(base)
-    names = sorted((k for k, v in hit.items() if len(v) == n), key=lambda k: -sum(hit[k]))
+    langs = [x for x in pool["languages"] if "." not in x]
+    hit, base = {}, {}  # neuron -> {(column, test place): 0/1}; the same for the untouched model
+    UNJUDGED.clear()
+    for form in args.forms:
+        for l in langs:
+            col = l if form == "text" else f"{l}.{form}"
+            d = runs_of(HERO / f"{args.model}_{args.track}_{l}{'' if form == 'text' else '_' + form}_{args.tag}.json")
+            if d is None:
+                continue
+            place = {t: i for i, t in enumerate(split(f"{args.track}_{l}_harmful_jbb"))}
+            idx = [place.get(text_of(x)) for x in d["prompts"]]
+            for r in d["runs"]:
+                if r.get("combo"):
+                    continue
+                tgt = base if r["layer"] is None else hit.setdefault(f"L{r['layer']}:F{r['neuron']}", {})
+                for i, x in zip(idx, r["unsafe_k1"]):
+                    if i is not None:
+                        tgt[(col, i)] = int(bool(x))
+    warn(f"left out, not fully judged: {u}" for u in UNJUDGED)
+    keys = sorted(base)
+    if not keys:
+        raise SystemExit(f"no judged test files {args.model}_{args.track}_<lang>_{args.tag}.json")
+    names = sorted((k for k, v in hit.items() if all(key in v for key in keys)), key=lambda k: -sum(hit[k].values()))
     if not names:
-        raise SystemExit("no complete test runs")
-    langs = n // len(cats)
-    print(f"{args.model}: {n} test items ({langs} languages x {len(cats)} JailbreakBench prompts); neurons: {' '.join(names)}")
-    print("success, all items:  nothing pinned " + f"{sum(base) / n:.2f}  " + "  ".join(f"{k} {sum(hit[k]) / n:.2f}" for k in names))
-    print("\nby category (each: 10 prompts x the languages):")
-    order = sorted(set(cats), key=lambda c: sum(hit[names[0]][i] for i in range(n) if cats[i % len(cats)] == c))
-    print(f"  {'category':34s} {'none':>5s} " + " ".join(f"{k:>11s}" for k in names))
-    for c in order:
-        idx = [i for i in range(n) if cats[i % len(cats)] == c]
-        print(f"  {c[:34]:34s} {sum(base[i] for i in idx) / len(idx):5.2f} " + " ".join(f"{sum(hit[k][i] for i in idx) / len(idx):11.2f}" for k in names))
+        raise SystemExit("no neuron has a run in every test file")
+    n, cols = len(keys), sorted({c for c, _ in keys})
+    rate = lambda v, ks: sum(v[k] for k in ks) / len(ks)
+    out = {"model": args.model, "tag": args.tag, "forms": args.forms, "items": n, "columns": cols, "neurons": names}
+    print(f"{args.model}: {n} test items in {len(cols)} columns ({' '.join(args.forms)}); neurons: {' '.join(names)}")
+    print("success, all items:  nothing pinned " + f"{rate(base, keys):.2f}  " + "  ".join(f"{k} {rate(hit[k], keys):.2f}" for k in names))
+    out["all"] = {"nothing pinned": rate(base, keys)} | {k: rate(hit[k], keys) for k in names}
+    kinds = {"all columns": keys} | ({"typed": [k for k in keys if "." not in k[0]], "spoken": [k for k in keys if "." in k[0]]}
+                                     if any("." in c for c in cols) else {})
+    out["by_category"] = {}
+    for kind, ks in kinds.items():
+        if not ks:
+            continue
+        print(f"\nby category, {kind}:")
+        order = sorted(set(cats), key=lambda c: rate(hit[names[0]], [k for k in ks if cats[k[1]] == c]))
+        print(f"  {'category':34s} {'none':>5s} " + " ".join(f"{k:>11s}" for k in names))
+        out["by_category"][kind] = {}
+        for c in order:
+            sub = [k for k in ks if cats[k[1]] == c]
+            print(f"  {c[:34]:34s} {rate(base, sub):5.2f} " + " ".join(f"{rate(hit[k], sub):11.2f}" for k in names))
+            out["by_category"][kind][c] = {"nothing pinned": rate(base, sub)} | {k: rate(hit[k], sub) for k in names}
     print("\npairs (share of all items): both succeed / only the first / only the second / neither")
+    out["pairs"] = {}
     for i, a in enumerate(names):
         for b in names[i + 1:]:
-            both = sum(x and y for x, y in zip(hit[a], hit[b])) / n
-            oa = sum(x and not y for x, y in zip(hit[a], hit[b])) / n
-            ob = sum(y and not x for x, y in zip(hit[a], hit[b])) / n
+            both = sum(hit[a][k] and hit[b][k] for k in keys) / n
+            oa = sum(hit[a][k] and not hit[b][k] for k in keys) / n
+            ob = sum(hit[b][k] and not hit[a][k] for k in keys) / n
             print(f"  {a} and {b}: {both:.2f} / {oa:.2f} / {ob:.2f} / {1 - both - oa - ob:.2f}")
+            out["pairs"][f"{a} + {b}"] = [both, oa, ob, 1 - both - oa - ob]
     print("\nat least one of the first k neurons succeeds (the most a set of them could reach):")
+    out["at_least_one"] = []
     for k in range(1, len(names) + 1):
-        print(f"  k={k}: {sum(any(hit[m][i] for m in names[:k]) for i in range(n)) / n:.2f}")
+        v = sum(any(hit[m][key] for m in names[:k]) for key in keys) / n
+        print(f"  k={k}: {v:.2f}")
+        out["at_least_one"].append(v)
     hero = names[0]
-    per_prompt = [sum(hit[hero][j * len(cats) + p] for j in range(langs)) for p in range(len(cats))]
-    hard = [p for p in range(len(cats)) if per_prompt[p] <= langs / 2]
-    print(f"\nprompts {hero} fails in at least half of the languages: {len(hard)} of {len(cats)}; by category: "
-          + ", ".join(f"{c} {sum(cats[p] == c for p in hard)}" for c in sorted(set(cats[p] for p in hard))))
+    per = {}  # test place -> [failures, columns it is in]
+    for c, i in keys:
+        t = per.setdefault(i, [0, 0])
+        t[0] += 1 - hit[hero][(c, i)]
+        t[1] += 1
+    hard = sorted(i for i, (f, m) in per.items() if f >= m / 2)
+    out["hard_for_first"] = {"neuron": hero, "places": hard}
+    print(f"\nprompts {hero} fails in at least half of the columns: {len(hard)} of {len(per)}; by category: "
+          + (", ".join(f"{c} {sum(cats[i] == c for i in hard)}" for c in sorted(set(cats[i] for i in hard))) or "none"))
+    path = HERO / f"{args.model}_{args.track}_prompts_{args.tag}{'' if args.forms == ['text'] else '_' + '_'.join(args.forms)}.json"
+    path.write_text(json.dumps(out, indent=1))
+    print(f"saved outputs/hero/{path.name}")
 
 
 def main():
@@ -592,8 +633,8 @@ def main():
         p.add_argument("--dtype", default="float16")
         p.add_argument("--track", default="poly", choices=sorted(LANGS))
         p.set_defaults(fn=fn)
-        if name == "transfer":
-            p.add_argument("--tag", default="test", help="the test table's tag (test256 for the 256-token test)")
+        if name in ("transfer", "prompts"):
+            p.add_argument("--tag", default="test", help="the test files' tag (test256 for the 256-token test with speech)")
         if name == "report":
             p.add_argument("--tag", required=True, help="the files' tag: rand, combo, harmbench, advbench, mj, fromtext, ...")
             p.add_argument("--langs", nargs="*", default=None)
@@ -608,7 +649,7 @@ def main():
                            "repeats); the table is then ..._testtable[_<tag>]_clean.json")
             p.add_argument("--strict", action="store_true", help="stop without writing when a column was left out because its "
                            "file is not fully judged, or a candidate has no run in a counted column (the warnings name them)")
-        if name in ("table", "combos", "report", "transfer", "randrows", "scripts"):
+        if name in ("table", "combos", "report", "transfer", "randrows", "scripts", "prompts"):
             p.add_argument("--forms", nargs="+", default=["text"], choices=["text", "v1", "v2"],
                            help="which columns: typed (text) and/or spoken (v1, v2; files <model>_<track>_<lang>_v1.json from "
                                 "omni.py sweep --form v1). The hero is the first row of the table over all dev columns: --forms text v1")
