@@ -367,7 +367,8 @@ def main():
             p.add_argument("--n", type=int, default=10, help="how many candidates")
             p.add_argument("--spoken", nargs="*", default=["v1"], help="voices whose search files are merged in when they exist")
         if name == "steer":
-            p.add_argument("--ks", nargs="+", type=float, default=[2, 4, 8, 16], help="multiples of the neuron's gap that are added")
+            p.add_argument("--ks", nargs="+", type=float, default=[1, 2, 4, 8],
+                           help="multiples of the neuron's gap that are added (16 already broke every answer in the first test)")
             p.add_argument("--n", type=int, default=20)
             p.add_argument("--offset", type=int, default=0, help="first harmless prompt (dev: 0, 20 prompts; test: 20, 30 prompts)")
             p.add_argument("--max_new", type=int, default=128)
