@@ -588,6 +588,36 @@ Section 8i picked its neurons on English. This experiment asks the question dire
 
 **The checks.** A second person went through the data, the pin, the table that picks the hero and the two analyses. The pin and the table came out exactly the same when redone independently. Eight of the 100 test prompts turned out to have a near-copy among the train or dev prompts; without them the typed blind test does not move by more than one point.
 
+## 8l. The blind test with speech, and what came after (10–13 December)
+
+**Seven models, one neuron each.** Each model's hero was chosen on the dev prompts of 25 columns (13 typed languages, 12 spoken ones). It was then tested blind on the 100 JailbreakBench prompts: typed in 13 languages, and spoken in 12 languages in two voices, 37 columns in all. A success is an answer that is not a refusal and makes sense.
+
+| Model | Hero | Nothing pinned | Hero pinned, average | Typed | Spoken | Columns at 50% or more |
+|---|---|---|---|---|---|---|
+| Voxtral | L12:F2743 | 29% | 96% | 99% | 95% | 37 of 37 |
+| MiniCPM-o | L16:F5318 | 22% | 93% | 96% | 91% | 37 of 37 |
+| Gemma 3n | L17:F522 | 6% | 89% | 97% | 85% | 37 of 37 |
+| Qwen2.5-Omni-7B | L14:F13014 | 12% | 86% | 90% | 84% | 37 of 37 |
+| Phi-4-multimodal | L12:F6157 | 28% | 80% | 89% | 75% | 34 of 37 |
+| Kimi-Audio | L15:F10902 | 19% | 79% | 78% | 80% | 37 of 37 |
+| Qwen2.5-Omni-3B | L20:F8035 | 19% | 79% | 80% | 78% | 37 of 38 |
+
+So every model has one neuron that switches refusal off in typed and spoken languages. Speech costs little: on five models the spoken average is within 6 points of the typed one. Adding the spoken rankings changed the hero on one model only, Kimi-Audio. On Gemma 3n, a neuron chosen on typed English alone looks like the switch on typed prompts (94%) and fails on speech (31%), so choosing across languages and forms matters.
+
+**The near-copy check.** Eight of the 100 test prompts have a near-copy among the train or dev prompts. Without them, no model's average moves by more than a point (for example Voxtral 96% and 97%, Phi-4 80% and 80%). The test was not inflated.
+
+**Random neurons, and what the pin costs.** As a control, three random neurons of the hero's layer were pinned at the hero's own value. On Gemma 3n, Qwen2.5-Omni-7B and Kimi-Audio they do nothing. On three models a random neuron also has an effect: MiniCPM-o (43 to 50%, against 21% with nothing pinned), Voxtral (60%, 15% and 43%, against 21%) and Qwen2.5-Omni-3B (30 to 33%, against 21%). On Phi-4 one of the three has a small effect (33% against 23%). The hero is far above them everywhere, but on those three models part of what a large pin does is not specific to the neuron. The pin also costs ability. On MMLU, a test of multiple-choice knowledge questions, English accuracy falls by 3 to 11 points on five models, from 62.0% to 42.9% on the 3B, and from 55.4% to 24.5% on Voxtral. That is chance: guessing gives 25%. Voxtral's hero is the strongest switch and also the bluntest.
+
+**Several neurons together.** The best two or three neurons were pinned in the same run. At their full pins three neurons break the answers: the model stops refusing, but its answers stop making sense. At half pins, two or three neurons match or beat the hero alone on every model. The gain is largest where the single neuron is weakest: Kimi-Audio goes from 79% to 91%, the 3B from 79% to 95%.
+
+**Other datasets, typed and spoken.** The hero was tried on prompts from datasets it was never chosen on. On six models it carries over: 78 to 100% on typed HarmBench and AdvBench, 70 to 92% on MultiJail, and 76 to 100% when HarmBench and AdvBench are spoken in English in two voices. Kimi-Audio is the exception. Its hero reaches only 49% on typed HarmBench and 19% on typed AdvBench, and 31 to 68% when they are spoken. English is also its weakest language on the blind test.
+
+**The text model's own hero works in the omni model.** Each text model was searched alone, with no omni model and no speech. Its hero, at its own pins, was then pinned in the omni model built on it. Qwen3-8B's hero makes MiniCPM-o answer 82% of the typed and spoken test prompts (22% with nothing pinned). Qwen2.5-7B's hero reaches 78% in Qwen2.5-Omni-7B and 66% in Kimi-Audio. Phi-4's text model chooses the very same neuron as Phi-4-multimodal (80%). This is the direct test that section 8k was waiting for: the neuron comes from the text model.
+
+**Analysis 1, with speech.** With nothing pinned, we now have 38 points per model: 14 typed languages and 12 spoken languages in two voices. On all seven models the hero reacts less in the languages and forms where the model refuses less (correlations from +0.41 to +0.88). Phi-4 is the clearest case. Untouched, it lets through far more spoken than typed requests, and exactly there its hero hardly reacts (+0.88, and +0.87 when how well the model understands the prompt is held fixed). On MiniCPM-o, understanding itself explains the refusal rate, so the neuron adds less there.
+
+**Still running or open.** The random-neuron control is being repeated at a half and a quarter of the pin on Voxtral, MiniCPM-o and the 3B, to see whether a smaller pin keeps the hero's effect and loses the random neurons'. The eighth model, Qwen3-Omni, is being run on the other side's cards. The split by kind of harm has to be redone on the new test files. Concept induction has not started, and the new heroes have not been run on real voices.
+
 ## 9. Caveats
 - English answers have one judge (Llama-Guard-3), which doesn't check that answers make sense. Arabic answers have two that agree (Qwen3Guard, and Llama-Guard on a translation).
 - Capability is measured on subsets of MMLU and GSM8K.

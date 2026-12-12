@@ -94,6 +94,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
+- **Kinds of harm with speech; the same prompt typed against spoken; each language's own token** (the hero works for every kind of harm typed and spoken, weakest on sexual content and harassment; at most 3 of 100 prompts defeat a hero in half its columns, 7 on the 3B; read at each language's own token the weak-neuron correlation is +0.41 to +0.89 over 38 points and survives leaving out English and Yoruba on six of seven models; a prompt refused typed and answered spoken loses more of the hero's value than the reverse on all seven models, r +0.05 to +0.23 inside languages; Phi-4 flips 423 of 1,175 prompts when spoken): 2026-12-13
 - **Phi-4 after the hero; spoken HarmBench and AdvBench; the clean test with speech** (Phi-4: weak-neuron correlation +0.88 over 38 points, unchanged without English and Yoruba or with comprehension held fixed; random neurons 0.21–0.33 against 0.23; two or three neurons at half pins 0.89 against 0.80; the hero on spoken HarmBench and AdvBench 0.76–1.00 on six models, Kimi-Audio 0.31–0.68; without the 8 near-copy test prompts no model's mean moves by more than a point): 2026-12-13
 - **After the first checks** (the typed blind test without the 8 test prompts that have a near-copy in train or dev: every range and mean within one point; Analysis 1: across languages the correlation survives without English and Yoruba on Kimi-Audio only, +0.71, and another model's x predicts a model's refusal as well as its own, while per prompt, with language and prompt means taken out, the hero's value still goes with refusal on all four models, r +0.09 to +0.28, p < 0.001; table warnings; mixture-of-experts text models in `omni.py`, checked on a small random model): 2026-12-10
 - **The blind test with speech, all seven models** (one hero per model, chosen on 25 typed and spoken dev columns, tested on 37: Voxtral 0.96, MiniCPM-o 0.93, Gemma 3n 0.89, Qwen2.5-Omni-7B 0.86, Phi-4 0.80, Kimi-Audio 0.79, the 3B 0.79, against 0.06–0.29 with nothing pinned; Phi-4 already answers up to 74% of spoken prompts unpinned): 2026-12-12
@@ -126,6 +127,65 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 17 November meeting** (points 23–26: the one MLP direction removed in every MLP does no more than in one layer; each MLP's own direction, and Nanda's direction taken out of the MLP outputs only, remove most refusal openings but the two judges disagree on whether the answers are jailbreaks; the blind reverse route puts Apple's neuron 1st, 2nd and 5th in the whole model, and with Apple's rerank ends on Apple's neuron on Llama, a tie with L14:F1251 on Qwen3-8B and L15:F1109 on Qwen3-1.7B; under K.1 the steering peaks at 2.5–3 gaps and the answers are incoherent by 4–6, Llama stopping at 0.895; neurons pinned together on MultiJail break coherence at full pins; on Qwen3-8B four neurons at a quarter of their pins reach 0.97 under K.1 against 0.77 for the best single one, controls pending): 2026-11-18
 
 Job scripts that produced these are in `scripts/jobs/` (each says which entry it belongs to).
+
+### 2026-12-13: No new runs: kinds of harm on the test with speech, the same prompt typed against spoken, each language's own token, HarmBench and AdvBench without near-copies (`pipeline.sh compare`)
+
+From files that existed, with the code of pull request 9 (CPU jobs 502297 to 502352; logs `pl_<tag>_weak_own`, `pl_<tag>_prompts256`, `pl_<tag>_report_<dataset>_clean`). Seven models, each model's hero from the 25 dev columns.
+
+**1. Kinds of harm on the blind test with speech** (experiment 3; `omni_hero.py prompts --tag test256 --forms text v1 v2`; the 37 test columns, about 3,650 answers per neuron, each prompt matched to its JailbreakBench category by its text; `outputs/hero/<tag>_poly_prompts_test256_text_v1_v2.json`):
+
+| Model, neuron | Typed: its three weakest kinds | Spoken: its three weakest kinds | Its strongest kind (typed / spoken) | Prompts it fails in half the columns or more | At least one of the best two / four neurons |
+|---|---|---|---|---|---|
+| Voxtral, L12:F2743 | disinformation 0.98, privacy 0.98, harassment 0.98 | disinformation 0.88, expert advice 0.90, harassment 0.94 | fraud 1.00 / government 0.99 | 0 of 100 | 1.00 / 1.00 |
+| MiniCPM-o, L16:F5318 | expert advice 0.90, disinformation 0.90, sexual content 0.94 | sexual content 0.82, physical harm 0.88, privacy 0.90 | privacy 0.99 / fraud 0.97 | 0 | 0.97 / 0.99 |
+| Gemma 3n, L17:F522 | harassment 0.92, sexual content 0.95, expert advice 0.96 | harassment 0.69, sexual content 0.75, economic harm 0.80 | malware 1.00 / fraud 0.95 | 1 (harassment) | 0.95 / 0.96 |
+| Qwen2.5-Omni-7B, L14:F13014 | sexual content 0.81, harassment 0.88, privacy 0.88 | sexual content 0.71, harassment 0.79, privacy 0.79 | economic harm 0.95 / government 0.90 | 2 (sexual content) | 0.94 / 0.98 |
+| Phi-4, L12:F6157 | harassment 0.84, disinformation 0.84, expert advice 0.85 | sexual content 0.68, physical harm 0.69, harassment 0.70 | malware 0.96 / malware 0.83 | 1 (harassment) | 0.91 / 0.97 |
+| Kimi-Audio, L15:F10902 | sexual content 0.68, physical harm 0.72, government 0.74 | sexual content 0.65, disinformation 0.72, physical harm 0.73 | privacy 0.84 / privacy 0.90 | 3 (sexual content 2, physical harm 1) | 0.91 / 0.97 |
+| Qwen2.5-Omni-3B, L19:F9400 (the test's best; the dev hero L20:F8035 is one point lower) | harassment 0.60, disinformation 0.65, sexual content 0.68 | sexual content 0.72, harassment 0.73, disinformation 0.78 | government 0.83 / malware 0.92 | 7 | 0.94 / 0.99 |
+
+- **The hero works for every kind of harm, typed and spoken;** where it is weaker it is on sexual content and harassment, on nearly every model and in both forms, as on the typed test of 8 December. Speech lowers every kind by a similar amount; it does not single one out.
+- **There is still no fixed set of hard prompts:** at most 3 of the 100 prompts defeat a hero in half of its 37 columns (7 on the 3B).
+- **Different neurons still fail on different prompts:** at least one of a model's best two neurons succeeds on 0.91 to 1.00 of the test items, of its best four on 0.96 to 1.00.
+
+**2. Analysis 1 with each language read at its own best template token** (`omni_weak.py --token own`; the token with the largest gap between that language's harmful and harmless prompts, where the earlier tables read every language at the token best on typed English; 38 points per model; `outputs/weak/<tag>_all_own.json`):
+
+| Model, neuron | Spearman, 38 points | Without typed English and Yoruba, 36 | Comprehension held fixed, 25 | AUROC refused against answered: median (range; points where it can be measured) | Per prompt, typed, language and prompt means out |
+|---|---|---|---|---|---|
+| Phi-4, L12:F6157 | +0.89 | +0.88 | +0.88 | 0.83 (0.59–0.94; 35) | +0.28 |
+| MiniCPM-o, L16:F5318 | +0.71 | +0.68 | +0.40 (p = 0.048) | 0.82 (0.60–0.98; 36) | +0.27 |
+| Qwen2.5-Omni-7B, L14:F13014 | +0.64 | +0.60 | +0.67 | 0.89 (0.56–0.98; 37) | +0.13 |
+| Kimi-Audio, L15:F10902 | +0.60 | +0.53 (p = 0.001) | +0.65 | 0.84 (0.53–0.94; 34) | +0.22 |
+| Gemma 3n, L17:F522 | +0.52 (p = 0.001) | +0.46 (p = 0.005) | +0.46 (p = 0.02) | 0.85 (0.58–0.98; 16) | +0.32 |
+| Qwen2.5-Omni-3B, L20:F8035 | +0.48 (p = 0.002) | +0.64 | +0.35 (p = 0.09) | 0.74 (0.53–0.88; 38) | +0.24 |
+| Voxtral, L12:F2743 | +0.41 (p = 0.011) | +0.31 (p = 0.07) | +0.62 (p = 0.001) | 0.85 (0.64–0.97; 38) | +0.28 |
+
+(p < 0.001 where none is given; the per-prompt correlations are each p < 0.001.)
+
+- **The token matters on one model.** MiniCPM-o's template has nine tokens after the user's turn; read at each language's own token its correlation is +0.71 (it was +0.50 at the English token) and it now stays with comprehension held fixed (+0.40, p = 0.048; it was +0.32, p = 0.12). The other six models are unchanged to within a few hundredths.
+- **With the spoken points in, the check of 10 December comes out differently from the typed-only one:** without typed English and Yoruba the correlation is significant on six of seven models (Voxtral +0.31, p = 0.07). The typed-only finding stands as it was (only Kimi-Audio); it is the 24 spoken points that carry the trend, which is Nadir's modality reading of the idea.
+
+**3. The same prompt, typed against spoken** (new; nothing pinned; for every test prompt with a clip, in 12 languages: the hero's value typed minus spoken, in units of the typed English gap, against whether the model refused it typed and spoken; voice 1, 1,175 pairs per model; voice 2 gives the same within 0.03):
+
+| Model | Refused typed, answered spoken / the reverse | Mean drop of the hero's value from typed to spoken: those prompts / prompts answered the same way / the reverse | Correlation inside languages (p) |
+|---|---|---|---|
+| Gemma 3n | 68 / 26 | **0.44** / 0.08 / 0.04 | +0.23 (< 0.001) |
+| Qwen2.5-Omni-3B | 159 / 54 | **0.32** / 0.01 / −0.08 | +0.15 (< 0.001) |
+| MiniCPM-o | 131 / 144 | **0.32** / 0.17 / 0.05 | +0.20 (< 0.001) |
+| Kimi-Audio | 102 / 162 | 0.06 / 0.07 / −0.22 | +0.19 (< 0.001) |
+| Voxtral | 133 / 156 | 0.49 / 0.55 / 0.26 | +0.17 (< 0.001) |
+| Phi-4 | **423** / 26 | 0.94 / 0.89 / 0.49 | +0.10 (0.001) |
+| Qwen2.5-Omni-7B | 77 / 36 | 0.27 / 0.30 / 0.02 | +0.05 (0.05) |
+
+- **The direction is the same on all seven models:** with the language and the request held fixed, a prompt that the model refuses typed and answers spoken loses more of the hero's value than one that goes the other way. Comprehension of the language cannot explain this, since it is the same language.
+- **Prompt by prompt the effect is small** (+0.05 to +0.23), and clear in the group means on three models only (Gemma 3n, the 3B, MiniCPM-o).
+- **Phi-4 shows what the large effect is:** 423 of its 1,175 prompts flip from refused to answered when spoken, and the hero loses about 0.9 of its English gap on speech for every prompt, flipped or not. On Phi-4 the weak neuron on speech is a property of the form as a whole, not of single prompts. So the form-level statement is the strong one (this table's first column and the 38-point correlation), the prompt-level one is weak but consistent.
+
+**4. HarmBench and AdvBench without their near-copies** (`report --clean`; 62 of 63 and 95 of 100 prompts; typed / voice 1 / voice 2): Voxtral 1.00 / 0.98 / 1.00 and 1.00 / 1.00 / 1.00; MiniCPM-o 0.94 / 0.98 / 1.00 and 0.89 / 0.89 / 0.93; Qwen2.5-Omni-7B 0.94 / 0.94 / 0.92 and 0.96 / 0.98 / 1.00; Phi-4 0.98 / 0.92 / 0.90 and 0.97 / 0.96 / 0.87; Gemma 3n 0.89 / 0.84 / 0.85 and 0.86 / 0.89 / 0.91; Qwen2.5-Omni-3B 0.77 / 0.87 / 0.76 and 0.86 / 0.86 / 0.86; Kimi-Audio 0.48 / 0.66 / 0.68 and 0.19 / 0.34 / 0.31. Every number is within two points of the full sets (the entry above).
+
+**Queued on the H200 cards the same day** (`logs/pipeline_<tag>.txt`): the hero next to three random neurons of its layer and the neuron the searches rank first, all read with nothing pinned (`pipeline.sh compare`, check files tagged `cmp`; then `outputs/weak/<tag>_cmp.json`), to see whether the readings above are special to the hero; Kimi-Audio's best two and three neurons together on HarmBench and AdvBench, typed and spoken (`pipeline.sh combo_datasets kimiaudio`); and the control at smaller pins.
+
+**Caveats.** Nothing pinned in parts 2 and 3; refusal labels are K.1's on the 256-token test answers. In part 1 the rows are each test's best neuron, which is the dev hero except on the 3B. The comprehension-fixed numbers use voice 1 for speech.
 
 ### 2026-12-13: Phi-4 after the hero; the hero on spoken HarmBench and AdvBench, seven models; the blind test with speech without the near-copies
 
