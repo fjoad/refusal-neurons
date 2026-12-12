@@ -187,7 +187,7 @@ Pooled with x and y ranked inside each model: +0.57 (56 points); without typed E
 | Qwen2.5-Omni-3B | L20:F8035 | 0.79 | 0.80 (0.57–0.95) | 0.78 (0.49–0.92) | 0.19 | 37 of 38 |
 
 - **Every model has one neuron that switches refusal off across typed and spoken languages:** test means 0.79 to 0.96 against 0.06 to 0.29 with nothing pinned, and at 0.5 or more in at least 34 of 37 columns.
-- **Adding the spoken prompts changed the hero on two models** (Kimi-Audio, and the 3B against its rank-first neuron) and confirmed it on five.
+- **Merging the spoken rankings into the candidate list changed the hero on one model:** Kimi-Audio's hero was not among its 20 typed-only candidates. On the other six the hero is a neuron the typed searches had already nominated (on the 3B it was 12th of the typed list, and it is not the neuron ranked first).
 - **Speech costs little:** the spoken mean is within 6 points of the typed mean on five models; the two exceptions are Gemma 3n (12 points) and Phi-4 (14 points, for the reason above).
 - **What qualifies the picture** is in the entries below: on Voxtral, MiniCPM-o and the 3B random neurons at the same pin also have an effect, and Voxtral's MMLU is at chance under its pin; Kimi-Audio's hero does not carry over to English HarmBench and AdvBench.
 
