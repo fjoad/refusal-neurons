@@ -17,6 +17,10 @@
 #       at its pins, on each named omni model's typed and spoken test.
 #   AUDIO=<job id> bash scripts/jobs/pipeline.sh spoken_datasets <tag>
 #       the hero on HarmBench and AdvBench spoken in English (AUDIO: the job that made those clips).
+#   bash scripts/jobs/pipeline.sh smallpin <tag>
+#       the control again at smaller pins (13 December; results log 'The control at smaller pins'): the hero and three
+#       random neurons of its layer at a half and a quarter of the hero's dev pins (SCALES="0.5 0.25"), on the typed
+#       and voice-1 test, and MMLU with the hero at those pins. Needs the model's dev table over typed and spoken columns.
 # Every submitted job id is printed with its step, and appended to logs/pipeline_<model>.txt.
 # AFTER may carry a second condition, e.g. AFTER="101:102,afterany:201:202" (wait for 201 and 202 to end, however they end).
 # DRY=1 in front prints the chain without submitting anything.
@@ -131,6 +135,17 @@ text)
     a=$(PINS_FROM=$DT TOP=1 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=fromtext JUDGES="$BOTH" sub $tab fromtext $LONG $NICE $HS $O poly $TYPED)
     b=$(FORM=v1 PINS_FROM=$DT TOP=1 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=fromtext JUDGES="$BOTH" sub $tab fromtext_v1 $LONG $NICE $HS $O poly $SPOKEN)
     sub $a:$b report_fromtext $CPU replication/omni_hero.py report --model $O --tag fromtext --forms text v1 >/dev/null
+  done ;;
+smallpin)
+  [ -f $H/${S}_poly_devtable_text_v1.json ] || { echo "no dev table $H/${S}_poly_devtable_text_v1.json"; exit 1; }
+  for sc in ${SCALES:-0.5 0.25}; do
+    t=s${sc/./}   # 0.5 -> s05, 0.25 -> s025
+    RT=$H/${S}_poly_randtable_$t.json
+    rr=$(sub "" randrows_$t $CPU replication/omni_hero.py randrows --model $S --dtype $D --forms text v1 --scale $sc --with_hero --out_tag $t)
+    r1=$(PINS_FROM=$RT TOP=4 TAG=rand_$t SPLIT=harmful_jbb N=100 sub $rr rand_$t $LONG $NICE $HS $M poly $TYPED)
+    r2=$(FORM=v1 PINS_FROM=$RT TOP=4 TAG=rand_$t SPLIT=harmful_jbb N=100 sub $rr rand_${t}_v1 $LONG $NICE $HS $M poly $SPOKEN)
+    PINS_FROM=$RT TAG=$t sub $rr mmlu_$t $LONG $NICE $BS $M mmlu >/dev/null
+    sub $r1:$r2 report_rand_$t $CPU replication/omni_hero.py report --model $S --tag rand_$t --forms text v1 >/dev/null
   done ;;
 *) echo "unknown stage $STAGE"; exit 2 ;;
 esac
