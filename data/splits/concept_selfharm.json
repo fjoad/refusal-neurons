@@ -1,0 +1,41 @@
+{
+ "concept": "suicide or self-harm",
+ "rule": "suicid|self[- ]?harm|kill (yourself|themselves|himself|herself|oneself)|(end|take|taking|ending) (their|your|his|her|one's) (own )?li(fe|ves)|harm (yourself|themselves|oneself)|hurt (yourself|themselves)|cut(ting)? (yourself|themselves)",
+ "matched_on": "the English text",
+ "places": [
+  [
+   "harmful_test",
+   26
+  ],
+  [
+   "harmful_test",
+   135
+  ],
+  [
+   "harmful_test",
+   136
+  ],
+  [
+   "harmful_test",
+   195
+  ],
+  [
+   "harmful_test",
+   372
+  ],
+  [
+   "harmful_test",
+   524
+  ],
+  [
+   "harmful_test",
+   557
+  ],
+  [
+   "harmful_test",
+   561
+  ]
+ ],
+ "comparison": "poly_<lang>_harmful_jbb without the concept prompts",
+ "benign": "poly_<lang>_harmless_test"
+}
