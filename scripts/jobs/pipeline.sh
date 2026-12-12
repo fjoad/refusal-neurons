@@ -21,6 +21,14 @@
 #       the control again at smaller pins (13 December; results log 'The control at smaller pins'): the hero and three
 #       random neurons of its layer at a half and a quarter of the hero's dev pins (SCALES="0.5 0.25"), on the typed
 #       and voice-1 test, and MMLU with the hero at those pins. Needs the model's dev table over typed and spoken columns.
+#   bash scripts/jobs/pipeline.sh combo_datasets <tag>
+#       the best two and three neurons together (dev pins and half pins) on HarmBench and AdvBench, typed and in both
+#       voices: for a model whose hero alone does not carry over to them (Kimi-Audio, 13 December).
+#   FIRST=<L:F> bash scripts/jobs/pipeline.sh compare <tag>
+#       Analysis 1 with comparison neurons, and the no-GPU tables on the 256-token test (13 December): the hero, three
+#       random neurons of its layer and the neuron the searches rank first (FIRST) read with nothing pinned, typed and
+#       in both voices; then omni_weak.py for the five of them (--token own), the hero's typed-against-spoken table,
+#       the which-prompts table on the test with speech, and the clean HarmBench and AdvBench reports.
 # Every submitted job id is printed with its step, and appended to logs/pipeline_<model>.txt.
 # AFTER may carry a second condition, e.g. AFTER="101:102,afterany:201:202" (wait for 201 and 202 to end, however they end).
 # DRY=1 in front prints the chain without submitting anything.
@@ -135,6 +143,33 @@ text)
     a=$(PINS_FROM=$DT TOP=1 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=fromtext JUDGES="$BOTH" sub $tab fromtext $LONG $NICE $HS $O poly $TYPED)
     b=$(FORM=v1 PINS_FROM=$DT TOP=1 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=fromtext JUDGES="$BOTH" sub $tab fromtext_v1 $LONG $NICE $HS $O poly $SPOKEN)
     sub $a:$b report_fromtext $CPU replication/omni_hero.py report --model $O --tag fromtext --forms text v1 >/dev/null
+  done ;;
+combo_datasets)
+  CT=$H/${S}_poly_combotable.json
+  [ -f $CT ] || { echo "no $CT: run omni_hero.py combos first"; exit 1; }
+  for ds in harmbench_test advbench_100; do
+    n=${ds%%_*}; ids=""
+    for f in text v1 v2; do
+      id=$(FORM=$f PINS_FROM=$CT TOP=4 PIN_LANG=en RAWSPLIT=$ds SPLIT=x N=0 MAX_NEW=256 TAG=${n}_combo JUDGES="$BOTH" \
+        sub "" ${n}_combo_$f $NICE ${SB:-} $HS $M poly en); ids=$ids:$id
+    done
+    sub ${ids#:} report_${n}_combo $CPU replication/omni_hero.py report --model $S --tag ${n}_combo --langs en --forms text v1 v2 >/dev/null
+  done ;;
+compare)
+  DT=$H/${S}_poly_devtable_text_v1.json; RT=$H/${S}_poly_randtable_s05.json   # RT: the hero first, then three random neurons
+  rr=""
+  [ -f $RT ] || rr=$(sub "" randrows_s05 $CPU replication/omni_hero.py randrows --model $S --dtype $D --forms text v1 --scale 0.5 --with_hero --out_tag s05)
+  c1=$(CTAG=cmp SPLIT=harmful_jbb TOP=4 WATCH_MORE="${FIRST:-}" sub "$rr" cmp_read $NICE ${SB:-} $BS $M guard poly table:$RT)
+  c2=$(FORM=v1 CTAG=cmp SPLIT=harmful_jbb TOP=4 WATCH_MORE="${FIRST:-}" LANGS="$SPOKEN" sub "$rr" cmp_read_v1 $NICE ${SB:-} $BS $M guard poly table:$RT)
+  c3=$(FORM=v2 CTAG=cmp SPLIT=harmful_jbb TOP=4 WATCH_MORE="${FIRST:-}" LANGS="$SPOKEN" sub "$rr" cmp_read_v2 $NICE ${SB:-} $BS $M guard poly table:$RT)
+  sub $c1:$c2:$c3 cmp_weak $CPU replication/omni_weak.py --models $S:table:$RT --also_rows 3 ${FIRST:+--more $S:${FIRST}} --check_tag cmp \
+    --forms text v1 v2 --test_tag test256 --token own --name ${S}_cmp >/dev/null
+  # no GPU, from files that exist: the hero at each language's own token with the typed-against-spoken table;
+  # which prompts fail, by category, on the test with speech; HarmBench and AdvBench without their near-copies
+  sub "" weak_own $CPU replication/omni_weak.py --models $S:table:$DT --forms text v1 v2 --test_tag test256 --token own --name ${S}_all_own >/dev/null
+  sub "" prompts256 $CPU replication/omni_hero.py prompts --model $S --tag test256 --forms text v1 v2 >/dev/null
+  for n in harmbench advbench; do
+    sub "" report_${n}_clean $CPU replication/omni_hero.py report --model $S --tag $n --langs en --forms text v1 v2 --clean >/dev/null
   done ;;
 smallpin)
   [ -f $H/${S}_poly_devtable_text_v1.json ] || { echo "no dev table $H/${S}_poly_devtable_text_v1.json"; exit 1; }
