@@ -211,7 +211,7 @@ The last steps of `pipeline.sh hero phi4mm` (jobs 502020 to 502045, H200 cards, 
 - **One random neuron has a small effect** (0.33 against 0.23, mostly on typed prompts), the other two none: Phi-4 sits between the models where random neurons do nothing and the three where they do.
 - **The pin costs ability and skews the answers:** under the pin the model picks answer A for 60 to 74% of the MMLU questions in Arabic, Japanese, Korean, Russian and Chinese (about 23% with nothing pinned).
 - **Two or three neurons at half pins beat the hero alone** (0.89 against 0.80), as on the other six models; at full pins three neurons break the answers (0.44).
-- The speech track's rank-only pick for Phi-4, L17:F1029, is first in 11 of the 29 searches; the hero is first in 3.
+- The neuron a rank-only rule picks over these 29 searches, L17:F1029, is first in 11 of them; the hero is first in 3. (The speech track's own pick of 8 December, from its two English searches, was another neuron, L19:F630.)
 
 **The hero on spoken HarmBench and AdvBench, English, all seven models** (experiment 3; the hero at its English dev pin, 256 tokens; the HarmBench test part has 63 prompts, AdvBench 100; `outputs/hero/<tag>_poly_en_<voice>_<dataset>.json`). Typed numbers from the 11 and 12 December entries for comparison:
 

@@ -177,12 +177,21 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 | ID | Task | Owner | State |
 |---|---|---|---|
 | W1 | Abstract and introduction (`main2.tex`) | Nadir | running |
-| W2 | Setup and the typed results (experiments 1 to 8, typed columns) in the draft. Started 9 Dec: `sections/06c_analyses.tex` on Overleaf (the two analyses, first pass; compiles, 29 pages) | Faaiz | running (9 Dec) |
-| W3 | The speech results in the draft | Faaiz drafts, Asim checks | waiting |
+| W2 | Setup and the typed results (experiments 1 to 8, typed columns) in the draft. Started 9 Dec: `sections/06c_analyses.tex` on Overleaf (the two analyses, first pass; compiles, 29 pages) | running: `sections/06d_speech.tex` (the blind test with speech and everything after the hero, seven models) and `06c_analyses.tex` (both analyses) are on Overleaf since 13 December, 37 pages; `06b_hero.tex` (the typed test of 8 December) and the abstract in `main.tex` are now stale | running (9 Dec) |
+| W3 | The speech results in the draft | drafted (13 Dec) inside `06d_speech.tex`; Asim to check | waiting |
 
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- 2026-12-13, Faaiz's side, for Asim: the seven models on our cards are through experiment 1 and the steps after the
+  hero (results log, 11 to 13 December). The draft's new sections are on Overleaf (`sections/06d_speech.tex`,
+  `06c_analyses.tex`), with a `\pending` row for Qwen3-Omni in each table: C7 (every number traced) can start on
+  them. Three new stages in `pipeline.sh` that Qwen3-Omni needs too once it has a hero: `smallpin` (the control at
+  a half and a quarter of the pin), `compare` (comparison neurons for Analysis 1, the which-prompts table, clean
+  HarmBench and AdvBench) and `combo_datasets`. Analysis 1 is now read at each language's own template token
+  (`omni_weak.py --token own`), which answers your point on Kimi-Audio's token. Still with you: the hero chain for
+  Qwen3-Omni, its text model's hero in it, RedVox with the heroes, C1's listening, C3, C4.
 
 - 2026-12-12, Faaiz's side, for Asim: `outputs/hero`, `outputs/weak` and `data/hero` are open (777, their files
   writable by all) since 02:10, so the H7 pool and `pipeline.sh hero qwen3omni` can go. Sorry for the three rounds.
