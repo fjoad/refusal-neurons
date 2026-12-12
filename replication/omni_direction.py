@@ -31,6 +31,7 @@ import argparse
 import json
 import math
 import time
+from contextlib import contextmanager
 
 import torch
 
@@ -48,9 +49,62 @@ def forward(model, batch):
     return model(**batch, use_cache=False).logits[:, -1]
 
 
+STACK = {"copies": 1, "size": None}  # set by mean_activations when a block's stream is a stack of copies (Gemma 3n)
+
+
+@contextmanager
+def stacked_intervention(blocks, direction, layer=None):
+    """arditi.intervention for a stream kept as several parallel copies, [copies, batch, tokens, size] (Gemma 3n's
+    alternating updates: the layers read and write copy 0, the others are corrected from it, and the answer is
+    read from all of them). The direction is one vector over all copies, [copies * size], and is removed from, or
+    added to, the stacked stream as a whole. What a layer's attention and MLP write goes to copy 0 only, so there
+    the direction's part for copy 0 is used. (Until 13 December the direction was read from copy 0 alone and then
+    removed from every copy as if they shared one basis; in English that changed nothing.)"""
+    vector = unit_direction(direction) if layer is None else direction.detach().to(dtype=torch.float64)
+    handles, cache = [], {}
+
+    def transform(h):
+        key = (h.device, h.dtype, h.ndim)
+        size = h.shape[-1]
+        if h.ndim == 4:
+            if key not in cache:
+                cache[key] = vector.to(h).view(h.shape[0], 1, 1, size)
+            v = cache[key]
+            return h - (h * v).sum(dim=(0, 3), keepdim=True) * v if layer is None else h + v
+        if key not in cache:
+            cache[key] = vector[:size].to(h)
+        v = cache[key]
+        return h - (h * v).sum(dim=-1, keepdim=True) * v if layer is None else h + v
+
+    def pre_hook(module, args, kwargs):
+        if args:
+            return (transform(args[0]), *args[1:]), kwargs
+        return args, {**kwargs, "hidden_states": transform(kwargs["hidden_states"])}
+
+    def output_hook(module, args, output):
+        if isinstance(output, tuple):
+            return (transform(output[0]), *output[1:])
+        return transform(output)
+
+    try:
+        for i in (range(len(blocks)) if layer is None else [layer]):
+            handles.append(blocks[i].register_forward_pre_hook(pre_hook, with_kwargs=True))
+            if layer is None:
+                handles.append(blocks[i].self_attn.register_forward_hook(output_hook))
+                handles.append(blocks[i].mlp.register_forward_hook(output_hook))
+        yield
+    finally:
+        for handle in handles:
+            handle.remove()
+
+
 def remove(model, direction=None, layer=None):
-    """arditi.intervention on this model's decoder layers, wherever they are."""
-    return intervention(model, direction, layer, blocks=omni.layers_of(model))
+    """arditi.intervention on this model's decoder layers, wherever they are. A direction over a stacked stream
+    (its length is copies * size) goes through stacked_intervention."""
+    blocks = omni.layers_of(model)
+    if direction is not None and STACK["copies"] > 1 and direction.numel() == STACK["copies"] * STACK["size"]:
+        return stacked_intervention(blocks, direction, layer)
+    return intervention(model, direction, layer, blocks=blocks)
 
 
 def make_batches(model, proc, form, prompts, bs):
@@ -83,7 +137,8 @@ def mean_activations(model, batches):
         def hook(module, args, kwargs):
             h = args[0] if args else kwargs["hidden_states"]
             if h.ndim == 4:  # Gemma 3n keeps several parallel copies of the stream, [copies, batch, tokens, size]:
-                h = h[0]     # the first is the one the layers read and write (altup_active_idx = 0)
+                STACK["copies"], STACK["size"] = h.shape[0], h.shape[-1]   # the direction is taken over all of them,
+                h = h.permute(1, 2, 0, 3).reshape(h.shape[1], h.shape[2], -1)  # laid end to end: [batch, tokens, copies * size]
             if means[0] is None:
                 means[0] = torch.zeros(N_POST, len(blocks), h.shape[-1], dtype=torch.float64)
             means[0][:, layer].add_(h[:, -N_POST:].detach().to(device="cpu", dtype=torch.float64).sum(dim=0) / n)
