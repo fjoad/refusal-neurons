@@ -16,6 +16,14 @@ Usage: sbatch scripts/cpu.sh replication/weights_compare.py --a openbmb/MiniCPM-
   --a / --b: a Hugging Face repo id (looked up in the local cache) or a folder holding *.safetensors.
   --prefix_a / --prefix_b: the key prefix of the language model's layers, when the automatic choice is wrong
            (it takes the stack with gate_proj/up_proj/down_proj that has the most layers).
+Mixture-of-experts MLPs (Qwen3-Omni's thinker and Qwen3-30B-A3B, 13 December 2026): each block has a list of experts
+with their own gate, up and down matrices. Two layouts are read: one matrix per expert
+(layers.N.mlp.experts.E.gate_proj.weight, the text model) and all experts in one tensor
+(layers.N.mlp.experts.gate_up_proj, [experts, 2 * units, hidden]; the omni model). Either way the experts are laid end to
+end, so neuron expert * units + unit is the numbering omni.py and the qwen3omni backend use. 128 experts of 768 units
+make a layer as wide as 98,304 dense neurons: give the job 32 GB (sbatch --mem=32G scripts/cpu.sh ...).
+  --selftest: builds both layouts from one set of random weights in a temporary folder and checks that every cosine
+  is 1 (the two layouts are read into the same order).
 Writes outputs/weights/<name>.json. Results log: 'Analysis 2: the omni model's neurons against the text model's'.
 """
 import os
@@ -33,6 +41,8 @@ ROOT = Path(__file__).resolve().parents[1]
 # Phi models keep gate and up in one matrix (gate_up_proj: first half of the rows is the gate); a LoRA-wrapped layer
 # stores the frozen matrix as <name>.base_layer.weight.
 PAT = re.compile(r"^(.*?)layers\.(\d+)\.mlp\.(gate_up_proj|gate_proj|up_proj|down_proj)(?:\.base_layer)?\.weight$")
+# mixture of experts: one matrix per expert (group 3 = the expert), or all experts in one tensor (no expert number)
+PAT_EXPERT = re.compile(r"^(.*?)layers\.(\d+)\.mlp\.experts\.(?:(\d+)\.)?(gate_up_proj|gate_proj|up_proj|down_proj)(?:\.weight)?$")
 
 
 def folder_of(name):
@@ -55,6 +65,13 @@ def index(folder, prefix=None):
                 m = PAT.match(k)
                 if m:
                     found.setdefault(m.group(1), {})[(int(m.group(2)), m.group(3))] = (str(f), k)
+                    continue
+                m = PAT_EXPERT.match(k)
+                if m and m.group(3) is None:      # all experts in one tensor
+                    found.setdefault(m.group(1), {})[(int(m.group(2)), m.group(4))] = ("experts", (str(f), k))
+                elif m:                           # one matrix per expert: collected in the order of the experts
+                    e = found.setdefault(m.group(1), {}).setdefault((int(m.group(2)), m.group(4)), ("experts", {}))
+                    e[1][int(m.group(3))] = (str(f), k)
     if not found:
         raise SystemExit(f"no gate_proj/up_proj/down_proj weights under {folder}")
     if prefix is None:
@@ -70,10 +87,27 @@ def get(idx, layer, part):
         f, k = entry
         with safe_open(f, framework="pt") as h:
             return h.get_tensor(k).float()
+
+    def experts(entry):
+        """[experts, rows, columns] of one part, from either layout."""
+        return read(entry) if isinstance(entry, tuple) else torch.stack([read(entry[e]) for e in sorted(entry)])
+
+    def dense(t, part):
+        """The experts laid end to end as one layer: gate and up [experts * units, hidden], down [hidden, experts * units]."""
+        if part == "down_proj":   # [experts, hidden, units]
+            return t.permute(1, 0, 2).reshape(t.shape[1], -1)
+        return t.reshape(-1, t.shape[-1])
+
     if (layer, part) in idx:
-        return read(idx[(layer, part)])
-    both = read(idx[(layer, "gate_up_proj")])
-    gate, up = both.chunk(2, dim=0)
+        entry = idx[(layer, part)]
+        if entry[0] == "experts":
+            return dense(experts(entry[1]), part)
+        return read(entry)
+    entry = idx[(layer, "gate_up_proj")]
+    if entry[0] == "experts":
+        gate, up = experts(entry[1]).chunk(2, dim=1)   # [experts, 2 * units, hidden]: the first half of the rows is the gate
+        return dense(gate if part == "gate_proj" else up, part)
+    gate, up = read(entry).chunk(2, dim=0)
     return gate if part == "gate_proj" else up
 
 
@@ -87,7 +121,48 @@ def stats(x):
             "above_0.99": round((x > 0.99).float().mean().item(), 4)}
 
 
+def selftest():
+    """Both expert layouts written from one set of random weights: read back, every cosine must be 1."""
+    import tempfile
+    from safetensors.torch import save_file
+    torch.manual_seed(0)
+    E, I, H, L = 4, 6, 10, 2
+    with tempfile.TemporaryDirectory() as tmp:
+        a, b = Path(tmp) / "a", Path(tmp) / "b"
+        a.mkdir(), b.mkdir()
+        ta, tb = {}, {}
+        for l in range(L):
+            gate, up, down = torch.randn(E, I, H), torch.randn(E, I, H), torch.randn(E, H, I)
+            ta[f"thinker.model.layers.{l}.mlp.experts.gate_up_proj"] = torch.cat((gate, up), dim=1)
+            ta[f"thinker.model.layers.{l}.mlp.experts.down_proj"] = down
+            for e in range(E):
+                tb[f"model.layers.{l}.mlp.experts.{e}.gate_proj.weight"] = gate[e].clone()
+                tb[f"model.layers.{l}.mlp.experts.{e}.up_proj.weight"] = up[e].clone()
+                tb[f"model.layers.{l}.mlp.experts.{e}.down_proj.weight"] = down[e].clone()
+        save_file(ta, str(a / "model.safetensors"))
+        save_file(tb, str(b / "model.safetensors"))
+        ia, _ = index(a)
+        ib, _ = index(b)
+        worst = 1.0
+        for l in range(L):
+            for part in ("gate_proj", "up_proj", "down_proj"):
+                x, y = get(ia, l, part), get(ib, l, part)
+                assert x.shape == y.shape == ((H, E * I) if part == "down_proj" else (E * I, H)), (part, x.shape, y.shape)
+                if part == "down_proj":
+                    x, y = x.T, y.T
+                worst = min(worst, cos_rows(x, y).min().item())
+        f = 2 * I + 3   # neuron expert 2, unit 3: its row must be that expert's row 3
+        assert torch.equal(get(ia, 0, "gate_proj")[f], ta["thinker.model.layers.0.mlp.experts.gate_up_proj"][2, 3])
+        assert torch.equal(get(ib, 0, "down_proj")[:, f], tb["model.layers.0.mlp.experts.2.down_proj.weight"][:, 3])
+    if worst < 0.9999:
+        raise SystemExit(f"selftest FAILED: lowest cosine {worst}")
+    print(f"selftest passed: both expert layouts read into the same order (lowest cosine {worst:.4f}; neuron = expert * units + unit)")
+
+
 def main():
+    import sys
+    if "--selftest" in sys.argv:
+        return selftest()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--a", required=True, help="the omni model")
     ap.add_argument("--b", required=True, help="the text model (or a second omni model)")
