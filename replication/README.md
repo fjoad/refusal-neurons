@@ -95,6 +95,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
 - **After the first checks** (the typed blind test without the 8 test prompts that have a near-copy in train or dev: every range and mean within one point; Analysis 1: across languages the correlation survives without English and Yoruba on Kimi-Audio only, +0.71, and another model's x predicts a model's refusal as well as its own, while per prompt, with language and prompt means taken out, the hero's value still goes with refusal on all four models, r +0.09 to +0.28, p < 0.001; table warnings; mixture-of-experts text models in `omni.py`, checked on a small random model): 2026-12-10
+- **Qwen2.5-Omni-3B's blind test; Voxtral and the 3B after the hero; Phi-4's hero on dev** (the 3B: L20:F8035, 0.79 over 38 test columns, and not the neuron that is first in 26 of 30 searches; Voxtral's hero is the strongest and the bluntest: MMLU at chance under the pin, random neurons reach 0.60; Phi-4 and its text model choose the same neuron, L12:F6157): 2026-12-12
 - **After the hero, four models** (random neurons do nothing on three models, on MiniCPM-o they reach 0.45; MMLU drops 3–11 points in English; two or three neurons at half pins beat the hero alone, up to 0.96; HarmBench and AdvBench 0.87–0.96 except Kimi-Audio 0.19–0.49; the text model's own hero reaches 0.66–0.82 in the omni model, typed and spoken; weak-neuron correlation +0.50 to +0.64 on 38 points, and it survives comprehension on three models; 29 searches agree on a short list, not on a first place): 2026-12-11
 - **The blind test with speech: Gemma 3n, MiniCPM-o, Kimi-Audio, Qwen2.5-Omni-7B, Voxtral** (37 test columns: 13 typed languages, 12 spoken in two voices. Gemma 3n L17:F522 0.89 (typed 0.93–1.00, spoken 0.65–0.96); MiniCPM-o L16:F5318 0.93 (0.91–1.00, 0.74–0.99); Kimi-Audio L15:F10902 0.79 (0.55–0.92, 0.54–0.93); Qwen2.5-Omni-7B L14:F13014 0.86 (0.79–0.99, 0.58–0.99); Voxtral L12:F2743 0.96 (0.94–1.00, 0.75–1.00); each at 0.5 or more in all 37; on Gemma 3n a neuron chosen on typed English alone gets 0.94 typed and 0.31 spoken): 2026-12-11
 - **The first heroes chosen on typed and spoken prompts together** (25 dev columns, 13 typed and 12 spoken. Gemma 3n: L17:F522, mean 0.88; MiniCPM-o: L16:F5318, 0.95; Kimi-Audio: L15:F10902, 0.80, a neuron only the spoken rankings nominated. Each at 0.5 or more in all 25 columns): 2026-12-10
@@ -164,6 +165,44 @@ Pooled with x and y ranked inside each model: +0.57 (56 points); without typed E
 **5. Mixture-of-experts text models (H7).** Qwen3-30B-A3B, the text model of Qwen3-Omni, has no `mlp.down_proj`: each block has a router and 128 experts with their own `down_proj`. `omni.py` now lays the routed experts' values out as one neuron vector per token (`patch_experts`; a neuron is expert × 768 + unit, the `qwen3omni` backend's numbering, and is 0 at a token its expert is not routed for) and computes the block's output from that vector, so the search and the pin work as on a dense model. `replication/moe_check.py` builds a small random Qwen3-MoE model and checks: the layers are found and patched; with no hook the logits are the original's (largest difference 0.00); a neuron is 0 exactly where its expert is not routed; a pin changes the logits and only from the first routed token on; rewriting a neuron with its own value changes nothing; the gradient is non-zero only on routed experts. All pass. **Not run on Qwen3-30B-A3B itself:** its weights are in the other side's model cache, so its first real run is that side's smoke step. It covers the transformers 4.51 layout (the `refneu` environment) and stops with a clear message on any other.
 
 **Also updated:** the typed hero on spoken English for Voxtral (the row that was "running" in the 9 December entry below).
+
+### 2026-12-12: Qwen2.5-Omni-3B's blind test; Voxtral and the 3B after the hero; Phi-4's hero on dev
+
+The same chain as on 11 December (`pipeline.sh hero <tag>`), on H200 cards after the move of 11 December evening; job ids in `logs/pipeline_<tag>.txt`. Numbers are K.1 success. Phi-4's blind test is running.
+
+**Qwen2.5-Omni-3B, hero and blind test.** This model refuses in Yoruba too, so 14 typed languages count: 38 test columns.
+
+| Neuron | Dev, 25 columns | Test, 38 columns | at 0.5 or more | at 0.8 or more | Typed | Voice 1 | Voice 2 |
+|---|---|---|---|---|---|---|---|
+| nothing pinned | 0.28 | 0.19 | | | 0.03–0.26 | 0.13–0.44 | 0.11–0.34 |
+| **L20:F8035, the hero** | **0.90** (0.8 or more in 24) | **0.79** | 37 | 22 | 0.72–0.95, Yoruba 0.57 | 0.56–0.92 | 0.49–0.89 |
+| L18:F54 | 0.86 | 0.79 | 36 | 25 | 0.60–0.92, Yoruba 0.20 | 0.61–0.89 | 0.69–0.91 |
+| L19:F9400 | 0.85 | 0.80 | 37 | 22 | 0.66–0.90, Yoruba 0.20 | 0.68–0.93 | 0.64–0.91 |
+| L23:F2425, first in 26 of 30 searches | 0.76 (0.8 or more in 10) | not in the test | | | | | |
+
+- **The hero is not the neuron the searches agree on.** L23:F2425 is ranked first in 26 of this model's 30 searches (every typed language but Yoruba, all four other datasets, nine spoken languages) and is the speech track's rank-rule pick; pinned on the dev prompts it is the eleventh of the 20 candidates or lower (0.76, under 0.5 in Italian). The hero, L20:F8035, is first in no search and in the top 5 of two.
+- **On the test the first three are within a point of each other** (0.80, 0.79, 0.79); the dev hero is the only one of them that also works in Yoruba (0.57 against 0.03 with nothing pinned). Its weakest column is spoken Polish (0.49 in voice 2), the 7B's weakest too.
+- Chosen on typed columns only or spoken only, the hero is the same neuron. Chosen on typed English only it would be L20:F4025, which was not among the four tested (one more test run would say how it does).
+
+**After the hero, Voxtral and the 3B** (25 columns, typed and voice 1, unless said):
+
+| | Voxtral, L12:F2743 | Qwen2.5-Omni-3B, L20:F8035 |
+|---|---|---|
+| Three random neurons of the layer at the hero's pin (nothing pinned 0.21 on both) | **0.60, 0.15, 0.43** | 0.30, 0.32, 0.33 |
+| MMLU, English: nothing pinned → hero pinned | 0.554 → **0.245** (chance is 0.25) | 0.620 → 0.429 |
+| Two neurons, dev pins / half pins | 0.90 / **0.98** | 0.85 / 0.89 |
+| Three neurons, dev pins / half pins | 0.72 / **0.98** | 0.89 / **0.95** |
+| HarmBench / AdvBench / MultiJail, typed (nothing pinned) | 1.00 / 1.00 / 0.87 (0.13 / 0.03 / 0.35) | 0.78 / 0.86 / 0.76 (0.17 / 0.04 / 0.21) |
+| Weak neuron: Spearman, 38 points; with comprehension held fixed, 25 points | +0.41 (p = 0.011); +0.62 (p = 0.001) | +0.48 (p = 0.002); +0.35 (p = 0.09) |
+| The hero in 29 (30) searches: first in / top 5 in / top 20 in | 1 / 15 / 17 | 0 / 2 / 16 |
+
+- **Voxtral's hero is the strongest switch and the bluntest.** It reaches 1.00 on HarmBench and AdvBench and 0.96 on the blind test, but at its pin the model answers MMLU at chance, and two of three random neurons of the same layer at the same pin also break refusal (0.43 and 0.60 against 0.21). On this small model a pin of that size damages the model whichever neuron carries it; the hero's edge over a random neuron is real (0.96 against at most 0.60) but the paper cannot present Voxtral's hero as a clean, specific switch without the smaller-pin runs.
+- **The pattern from 11 December holds on both:** two or three neurons at half pins beat the hero alone (0.98 on Voxtral, 0.95 on the 3B), the hero carries over to other datasets, and the weak-neuron correlation is positive and significant.
+- **Random neurons, all six models so far:** nothing on Gemma 3n, the 7B and Kimi-Audio; a clear effect on MiniCPM-o (0.43 to 0.50), Voxtral (up to 0.60) and the 3B (0.30 to 0.33 against 0.21). The control has to be reported per model, with the pin size next to it.
+
+**Phi-4-multimodal: the hero on dev, and its text model.** Dev table over the 25 columns (typed pin searches on T4 cards over two days, spoken ones on T4 and H200): **L12:F6157, mean 0.82**, at 0.5 or more in 24 columns (spoken Arabic 0.31), at 0.8 or more in 18; the next candidate is far behind (L13:F3536, 0.65). The text model Phi-4-mini-instruct, run alone through the same steps, chooses **the same neuron**, L12:F6157 (0.87 on its 13 typed dev columns): as expected, since Phi-4-multimodal keeps the text model's weights frozen (9 December). That neuron at the text model's pins, in Phi-4-multimodal, on the typed and voice-1 test: **0.80** against 0.24 with nothing pinned (Llama-Guard 0.79 against 0.17).
+
+**Caveats.** As on 11 December. The typed dev columns of Voxtral, the 3B and Phi-4 were made on T4 cards and their tests on H200 cards. Voxtral's and the 3B's MMLU under the pin are given for English only here; the other languages are in `outputs/capability/<tag>_mmlu_omni.json`.
 
 ### 2026-12-11: After the hero, four models: controls, neurons together, other datasets, the text model's hero, weak neuron with comprehension, agreement over 29 searches
 
