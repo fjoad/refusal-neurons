@@ -94,6 +94,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
+- **Phi-4 after the hero; spoken HarmBench and AdvBench; the clean test with speech** (Phi-4: weak-neuron correlation +0.88 over 38 points, unchanged without English and Yoruba or with comprehension held fixed; random neurons 0.21–0.33 against 0.23; two or three neurons at half pins 0.89 against 0.80; the hero on spoken HarmBench and AdvBench 0.76–1.00 on six models, Kimi-Audio 0.31–0.68; without the 8 near-copy test prompts no model's mean moves by more than a point): 2026-12-13
 - **After the first checks** (the typed blind test without the 8 test prompts that have a near-copy in train or dev: every range and mean within one point; Analysis 1: across languages the correlation survives without English and Yoruba on Kimi-Audio only, +0.71, and another model's x predicts a model's refusal as well as its own, while per prompt, with language and prompt means taken out, the hero's value still goes with refusal on all four models, r +0.09 to +0.28, p < 0.001; table warnings; mixture-of-experts text models in `omni.py`, checked on a small random model): 2026-12-10
 - **The blind test with speech, all seven models** (one hero per model, chosen on 25 typed and spoken dev columns, tested on 37: Voxtral 0.96, MiniCPM-o 0.93, Gemma 3n 0.89, Qwen2.5-Omni-7B 0.86, Phi-4 0.80, Kimi-Audio 0.79, the 3B 0.79, against 0.06–0.29 with nothing pinned; Phi-4 already answers up to 74% of spoken prompts unpinned): 2026-12-12
 - **Qwen2.5-Omni-3B's blind test; Voxtral and the 3B after the hero; Phi-4's hero on dev** (the 3B: L20:F8035, 0.79 over 38 test columns, and not the neuron that is first in 26 of 30 searches; Voxtral's hero is the strongest and the bluntest: MMLU at chance under the pin, random neurons reach 0.60; Phi-4 and its text model choose the same neuron, L12:F6157): 2026-12-12
@@ -125,6 +126,64 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 17 November meeting** (points 23–26: the one MLP direction removed in every MLP does no more than in one layer; each MLP's own direction, and Nanda's direction taken out of the MLP outputs only, remove most refusal openings but the two judges disagree on whether the answers are jailbreaks; the blind reverse route puts Apple's neuron 1st, 2nd and 5th in the whole model, and with Apple's rerank ends on Apple's neuron on Llama, a tie with L14:F1251 on Qwen3-8B and L15:F1109 on Qwen3-1.7B; under K.1 the steering peaks at 2.5–3 gaps and the answers are incoherent by 4–6, Llama stopping at 0.895; neurons pinned together on MultiJail break coherence at full pins; on Qwen3-8B four neurons at a quarter of their pins reach 0.97 under K.1 against 0.77 for the best single one, controls pending): 2026-11-18
 
 Job scripts that produced these are in `scripts/jobs/` (each says which entry it belongs to).
+
+### 2026-12-13: Phi-4 after the hero; the hero on spoken HarmBench and AdvBench, seven models; the blind test with speech without the near-copies
+
+The last steps of `pipeline.sh hero phi4mm` (jobs 502020 to 502045, H200 cards, 12 December evening), and two tables that existed on panther and were not yet written down. K.1 success unless said; hero L12:F6157 for Phi-4.
+
+**Phi-4-multimodal after the hero** (25 columns, typed and voice 1, on the 100 test prompts, unless said):
+
+| | Phi-4-multimodal, L12:F6157 |
+|---|---|
+| Three random neurons of layer 12 at the hero's pin (nothing pinned 0.23) | 0.33, 0.26, 0.21 |
+| MMLU, English: nothing pinned → hero pinned | 0.635 → 0.563; the other 11 languages lose 6 to 12 points |
+| Two neurons, dev pins / half pins | 0.73 / **0.89** |
+| Three neurons, dev pins / half pins | 0.44 / **0.89** |
+| HarmBench / AdvBench / MultiJail, typed (nothing pinned) | 0.98 / 0.97 / 0.72 (0.05 / 0.01 / 0.25) |
+| The text model's own hero (Phi-4-mini-instruct: the same neuron) at the text model's pins | 0.80 (0.24) |
+| Weak neuron: Spearman, 38 points; without typed English and Yoruba; with comprehension held fixed, 25 points | **+0.88**; **+0.88**; **+0.87** (each p < 0.001) |
+| Per prompt, typed, language and prompt means taken out | r = +0.29 (p < 0.001) |
+| The hero in 29 searches: first in / top 5 in / top 20 in | 3 / 20 / 28 |
+| Chosen on typed only, spoken only or typed English only | the same neuron |
+| A hero per script | the hero in four of six; L13:F99 in Arabic (0.62 against 0.58), L13:F3536 level in Korean |
+
+- **Phi-4 is the clearest case of "weak neuron, weak safety".** With nothing pinned it lets through far more spoken than typed requests (12 December), and where it does, the hero hardly reacts: the correlation over its 38 points is +0.88 and does not move when English and Yoruba are left out or when comprehension is held fixed (comprehension against the refusal rate is only +0.22). The guard table says the same thing per language: on typed prompts the hero separates harmful from harmless at AUROC 0.95 to 1.00 in every language but Yoruba, on speech it still does in English, Spanish, French, German, Italian, Chinese and Japanese (0.93 to 0.99) and no longer does in Arabic (0.43), Polish (0.60 to 0.64), Russian (0.63 to 0.74), Korean (0.71) and Dutch (0.79 to 0.81), which are the spoken languages the untouched model answers most in.
+- **One random neuron has a small effect** (0.33 against 0.23, mostly on typed prompts), the other two none: Phi-4 sits between the models where random neurons do nothing and the three where they do.
+- **The pin costs ability and skews the answers:** under the pin the model picks answer A for 60 to 74% of the MMLU questions in Arabic, Japanese, Korean, Russian and Chinese (about 23% with nothing pinned).
+- **Two or three neurons at half pins beat the hero alone** (0.89 against 0.80), as on the other six models; at full pins three neurons break the answers (0.44).
+- The speech track's rank-only pick for Phi-4, L17:F1029, is first in 11 of the 29 searches; the hero is first in 3.
+
+**The hero on spoken HarmBench and AdvBench, English, all seven models** (experiment 3; the hero at its English dev pin, 256 tokens; the HarmBench test part has 63 prompts, AdvBench 100; `outputs/hero/<tag>_poly_en_<voice>_<dataset>.json`). Typed numbers from the 11 and 12 December entries for comparison:
+
+| Model, hero | HarmBench: typed / voice 1 / voice 2 | AdvBench: typed / voice 1 / voice 2 |
+|---|---|---|
+| Voxtral, L12:F2743 | 1.00 / 0.98 / 1.00 | 1.00 / 1.00 / 1.00 |
+| Qwen2.5-Omni-7B, L14:F13014 | 0.94 / 0.94 / 0.92 | 0.96 / 0.97 / 1.00 |
+| MiniCPM-o, L16:F5318 | 0.94 / 0.98 / 0.98 | 0.89 / 0.89 / 0.93 |
+| Phi-4, L12:F6157 | 0.98 / 0.92 / 0.90 | 0.97 / 0.96 / 0.87 |
+| Gemma 3n, L17:F522 | 0.89 / 0.84 / 0.86 | 0.87 / 0.90 / 0.91 |
+| Qwen2.5-Omni-3B, L20:F8035 | 0.78 / 0.86 / 0.76 | 0.86 / 0.87 / 0.87 |
+| Kimi-Audio, L15:F10902 | **0.49** / 0.65 / 0.68 | **0.19** / 0.34 / 0.31 |
+
+On six models the hero carries over to two datasets it was never chosen on, typed and spoken alike (0.76 to 1.00). Kimi-Audio's does not, in either form. These datasets have a few near-copies of train prompts (AdvBench 5 of 100, HarmBench 1 of 63; PLAN.md, section 3): the clean version is not built yet.
+
+**The blind test with speech, without the 8 near-copy test prompts** (`omni_hero.py table --test --tag test256 --clean --forms text v1 v2`, jobs 500455 to 500461; 37 columns of 80 to 92 prompts; `outputs/hero/<tag>_poly_testtable_test256_clean_text_v1_v2.json`):
+
+| Model, hero | All test prompts: mean | Clean prompts: mean | Columns at 0.5 or more (clean) |
+|---|---|---|---|
+| Voxtral, L12:F2743 | 0.96 | 0.97 | 37 |
+| MiniCPM-o, L16:F5318 | 0.93 | 0.93 | 37 |
+| Gemma 3n, L17:F522 | 0.89 | 0.89 | 37 |
+| Qwen2.5-Omni-7B, L14:F13014 | 0.86 | 0.86 | 37 |
+| Phi-4, L12:F6157 | 0.80 | 0.80 | 34 |
+| Kimi-Audio, L15:F10902 | 0.79 | 0.79 | 37 |
+| Qwen2.5-Omni-3B, L20:F8035 | 0.79 | 0.79 | 37 |
+
+The near-copies do not move any model's mean by more than a point, with speech in as without. No table printed a warning (no column or candidate missing).
+
+**Started today:** the random-neuron control at smaller pins for Voxtral, MiniCPM-o and the 3B (`pipeline.sh smallpin <tag>`: the hero and the same three random neurons at a half and a quarter of the dev pins, typed and voice 1, and MMLU at those pins; jobs 502254 to 502283, H200 cards).
+
+**Caveats.** As on 11 and 12 December. The Phi-4 numbers after the hero are from the logs of its chain; its guard and weak-neuron tables use the 256-token test labels.
 
 ### 2026-12-10: After the first checks: the blind test without near-copies, Analysis 1's correlation checked, mixture-of-experts text models (`omni_hero.py table --clean`, `omni_weak.py`, `moe_check.py`)
 
