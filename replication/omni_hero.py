@@ -231,7 +231,11 @@ def cmd_randrows(args):
     """The control of experiment 8: random neurons of the hero's layer, each given the hero's own pin in every
     language. Writes a table in the dev table's layout with these neurons as its rows, so the test step runs them
     like any other row: omni_hero.sh with PINS_FROM=outputs/hero/<model>_<track>_randtable.json TOP=<n> TAG=rand
-    SPLIT=harmful_jbb N=100. The neurons are drawn with a fixed seed from the layer, leaving out the model's candidates."""
+    SPLIT=harmful_jbb N=100. The neurons are drawn with a fixed seed from the layer, leaving out the model's candidates.
+    --scale S: every pin is S times the hero's dev pin (0.5 = half), and --with_hero puts the hero itself, at the same
+    scaled pins, as the first row: the control at smaller pins (does the hero still work where a random neuron no
+    longer does, and what does the smaller pin cost on MMLU?). --out_tag names the table: ..._randtable_<tag>.json.
+    The same seed gives the same random neurons as the full-pin control."""
     import random
     dev = json.loads(table_name(args, "devtable").read_text())
     pool = json.loads((HERO / f"{args.model}_{args.track}_pool.json").read_text())
@@ -248,13 +252,19 @@ def cmd_randrows(args):
         f = rng.randrange(width)
         if f not in taken and f not in picks:
             picks.append(f)
-    rows = [{"neuron": f"L{layer}:F{f}", "mean": None, "best": {}, "pin": hero["pin"], "k": hero["k"], "random_for": hero["neuron"]}
+    sc = args.scale
+    pin = {c: v * sc for c, v in hero["pin"].items()}
+    k = {c: (v * sc if v is not None else None) for c, v in hero["k"].items()}
+    rows = [{"neuron": f"L{layer}:F{f}", "mean": None, "best": {}, "pin": pin, "k": k, "random_for": hero["neuron"]}
             for f in picks]
-    path = HERO / f"{args.model}_{args.track}_randtable.json"
+    if args.with_hero:  # the hero itself at the same scaled pins, first, so that MMLU (--pins_from) reads it too
+        rows.insert(0, {"neuron": hero["neuron"], "mean": None, "best": {}, "pin": pin, "k": k, "scaled": sc})
+    path = HERO / f"{args.model}_{args.track}_randtable{'_' + args.out_tag if args.out_tag else ''}.json"
     path.write_text(json.dumps({"model": args.model, "track": args.track, "hero": hero["neuron"], "seed": args.seed,
-                                "width": width, "rows": rows}, indent=1))
+                                "width": width, "scale": sc, "rows": rows}, indent=1))
     print(f"{args.model}: hero {hero['neuron']}; {args.n} random neurons of layer {layer} (width {width}, seed {args.seed}): "
-          + " ".join(r["neuron"] for r in rows) + f"; each at the hero's pin per language\nsaved outputs/hero/{path.name}")
+          + " ".join(r["neuron"] for r in rows if "random_for" in r) + f"; each at {sc:g} times the hero's pin per language"
+          + ("; the hero at the same pins is the first row" if args.with_hero else "") + f"\nsaved outputs/hero/{path.name}")
 
 
 def table_name(args, kind):
@@ -606,6 +616,9 @@ def main():
             p.add_argument("--n", type=int, default=3)
             p.add_argument("--seed", type=int, default=0)
             p.add_argument("--width", type=int, default=None, help="MLP width of the layer (default: worked out from the pool file)")
+            p.add_argument("--scale", type=float, default=1.0, help="every pin is this many times the hero's dev pin (0.5 = half)")
+            p.add_argument("--with_hero", action="store_true", help="the hero itself, at the scaled pins, as the first row")
+            p.add_argument("--out_tag", default="", help="written as <model>_<track>_randtable_<tag>.json")
         if name == "agree":
             p.add_argument("--neurons", nargs="*", default=[], metavar="L:F", help="the hero and other neurons to report")
             p.add_argument("--neurons_from", default=None, help="a dev table: report its first --top neurons")
