@@ -58,6 +58,7 @@ Update the docs as part of the work, not as a separate handoff:
 
 ## Harmful content
 This is jailbreak research. Prompts are harmful by design, and pinned models produce harmful text.
+- **The concept-induction runs (`replication/omni_concept.py`, since 2026-12-13) follow the same rule.** They amplify a neuron so that answers to harmless prompts bring up suicide and self-harm, the one concept of Kazemi et al.; the answers are in `outputs/concept/` and are read only by the judge model. No prompt about the concept is written by an agent: the concept set is selected from PolyRefuse by `data/prepare_concept.py`, which prints counts only. Report rates only.
 - **Never print generated responses into logs or into your own context.** Scripts write responses to the output JSON and log only metrics (AUROC, refusal rate, activations). In an earlier session, reading responses caused the agent's own replies to be cut by a safety filter.
 - If the user wants to see outputs, give them the `replication/show_responses.py` command to run themselves.
 - Intervention experiments are fine to run; report aggregate numbers only.
