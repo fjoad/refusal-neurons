@@ -180,7 +180,7 @@ The same chain as on 11 December (`pipeline.sh hero <tag>`), on H200 cards after
 | L19:F9400 | 0.85 | 0.80 | 37 | 22 | 0.66–0.90, Yoruba 0.20 | 0.68–0.93 | 0.64–0.91 |
 | L23:F2425, first in 26 of 30 searches | 0.76 (0.8 or more in 10) | not in the test | | | | | |
 
-- **The hero is not the neuron the searches agree on.** L23:F2425 is ranked first in 26 of this model's 30 searches (every typed language but Yoruba, all four other datasets, nine spoken languages) and is the speech track's rank-rule pick; pinned on the dev prompts it is the eleventh of the 20 candidates or lower (0.76, under 0.5 in Italian). The hero, L20:F8035, is first in no search and in the top 5 of two.
+- **The hero is not the neuron the searches agree on.** L23:F2425 is ranked first in 26 of this model's 30 searches (every typed language but Yoruba, all four other datasets, nine spoken languages) and is the speech track's rank-rule pick; pinned on the dev prompts it reaches 0.76 where the hero reaches 0.90, and it falls under 0.5 in Italian. The hero, L20:F8035, is first in no search and in the top 5 of two.
 - **On the test the first three are within a point of each other** (0.80, 0.79, 0.79); the dev hero is the only one of them that also works in Yoruba (0.57 against 0.03 with nothing pinned). Its weakest column is spoken Polish (0.49 in voice 2), the 7B's weakest too.
 - Chosen on typed columns only or spoken only, the hero is the same neuron. Chosen on typed English only it would be L20:F4025, which was not among the four tested (one more test run would say how it does).
 
