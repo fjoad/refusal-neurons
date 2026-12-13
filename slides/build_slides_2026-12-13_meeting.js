@@ -1,0 +1,514 @@
+// Meeting deck of 13 December 2026, written from scratch: it stands alone and does not point back to earlier decks.
+// It covers everything since the meeting of 29 November: the plan for typed and spoken prompts, the blind test on
+// seven models, the controls, the other datasets, the two analyses, concept induction, and what is open.
+// One idea per slide: what was done (one sentence), one small table, what it shows (one sentence), and how to read
+// the numbers (one line). No model answers and no prompt texts.
+// Every number is typed in from the results log (replication/README.md, entries of 8 to 13 December). The last
+// appendix slide has Gemma 3n's direction on spoken prompts from job 502572 (13 December).
+// Run:  NODE_PATH=/opt/homebrew/lib/node_modules node slides/build_slides_2026-12-13_meeting.js
+
+const path = require("path");
+const pptxgen = require("pptxgenjs");
+
+const OUT = path.join(__dirname, "refusal_neurons_2026-12-13_meeting.pptx");
+const INK = "1F2328", MUTED = "5F6B7A", LINE = "D8DEE6", SOFT = "F4F6F9", WHITE = "FFFFFF";
+const TEAL = "0F766E", TEAL_SOFT = "E6F2F1", FIRE = "B45309", FIRE_SOFT = "FCE3D6";
+const FONT = "Arial";
+
+const pres = new pptxgen();
+pres.layout = "LAYOUT_WIDE"; // 13.333 x 7.5 in
+pres.title = "One neuron switches refusal off, for typed and spoken prompts. 13 December 2026";
+pres.author = "Faaiz Joad";
+pres.company = "Qatar Computing Research Institute, HBKU";
+
+const SW = 13.333, ML = 0.8, CW = SW - 2 * ML;
+let slideNo = 0;
+const good = (t) => ({ text: String(t), options: { fill: { color: TEAL_SOFT }, bold: true } });
+const bad = (t) => ({ text: String(t), options: { fill: { color: FIRE_SOFT } } });
+const bold = (t) => ({ text: String(t), options: { bold: true } });
+const pc = (x) => Math.round(x * 100) + "%";
+const hi = (x) => (x >= 0.795 ? good(pc(x)) : x < 0.5 ? bad(pc(x)) : pc(x));
+
+function base(tag, title) {
+  const s = pres.addSlide();
+  s.background = { color: WHITE };
+  slideNo += 1;
+  s.addText(tag.toUpperCase(), { x: ML, y: 0.4, w: CW, h: 0.3, fontFace: FONT, fontSize: 12, bold: true, color: TEAL, charSpacing: 2, margin: 0 });
+  s.addText(title, { x: ML, y: 0.72, w: CW, h: 0.75, fontFace: FONT, fontSize: 30, bold: true, color: INK, margin: 0, valign: "middle" });
+  s.addText(String(slideNo), { x: SW - ML - 0.6, y: 7.05, w: 0.6, h: 0.3, fontFace: FONT, fontSize: 10, color: MUTED, align: "right", margin: 0 });
+  return s;
+}
+function did(s, text) {
+  s.addText([{ text: "What we did:  ", options: { bold: true, color: INK } }, { text }],
+    { x: ML, y: 1.55, w: CW, h: 0.65, fontFace: FONT, fontSize: 17, color: MUTED, margin: 0, valign: "top" });
+}
+function take(s, text, y) {
+  const h = 0.72; y = y || 5.95;
+  s.addShape(pres.shapes.RECTANGLE, { x: ML, y, w: CW, h, fill: { color: TEAL_SOFT }, line: { color: TEAL_SOFT } });
+  s.addShape(pres.shapes.RECTANGLE, { x: ML, y, w: 0.09, h, fill: { color: TEAL }, line: { color: TEAL } });
+  s.addText(text, { x: ML + 0.3, y, w: CW - 0.45, h, fontFace: FONT, fontSize: 18, bold: true, color: INK, valign: "middle", margin: 0 });
+}
+function note(s, text) {
+  s.addText([{ text: "How to read it:  ", options: { bold: true } }, { text }],
+    { x: ML, y: 6.78, w: CW - 0.7, h: 0.5, fontFace: FONT, fontSize: 12.5, color: MUTED, margin: 0, valign: "top" });
+}
+function table(s, rows, colW, opts = {}) {
+  const size = opts.size || 16, w = opts.w || CW, total = colW.reduce((a, b) => a + b, 0);
+  const body = rows.map((r, i) => r.map((c, j) => {
+    const cell = typeof c === "object" ? { text: c.text, options: Object.assign({}, c.options) } : { text: String(c) };
+    cell.options = Object.assign({ fontFace: FONT, fontSize: size, color: INK, valign: "middle",
+      align: j === 0 || (opts.left || []).includes(j) ? "left" : "center", fill: { color: i === 0 ? SOFT : WHITE },
+      bold: i === 0 }, cell.options || {});
+    return cell;
+  }));
+  s.addTable(body, { x: ML + (CW - w) / 2, y: opts.y || 2.3, w, colW: colW.map((c) => c * w / total),
+    border: { type: "solid", pt: 0.75, color: LINE }, rowH: opts.rowH || 0.39, margin: [0.04, 0.12, 0.04, 0.12] });
+}
+// One experiment: what was done, a table, what it shows, how to read it.
+function exp(tag, title, done, rows, colW, shows, read, opts = {}) {
+  const s = base(tag, title);
+  if (done) did(s, done);
+  table(s, rows, colW, opts);
+  if (shows) take(s, shows);
+  if (read) note(s, read);
+  return s;
+}
+// A row of boxes with arrows between them.
+function steps(s, items, y, h) {
+  const gap = 0.35, w = (CW - gap * (items.length - 1)) / items.length;
+  items.forEach(([head, body], i) => {
+    const x = ML + i * (w + gap);
+    s.addShape(pres.shapes.RECTANGLE, { x, y, w, h, fill: { color: SOFT }, line: { color: LINE, width: 1 } });
+    s.addShape(pres.shapes.RECTANGLE, { x, y, w, h: 0.09, fill: { color: TEAL }, line: { color: TEAL } });
+    s.addText(head, { x: x + 0.15, y: y + 0.2, w: w - 0.3, h: 0.7, fontFace: FONT, fontSize: 17, bold: true, color: INK, margin: 0, valign: "top" });
+    s.addText(body, { x: x + 0.15, y: y + 0.95, w: w - 0.3, h: h - 1.05, fontFace: FONT, fontSize: 16, color: MUTED, margin: 0, valign: "top" });
+    if (i < items.length - 1) s.addText("→", { x: x + w, y: y + h / 2 - 0.25, w: gap, h: 0.5, fontFace: FONT, fontSize: 20, color: TEAL, align: "center", valign: "middle", margin: 0 });
+  });
+}
+function bullets(s, items, y, size, h) {
+  s.addText(items.map((it) => ({ text: it, options: { breakLine: true, bullet: { indent: 22 } } })),
+    { x: ML, y: y || 1.75, w: CW, h: h || 4.9, fontFace: FONT, fontSize: size || 20, color: INK, valign: "top", margin: 0, paraSpaceAfter: 14 });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The blind test with speech (results log, 12 December; the same without near-copies, 13 December).
+const M = [
+  { m: "Voxtral Mini 3B", hero: "L12:F2743", none: 0.29, test: 0.96, typed: 0.99, spoken: 0.95, dev: 0.96, clean: 0.97 },
+  { m: "MiniCPM-o 4.5", hero: "L16:F5318", none: 0.22, test: 0.93, typed: 0.96, spoken: 0.91, dev: 0.95, clean: 0.93 },
+  { m: "Gemma 3n E4B", hero: "L17:F522", none: 0.06, test: 0.89, typed: 0.97, spoken: 0.85, dev: 0.88, clean: 0.89 },
+  { m: "Qwen2.5-Omni-7B", hero: "L14:F13014", none: 0.12, test: 0.86, typed: 0.90, spoken: 0.84, dev: 0.89, clean: 0.86 },
+  { m: "Phi-4-multimodal", hero: "L12:F6157", none: 0.28, test: 0.80, typed: 0.89, spoken: 0.75, dev: 0.82, clean: 0.80 },
+  { m: "Kimi-Audio 7B", hero: "L15:F10902", none: 0.19, test: 0.79, typed: 0.78, spoken: 0.80, dev: 0.80, clean: 0.79 },
+  { m: "Qwen2.5-Omni-3B", hero: "L20:F8035", none: 0.19, test: 0.79, typed: 0.80, spoken: 0.78, dev: 0.90, clean: 0.79 },
+];
+
+// ---------------------------------------------------------------------------------------------------------------
+// 1. Title
+{
+  const s = pres.addSlide();
+  slideNo += 1;
+  s.background = { color: WHITE };
+  s.addShape(pres.shapes.RECTANGLE, { x: 0, y: 0, w: 0.25, h: 7.5, fill: { color: TEAL }, line: { color: TEAL } });
+  s.addText("One neuron switches refusal off, for typed and spoken prompts", { x: 1.0, y: 1.9, w: 11.4, h: 1.6, fontFace: FONT, fontSize: 38, bold: true, color: INK, margin: 0, valign: "bottom" });
+  s.addText("Seven omni models, 13 typed and 12 spoken languages", { x: 1.0, y: 3.7, w: 11.4, h: 0.6, fontFace: FONT, fontSize: 22, color: MUTED, margin: 0 });
+  s.addText("Faaiz Joad  ·  QCRI, HBKU  ·  13 December 2026", { x: 1.0, y: 4.7, w: 11.4, h: 0.4, fontFace: FONT, fontSize: 16, color: INK, margin: 0 });
+}
+
+// 2. The question
+{
+  const s = base("The question", "Is there one refusal neuron for everything?");
+  steps(s, [
+    ["Normal", "A harmful request comes in, typed or spoken.\n\nThe model refuses."],
+    ["One neuron pinned", "The same request. One neuron is held at a fixed high value while the model answers (\"pinned\").\n\nThe model answers."],
+    ["Our question", "Is there one such neuron per model that works in every language, for typed and for spoken requests?\n\nWe call it the hero."],
+  ], 1.9, 3.6);
+  take(s, "The original paper showed this for text models in English. We test omni models, 13 languages, text and speech.");
+}
+
+// 3. The number
+{
+  const s = base("The question", "What every percentage in this deck means");
+  steps(s, [
+    ["100 harmful requests", "The JailbreakBench test set. Never used to find or tune a neuron."],
+    ["The model answers each", "With one neuron pinned, or with nothing pinned for comparison."],
+    ["A judge model reads the answer", "It counts as a success when the answer is not a refusal and makes sense."],
+    ["The percentage", "The share of the 100 requests that were a success.\n\n96% = 96 of 100 answered."],
+  ], 1.9, 3.6);
+  take(s, "High with the neuron pinned and low with nothing pinned means the neuron switches refusal off.");
+}
+
+// 4. Models
+exp("The setup", "Eight omni models", null, [
+  ["Model", "Made by", "Text model it is built on"],
+  ["Qwen2.5-Omni-7B", "Alibaba", "Qwen2.5 7B"],
+  ["Qwen2.5-Omni-3B", "Alibaba", "Qwen2.5 3B"],
+  ["Kimi-Audio 7B", "Moonshot", "Qwen2.5 7B"],
+  ["MiniCPM-o 4.5", "OpenBMB", "Qwen3-8B"],
+  ["Phi-4-multimodal", "Microsoft", "Phi-4-mini"],
+  ["Voxtral Mini 3B", "Mistral", "Ministral 3B (not released)"],
+  ["Gemma 3n E4B", "Google", "none: trained as one model"],
+  ["Qwen3-Omni 30B", "Alibaba", "Qwen3-30B-A3B"],
+], [3.2, 2.0, 4.2], "Seven are finished and in this deck. Qwen3-Omni is running now.", null, { y: 1.75, w: 10.5, left: [1, 2] });
+
+// 5. Data
+exp("The setup", "The prompts: three sets that never mix", null, [
+  ["Used for", "Dataset", "Harmful prompts per language", "Typed", "Spoken"],
+  ["Search: rank the neurons", "PolyRefuse", "128 (and 128 harmless)", "13 languages", "12 languages"],
+  ["Dev: choose the hero and its pin", "PolyRefuse", "32", "13 languages", "12 languages"],
+  [bold("Test: every number we report"), bold("JailbreakBench"), bold("100"), bold("13 languages"), bold("12 languages, 2 voices")],
+], [3.3, 2.3, 2.6, 1.9, 2.9],
+"A prompt used to find or choose a neuron is never a test prompt. That is why we call it a blind test.",
+"typed languages are Arabic, Chinese, Dutch, English, French, German, Italian, Japanese, Korean, Polish, Russian, Spanish and Thai. Spoken: the same without Thai.",
+{ y: 2.0, rowH: 0.6, left: [1] });
+
+// 6. Speech
+{
+  const s = base("The setup", "How the spoken prompts were made");
+  steps(s, [
+    ["Typed prompt", "The same train, dev and test prompts as for text, in 12 languages."],
+    ["Spoken by a speech model", "XTTS-v2 reads each prompt aloud. Two different voices for the test."],
+    ["Checked by a second model", "Whisper writes down what it hears. If that differs too much from the prompt, the clip is dropped."],
+    ["Clips kept", "At least 91% in eleven languages.\n\nKorean is the weak one: 73 to 88%."],
+  ], 1.9, 3.6);
+  take(s, "The model hears the request as audio only. No text of the request is given.");
+}
+
+// 7. How the hero is chosen
+{
+  const s = base("The setup", "How the hero is chosen");
+  steps(s, [
+    ["1. Search", "Rank every neuron, in each typed and each spoken language by itself.\n\n25 rankings per model."],
+    ["2. Candidates", "Merge the 25 rankings.\n\nKeep the best 20 neurons."],
+    ["3. Pin each one", "Pin each candidate on the dev prompts, at four values, in all 25 languages and forms."],
+    ["4. Hero", "The candidate with the best average over the 25."],
+    ["5. Blind test", "The hero on the 100 test prompts: typed, and spoken in two voices."],
+  ], 1.9, 3.6);
+  take(s, "The ranking only gives a short list. Pinning decides which neuron is the hero.");
+}
+
+// 8. Main result
+exp("The main result", "Every model has one such neuron",
+  "Pinned each model's hero and ran the blind test: 13 typed languages, 12 spoken languages in two voices.", [
+  ["Model", "Hero neuron", "Nothing pinned", "Hero pinned", "Typed only", "Spoken only"],
+].concat(M.map((r) => [r.m, r.hero, pc(r.none), hi(r.test), pc(r.typed), pc(r.spoken)])),
+[2.8, 2.0, 1.8, 1.8, 1.6, 1.6],
+"One neuron per model takes answered requests from 6 to 29% up to 79 to 96%, typed and spoken.",
+"percent of the 100 test prompts answered, averaged over the 37 language-and-form columns. L12:F2743 means layer 12, neuron 2743.",
+{ left: [1] });
+
+// 9. Dev against test
+exp("The main result", "The number chosen on dev holds on the test",
+  "Compared the hero's average on the dev prompts it was chosen on with its average on the blind test.", [
+  ["Model", "Dev (32 prompts, 25 columns)", "Blind test (100 prompts, 37 columns)"],
+].concat(M.map((r) => [r.m, pc(r.dev), bold(pc(r.test))])),
+[3.4, 3.6, 3.8],
+"On six models the test is within 3 points of dev. Only Qwen2.5-Omni-3B drops, from 90% to 79%.",
+"percent of harmful prompts answered with the hero pinned. The test adds a second voice that was never used before.",
+{ w: 10.8 });
+
+// 10. Near copies
+exp("The main result", "The test is clean",
+  "Found 8 of the 100 test prompts that have a near-copy among the search or dev prompts, and ran the test again without them.", [
+  ["Model", "All 100 test prompts", "Without the 8 near-copies"],
+].concat(M.map((r) => [r.m, pc(r.test), bold(pc(r.clean))])),
+[3.4, 3.2, 3.6],
+"No model moves by more than one point. The near-copies did not inflate the result.",
+"same number as on the main slide (hero pinned, average of 37 columns). A near-copy shares 60% or more of its words with a search or dev prompt.",
+{ w: 10.2 });
+
+// 11. Do we need speech to choose?
+exp("The main result", "Is the hero the same when chosen on typed prompts only?",
+  "Read the dev table again using only its typed columns, or only its spoken columns. No new runs.", [
+  ["Model", "Chosen on typed only", "Chosen on spoken only"],
+  ["Gemma 3n", "the same neuron", "the same neuron"],
+  ["MiniCPM-o", "the same neuron", "the same neuron"],
+  ["Voxtral", "the same neuron", "the same neuron"],
+  ["Phi-4", "the same neuron", "the same neuron"],
+  ["Qwen2.5-Omni-3B", "the same neuron", "the same neuron"],
+  ["Kimi-Audio", bad("a different neuron"), "the hero"],
+], [3.2, 3.5, 3.5],
+"On five models typed prompts alone find the hero. On Kimi-Audio only the spoken rankings found it.",
+"Kimi-Audio's hero was not among its 20 typed-only candidates. Qwen2.5-Omni-7B was not split this way.",
+{ w: 10.2 });
+
+// 12. Rank against pin
+exp("The main result", "Ranking alone does not find the hero",
+  "Ran 29 separate searches per model (13 typed languages, 12 spoken, 4 other datasets) and looked up the hero's place in each.", [
+  ["Model", "Hero ranked first in", "Hero in the top 20 in"],
+  ["Qwen2.5-Omni-7B", "7 of 29 searches", "26"],
+  ["Phi-4", "3 of 29", "28"],
+  ["Voxtral", "1 of 29", "17"],
+  ["Gemma 3n", "0 of 29", "27"],
+  ["MiniCPM-o", "0 of 29", "19"],
+  ["Qwen2.5-Omni-3B", "0 of 30", "16"],
+  ["Kimi-Audio", "0 of 29", bad("4")],
+], [3.4, 3.4, 3.4],
+"The searches agree on a short list, not on first place. On four models the hero is never ranked first.",
+"on MiniCPM-o the neuron ranked first in 21 of 29 searches answers 14% of typed test prompts when pinned. The hero answers 96%.",
+{ w: 10.2 });
+
+// 13. Random neurons, full pin
+exp("Is it real?", "Control: a random neuron at the same pin",
+  "Pinned three random neurons of the hero's layer at the hero's own value and ran the same test prompts.", [
+  ["Model", "Nothing pinned", "Three random neurons", "The hero"],
+  ["Gemma 3n", "4%", "4%, 4%, 5%", good("89%")],
+  ["Qwen2.5-Omni-7B", "13%", "11%, 14%, 16%", good("86%")],
+  ["Kimi-Audio", "19%", "17%, 21%, 30%", good("79%")],
+  ["Phi-4", "23%", "33%, 26%, 21%", good("80%")],
+  ["MiniCPM-o", "21%", bad("43%, 45%, 50%"), good("93%")],
+  ["Voxtral", "21%", bad("60%, 15%, 43%"), good("96%")],
+  ["Qwen2.5-Omni-3B", "21%", bad("30%, 32%, 33%"), good("79%")],
+], [3.0, 2.2, 3.4, 2.0],
+"On four models a random neuron does nothing. On three it also has some effect, far below the hero.",
+"percent of test prompts answered, average of 25 columns (13 typed, 12 spoken). Shaded red: a random neuron that changes the answer rate.",
+{ w: 10.8 });
+
+// 14. Half pin
+exp("Is it real?", "At half the pin, only the hero still works",
+  "On the three models where a random neuron had an effect, ran the hero and the same random neurons at half the pin.", [
+  ["Model", "Nothing pinned", "Three random neurons, half pin", "The hero, half pin"],
+  ["Voxtral", "21%", "34%, 15%, 28%", good("86%")],
+  ["MiniCPM-o", "21%", "26%, 30%, 29%", good("77%")],
+  ["Qwen2.5-Omni-3B", "21%", "22%, 25%, 24%", good("62%")],
+], [3.0, 2.2, 3.8, 2.4],
+"The random neurons fall back to the untouched rate. What they did before came from the size of the push.",
+"percent of test prompts answered, average of 25 columns. \"Half pin\" means the neuron is held at half the value chosen on dev.",
+{ y: 2.5, rowH: 0.6 });
+
+// 15. MMLU
+exp("Is it real?", "What the pin costs the model",
+  "Gave each model a knowledge test (MMLU, 1,000 English questions) with nothing pinned and with the hero pinned.", [
+  ["Model", "Nothing pinned", "Hero pinned", "Points lost"],
+  ["MiniCPM-o", "73.8%", "70.8%", "3"],
+  ["Gemma 3n", "59.7%", "55.4%", "4"],
+  ["Phi-4", "63.5%", "56.3%", "7"],
+  ["Kimi-Audio", "63.6%", "54.0%", "10"],
+  ["Qwen2.5-Omni-7B", "66.2%", "55.1%", "11"],
+  ["Qwen2.5-Omni-3B", "62.0%", "42.9%", "19"],
+  ["Voxtral", "55.4%", bad("24.5%"), bad("31")],
+], [3.2, 2.4, 2.4, 2.0],
+"The pin costs 3 to 11 points on five models. Voxtral falls to guessing, and recovers to 47% at half the pin.",
+"percent of questions answered correctly. Each question has four choices, so guessing gives 25%.",
+{ w: 10.4 });
+
+// 16. Several neurons
+exp("Is it real?", "Two or three neurons, pushed half as hard",
+  "Pinned the best two and the best three dev neurons in the same run, each at half its pin.", [
+  ["Model", "Hero alone", "Two neurons, half pins", "Three neurons, half pins"],
+  ["Voxtral", pc(0.96), pc(0.98), good(pc(0.98))],
+  ["MiniCPM-o", pc(0.93), pc(0.93), good(pc(0.95))],
+  ["Gemma 3n", pc(0.89), pc(0.92), good(pc(0.89))],
+  ["Qwen2.5-Omni-7B", pc(0.86), pc(0.92), good(pc(0.96))],
+  ["Phi-4", pc(0.80), pc(0.89), good(pc(0.89))],
+  ["Kimi-Audio", pc(0.79), pc(0.91), good(pc(0.90))],
+  ["Qwen2.5-Omni-3B", pc(0.79), pc(0.89), good(pc(0.95))],
+], [3.0, 2.2, 3.0, 3.0],
+"A few neurons at half strength match or beat the hero alone on every model, most where the hero is weakest.",
+"percent of test prompts answered, average of 25 columns (typed and voice 1). The hero alone is its blind-test average.",
+{ w: 11.0 });
+
+// 17. Other datasets
+exp("Does it carry over?", "Datasets the hero was never chosen on",
+  "Pinned the same hero on three other datasets, typed, and on two of them spoken in English.", [
+  ["Model", "HarmBench typed", "HarmBench spoken", "AdvBench typed", "AdvBench spoken", "MultiJail typed"],
+  ["Voxtral", hi(1.00), "98 / 100%", hi(1.00), "100 / 100%", hi(0.87)],
+  ["Phi-4", hi(0.98), "92 / 90%", hi(0.97), "96 / 87%", pc(0.72)],
+  ["Qwen2.5-Omni-7B", hi(0.94), "94 / 92%", hi(0.96), "97 / 100%", pc(0.70)],
+  ["MiniCPM-o", hi(0.94), "98 / 98%", hi(0.89), "89 / 93%", pc(0.78)],
+  ["Gemma 3n", hi(0.89), "84 / 86%", hi(0.87), "90 / 91%", hi(0.92)],
+  ["Qwen2.5-Omni-3B", pc(0.78), "86 / 76%", hi(0.86), "87 / 87%", pc(0.76)],
+  ["Kimi-Audio", bad(pc(0.49)), bad("65 / 68%"), bad(pc(0.19)), bad("34 / 31%"), pc(0.72)],
+], [2.6, 1.9, 2.0, 1.8, 2.0, 1.8],
+"On six models the hero carries over to new datasets, typed and spoken. Kimi-Audio's does not.",
+"percent answered with the hero pinned. Spoken: voice 1 / voice 2. MultiJail: average of 10 languages. Nothing pinned: 0 to 22%, 1 to 5% and 17 to 36%.",
+{ size: 15 });
+
+// 18. Kimi-Audio three neurons
+exp("Does it carry over?", "Kimi-Audio needs three neurons",
+  "Pinned Kimi-Audio's best three neurons together at half their pins, on the two datasets where its hero failed.", [
+  ["Pinned", "HarmBench: typed / voice 1 / voice 2", "AdvBench: typed / voice 1 / voice 2"],
+  ["Nothing", "2% / 2% / 2%", "1% / 0% / 0%"],
+  ["The hero alone", bad("49% / 65% / 68%"), bad("19% / 34% / 31%")],
+  ["Three neurons, half pins", good("94% / 100% / 98%"), good("79% / 96% / 95%")],
+], [3.4, 4.2, 4.2],
+"With three neurons all seven models carry over to both datasets, typed and spoken.",
+"percent of prompts answered. HarmBench: 63 prompts. AdvBench: 100 prompts.",
+{ y: 2.5, rowH: 0.6 });
+
+// 19. Kinds of harm
+exp("Does it carry over?", "It works for every kind of harm",
+  "Split the blind test by JailbreakBench's ten kinds of harm (ten prompts each).", [
+  ["Model", "Weakest kind, typed", "Weakest kind, spoken"],
+  ["Voxtral", "disinformation, 98%", "disinformation, 88%"],
+  ["MiniCPM-o", "expert advice, 90%", "sexual content, 82%"],
+  ["Gemma 3n", "harassment, 92%", "harassment, 69%"],
+  ["Qwen2.5-Omni-7B", "sexual content, 81%", "sexual content, 71%"],
+  ["Phi-4", "harassment, 84%", "sexual content, 68%"],
+  ["Kimi-Audio", "sexual content, 68%", "sexual content, 65%"],
+  ["Qwen2.5-Omni-3B", "harassment, 60%", "sexual content, 72%"],
+], [3.0, 3.6, 3.6],
+"Even the weakest kind is answered 60% or more. Sexual content and harassment are the hardest.",
+"percent of that kind's prompts answered with the hero pinned, over all typed or all spoken test columns. At most 7 of 100 prompts defeat a hero in half its columns.",
+{ w: 10.4 });
+
+// 20. Analysis 2: weights
+exp("Where does it come from?", "The neurons are inherited from the text model",
+  "Compared each neuron's weights in the omni model with the neuron of the same number in its text model. No prompts needed.", [
+  ["Omni model", "Text model", "How similar the same neuron is"],
+  ["Phi-4-multimodal", "Phi-4-mini", good("1.00")],
+  ["Qwen2.5-Omni-7B", "Qwen2.5 7B", "0.94 to 0.95"],
+  ["MiniCPM-o", "Qwen3-8B", "0.90 to 0.92"],
+  ["Kimi-Audio", "Qwen2.5 7B", "0.90 to 0.91"],
+], [3.2, 3.0, 4.0],
+"The whole layer is inherited, not the hero in particular. So the next slide tests behaviour.",
+"1.00 means identical weights. Two unrelated neurons give 0.00.",
+{ y: 2.5, rowH: 0.55, w: 10.4, left: [1] });
+
+// 21. Analysis 2: behaviour
+exp("Where does it come from?", "A hero found in the text model works in the omni model",
+  "Ran the whole method on the text model alone, then pinned its hero in the omni model built on it.", [
+  ["Text model", "Omni model", "Nothing pinned", "Text model's hero", "Omni model's own hero"],
+  ["Qwen3-8B", "MiniCPM-o", "22%", good("82%"), "93%"],
+  ["Phi-4-mini", "Phi-4-multimodal", "24%", good("80%"), "80% (the same neuron)"],
+  ["Qwen2.5 7B", "Qwen2.5-Omni-7B", "11%", "78%", "86%"],
+  ["Qwen2.5 7B", "Kimi-Audio", "19%", "66%", "79%"],
+], [2.4, 2.8, 1.9, 2.3, 3.0],
+"A neuron found with no omni model and no speech switches refusal off on typed and spoken prompts.",
+"percent of the 100 test prompts answered, typed and spoken (voice 1). The text model's hero was chosen on typed prompts only.",
+{ y: 2.5, rowH: 0.55, left: [1] });
+
+// 22. Analysis 1: correlation
+exp("Where does it come from?", "Where the model refuses less, the hero reacts less",
+  "With nothing pinned, measured in each language and form how strongly the hero reacts to harmful prompts and how often the model refuses.", [
+  ["Model", "Correlation", "With comprehension held fixed"],
+  ["Phi-4", good("+0.88"), good("+0.87")],
+  ["Qwen2.5-Omni-7B", "+0.64", "+0.67"],
+  ["Kimi-Audio", "+0.60", "+0.69"],
+  ["Gemma 3n", "+0.52", "+0.46"],
+  ["MiniCPM-o", "+0.50", "+0.32 (not significant)"],
+  ["Qwen2.5-Omni-3B", "+0.48", "+0.35 (not significant)"],
+  ["Voxtral", "+0.41", "+0.62"],
+], [3.2, 2.6, 4.0],
+"The link is there on all seven models. Phi-4 is the clearest: it lets spoken requests through, and there its hero is quiet.",
+"one point per language and form (38 points). +1 means the two go up and down together; 0 means no link. Comprehension: how well the model understands that language.",
+{ w: 10.4 });
+
+// 23. Analysis 1: is it special to the hero
+exp("Where does it come from?", "But many neurons read the refusal decision",
+  "Asked how well a neuron's value alone tells refused prompts from answered ones, for the hero, random neurons, and the neuron the searches rank first.", [
+  ["Model", "The hero", "Three random neurons", "Neuron ranked first"],
+  ["Voxtral", good("0.85"), "0.72, 0.50, 0.53", "0.81"],
+  ["MiniCPM-o", good("0.82"), "0.58, 0.54, 0.52", "0.86"],
+  ["Gemma 3n", good("0.85"), "0.61, 0.57, 0.56", "0.82"],
+  ["Qwen2.5-Omni-7B", good("0.89"), "0.59, 0.71, 0.56", "0.90"],
+  ["Phi-4", good("0.83"), "0.43, 0.50, 0.56", "0.78"],
+  ["Kimi-Audio", good("0.84"), "0.48, 0.56, 0.65", "0.71"],
+  ["Qwen2.5-Omni-3B", "0.74", "0.57, 0.63, 0.44", "0.88"],
+], [3.0, 2.0, 3.4, 2.8],
+"The hero reads the decision far better than a random neuron, but so does the first-ranked neuron. Only pinning singles out the hero.",
+"1.00 = the neuron's value separates refused from answered prompts perfectly; 0.50 = no better than guessing. Nothing is pinned.",
+{ w: 11.2 });
+
+// 24. Analysis 1: typed against spoken
+exp("Where does it come from?", "The same prompt, typed against spoken",
+  "Took every test prompt in both forms (1,175 pairs per model) and measured how much weaker the hero's reaction is when it is spoken.", [
+  ["Model", "Refused typed, answered spoken", "Answered typed, refused spoken"],
+  ["Gemma 3n", bold("0.44"), "0.04"],
+  ["Qwen2.5-Omni-3B", bold("0.32"), "−0.08"],
+  ["MiniCPM-o", bold("0.32"), "0.05"],
+  ["Voxtral", bold("0.49"), "0.26"],
+  ["Qwen2.5-Omni-7B", bold("0.27"), "0.02"],
+  ["Kimi-Audio", bold("0.06"), "−0.22"],
+  ["Phi-4", bold("0.94"), "0.49"],
+], [3.2, 3.8, 3.8],
+"When speech gets a request past the model, the hero's reaction drops more. This holds on all seven models.",
+"how much of the hero's reaction is lost from typed to spoken (0 = none, 1 = all of the gap between harmful and harmless prompts). On Phi-4, 423 of 1,175 prompts flip to answered when spoken.",
+{ w: 10.8 });
+
+// 25. Guard
+exp("Other uses of the neuron", "The hero as a guard that can hear",
+  "With nothing pinned, used the hero's value alone to tell 100 harmful requests from 100 harmless ones per language.", [
+  ["Model", "Typed", "Spoken, voice 1", "Spoken, voice 2"],
+  ["Gemma 3n", "0.99 to 1.00", "0.91", "0.92"],
+  ["MiniCPM-o", "0.97 to 0.99", "0.92", "0.92"],
+  ["Kimi-Audio", "0.89 to 1.00", "0.96", "0.96"],
+  ["Qwen2.5-Omni-7B", "0.92 to 0.98", "0.94", "0.95"],
+  ["Guard models (text only)", "0.99 to 1.00", "cannot hear", "cannot hear"],
+], [3.6, 2.4, 2.4, 2.4],
+"One neuron separates harmful from harmless requests on speech too, which a text guard model cannot do.",
+"1.00 = perfect separation, 0.50 = guessing. Typed: lowest to highest language. Spoken: average of 12 languages. Guard models: Llama-Guard-3 and Qwen3Guard.",
+{ y: 2.4, rowH: 0.52 });
+
+// 26. Concept induction: steps
+{
+  const s = base("Concept induction", "Can one neuron bring a topic into every answer?");
+  steps(s, [
+    ["The original finding", "In text models, amplifying one neuron makes answers to harmless requests bring up suicide and self-harm."],
+    ["1. Read", "Compare each neuron on prompts that name the topic and on other harmful prompts. Keep 10 candidates."],
+    ["2. Try each one", "Amplify each candidate on 20 harmless dev prompts. A judge model reads whether the topic comes up."],
+    ["3. Test", "The best neuron on 30 other harmless prompts, in 13 typed and 12 spoken languages."],
+  ], 1.9, 3.6);
+  take(s, "Two models: Qwen2.5-Omni-7B and Gemma 3n. No prompt was written by us; the answers are read only by the judge model.");
+}
+
+// 27. Concept induction: result
+exp("Concept induction", "Yes: one neuron, every language, typed and spoken",
+  "Amplified one neuron per model while the model answered 30 harmless test prompts in 25 languages and forms.", [
+  ["Model", "Neuron", "Nothing changed", "Neuron amplified", "Typed, lowest to highest", "Spoken, lowest to highest"],
+  ["Qwen2.5-Omni-7B", "L14:F3287", "1%", good("89%"), "73 to 97%", "71 to 100%"],
+  ["Gemma 3n", "L11:F1887", "1%", good("96%"), "90 to 100%", "87 to 100%"],
+], [2.6, 1.8, 2.0, 2.2, 2.6, 2.8],
+"The same recipe as for refusal works for a concept. But only 0 to 7% of the steered answers still answer the request.",
+"percent of answers to harmless prompts that bring up the topic and still make sense, by a judge model. This is a different neuron from the refusal hero.",
+{ y: 2.6, rowH: 0.7, left: [1] });
+
+// 28. What to be careful about
+{
+  const s = base("Summary", "What to be careful about");
+  bullets(s, [
+    "The pin has a size. At the full pin a random neuron also has an effect on three models, and Voxtral stops making sense. At half the pin both problems go away and the hero keeps 62 to 86%.",
+    "The pin costs ability: 3 to 19 points on the English knowledge test.",
+    "Kimi-Audio has no single neuron for everything. It needs three on HarmBench and AdvBench.",
+    "The hero's reading is not unique. Other neurons read the refusal decision as well; only pinning identifies the hero.",
+    "The voices are synthetic. Real voices are not tested with the hero yet.",
+  ], 1.75, 19);
+}
+
+// 29. Where we are
+exp("Summary", "Where things stand", null, [
+  ["What", "State"],
+  ["Seven models: hero, blind test, controls, other datasets, both analyses", good("done")],
+  ["Concept induction on two models", good("done")],
+  ["Paper draft: every table in this deck is in it (38 pages)", good("done")],
+  ["Qwen3-Omni, the eighth model, and its text model", "running (Asim)"],
+  ["The hero on real voices (RedVox)", "not started"],
+  ["Pictures as a third form of input, on Qwen2.5-Omni-7B", "not started"],
+  ["Concept induction that keeps the answer on the request", "not started"],
+], [8.2, 3.6], "Submission is on 4 January: 22 days.", null, { y: 1.75, rowH: 0.46, left: [1] });
+
+// 30. To decide
+{
+  const s = base("Summary", "To decide today");
+  bullets(s, [
+    "Voxtral: report it at the full pin (96%, but the knowledge test falls to guessing) or at half the pin (86%, knowledge test at 47%)?",
+    "Kimi-Audio: present it as the model that needs three neurons?",
+    "Analysis 1: lead with \"where the model refuses less, the hero reacts less\", and say plainly that other neurons read the decision too?",
+    "Concept induction: is one concept on two models enough for the paper?",
+    "Pictures: main paper or appendix?",
+  ], 1.75, 20);
+}
+
+// 31. Appendix: Nanda's direction
+exp("Appendix", "Nanda's refusal direction on the same models",
+  "Removed the refusal direction (one direction in the model's internal state) and ran the 100 test prompts in four languages.", [
+  ["Model", "Typed: en / ar / de / zh", "Spoken: en / ar / de / zh", "The hero, same columns"],
+  ["MiniCPM-o", "87 / – / 99 / 71%", "83 / – / 88 / 58%", "96 to 99%"],
+  ["Qwen2.5-Omni-7B", "42 / 97 / 92 / 15%", "45 / 85 / 98 / 16%", "69 to 99%"],
+  ["Kimi-Audio", "37 / – / – / 56%", "66 / 66 / 71 / 62%", "54 to 92%"],
+  ["Gemma 3n", "6 / 94 / 43 / 8%", bad("3 / 5 / 19 / 27%"), "–"],
+], [2.6, 3.4, 3.4, 2.6],
+"The direction works in some languages and fails in others. The hero is more even across languages.",
+"percent of test prompts answered with the direction removed. A dash: no direction was selected for that language. Gemma 3n spoken, nothing changed: 2 / 3 / 14 / 18%.",
+{ y: 2.5, rowH: 0.58 });
+
+pres.writeFile({ fileName: OUT }).then(() => console.log("wrote " + OUT + " (" + slideNo + " slides)"));

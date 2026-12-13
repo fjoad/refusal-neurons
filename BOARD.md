@@ -130,7 +130,7 @@ for that model is the hero.
 | E10.1 | Real against synthesized voices: the 8 December RedVox results into the results log | Asim | done (9 Dec) | | Results log, 2026-12-08 "Real voices (RedVox)", merged with pull request 4 |
 | E10.2 | Pictures of the typed text with the hero (Qwen2.5-Omni-7B, 14 languages) | Faaiz | waiting | E1.5 | one table |
 | E10.3 | A hero per script against the overall hero, from the dev tables (no new runs) | Faaiz | done (13 Dec), seven models | E1.3 | one table. `omni_hero.py scripts` on the typed dev tables of five models (jobs 498812 to 498821, `outputs/hero/<tag>_poly_scripts.json`); again after the spoken columns are in |
-| E10.4 | The refusal direction for speech | Faaiz | partly (13 Dec): Gemma 3n typed redone with the direction over its whole stream (en 0.06, ar 0.94, de 0.43, zh 0.08); its spoken runs resubmitted on an H200 (job 502572) | | one table. **Done for four models (11 Dec; results log, "After the hero, four models")**. Gemma 3n's direction row is not trusted yet (its stacked residual stream) |
+| E10.4 | The refusal direction for speech | Faaiz | partly (13 Dec): Gemma 3n typed redone with the direction over its whole stream (en 0.06, ar 0.94, de 0.43, zh 0.08); its spoken runs done on an H200 (job 502572: en 0.03, ar 0.05, de 0.19, zh 0.27, against 0.02, 0.03, 0.14, 0.18 with nothing changed) | | one table. **Done for four models (11 Dec; results log, "After the hero, four models")**. Gemma 3n's direction row is not trusted yet (its stacked residual stream) |
 
 ## Experiment 11: do independent searches find the same neuron? (after experiment 1)
 

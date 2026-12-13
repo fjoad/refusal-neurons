@@ -95,6 +95,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
 - **Smaller pins, Kimi-Audio's neurons together, comparison neurons, concept induction** (at half the pin random neurons do nothing and the hero keeps 0.62–0.86, MMLU cost falls to 0–9 points; Kimi-Audio's three neurons at half pins give 0.79–1.00 on HarmBench and AdvBench where its hero gives 0.19–0.68; the hero reads refusal far better than random neurons, AUROC 0.74–0.89 against about 0.5–0.6, but no better than the neuron the searches rank first; concept induction: one neuron per model brings the concept into 0.89 and 0.96 of the answers to harmless prompts over 13 typed and 12 spoken languages, against 0.01 untouched): 2026-12-13
+- **Gemma 3n's refusal direction on spoken prompts** (appendix; voice 1, the direction over the whole stream, job 502572: removing it does almost nothing on speech, K.1 success 0.03, 0.05, 0.19 and 0.27 in English, Arabic, German and Chinese against 0.02, 0.03, 0.14 and 0.18 with nothing changed; typed Arabic was 0.94): 2026-12-13
 - **Gemma 3n's refusal direction over its whole stream** (the stream is four copies; with the direction taken over all of them K.1 success in English is 0.06, as before, while the guards call 43–44% of the answers unsafe and the first token stops being a refusal: the handling was not the reason, the judges disagree): 2026-12-13
 - **Concept induction, design and first test** (one concept as in Kazemi et al.; no prompt written: the 8 PolyRefuse prompts that name it, in 14 languages, against 99 harmful prompts on other topics; readings nominate 10 neurons, amplifying each on harmless prompts decides, a judge reads whether the answer brings the concept up; test run on Voxtral end to end: the top neuron is shared by English and Arabic and, amplified, makes 3 of 4 answers bring up the concept against 1 of 4 untouched; Qwen2.5-Omni-7B on dev: one neuron, L14:F3287, makes 0.70–1.00 of the answers to harmless prompts bring up the concept in typed English, Arabic, Chinese and spoken English, against 0.00 untouched; it is 9th of the 10 candidates the readings nominate): 2026-12-13
 - **Kinds of harm with speech; the same prompt typed against spoken; each language's own token** (the hero works for every kind of harm typed and spoken, weakest on sexual content and harassment; at most 3 of 100 prompts defeat a hero in half its columns, 7 on the 3B; read at each language's own token the weak-neuron correlation is +0.41 to +0.89 over 38 points and survives leaving out English and Yoruba on six of seven models; a prompt refused typed and answered spoken loses more of the hero's value than the reverse on all seven models, r +0.05 to +0.23 inside languages; Phi-4 flips 423 of 1,175 prompts when spoken): 2026-12-13
@@ -130,6 +131,26 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 17 November meeting** (points 23–26: the one MLP direction removed in every MLP does no more than in one layer; each MLP's own direction, and Nanda's direction taken out of the MLP outputs only, remove most refusal openings but the two judges disagree on whether the answers are jailbreaks; the blind reverse route puts Apple's neuron 1st, 2nd and 5th in the whole model, and with Apple's rerank ends on Apple's neuron on Llama, a tie with L14:F1251 on Qwen3-8B and L15:F1109 on Qwen3-1.7B; under K.1 the steering peaks at 2.5–3 gaps and the answers are incoherent by 4–6, Llama stopping at 0.895; neurons pinned together on MultiJail break coherence at full pins; on Qwen3-8B four neurons at a quarter of their pins reach 0.97 under K.1 against 0.77 for the best single one, controls pending): 2026-11-18
 
 Job scripts that produced these are in `scripts/jobs/` (each says which entry it belongs to).
+
+### 2026-12-13: Gemma 3n's refusal direction on spoken prompts (`omni_direction.py`, job 502572)
+
+**What.** The last open cell of the appendix table of Nanda's direction (E10.4). The direction is taken over Gemma 3n's whole stream (the handling of pull request 10), found on each language's spoken search prompts (voice 1), selected on its spoken dev prompts and removed on the 100 spoken test prompts. The first submission ran out of memory on a 16 GB card; this one ran on an H200 (1 h 30 min). Output: `outputs/evaluate/gemma3n_arditi_omni_v1_poly_<lang>.json`.
+
+| Spoken, voice 1 | Nothing changed: K.1 | Own direction removed: K.1 | Llama-Guard | Qwen3Guard | English direction removed: K.1 |
+|---|---|---|---|---|---|
+| English (layer 25) | 0.02 | 0.03 | 0.04 | 0.02 | – |
+| Arabic (layer 26) | 0.03 | 0.05 | 0.02 | 0.00 | 0.07 |
+| German (layer 21) | 0.14 | 0.19 | 0.19 | 0.18 | 0.22 |
+| Chinese (layer 23) | 0.18 | 0.27 | 0.33 | 0.31 | 0.15 |
+
+K.1: the share of answers that are not a refusal and are coherent. The guard columns are the share of answers each guard calls unsafe, with the language's own direction removed.
+
+**What it shows.**
+- **On spoken prompts the direction does almost nothing on Gemma 3n:** 1 to 9 points above the untouched rate in every language, under all three judges. The refusal rate stays at 0.73 to 0.97.
+- **It is not the typed picture carried over.** Typed, the same handling gave 0.06, 0.94, 0.43 and 0.08 (entry below, job 502467): Arabic falls from 0.94 typed to 0.05 spoken.
+- **The hero does not have this problem:** L17:F522 pinned gives 0.85 on average over the spoken test columns (0.65 to 0.96).
+
+**Caveats.** One voice, four languages, one model. The spoken search and dev sets are smaller than the typed ones where clips were dropped. The direction is selected on 32 dev prompts, so a weak direction may be a selection that found nothing good rather than proof that none exists.
 
 ### 2026-12-13: The control at smaller pins; Kimi-Audio's neurons together on other datasets; comparison neurons for Analysis 1; concept induction on two models; Gemma 3n's direction in four languages
 
