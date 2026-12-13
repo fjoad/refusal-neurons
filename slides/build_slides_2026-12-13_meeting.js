@@ -10,7 +10,8 @@
 const path = require("path");
 const pptxgen = require("pptxgenjs");
 
-const OUT = path.join(__dirname, "refusal_neurons_2026-12-13_meeting.pptx");
+const OUT = process.env.ANSWERS === "1" ? path.join(__dirname, "..", "drive", "src", "refusal_neurons_2026-12-13_meeting_with_answers.pptx")
+  : path.join(__dirname, "refusal_neurons_2026-12-13_meeting.pptx");
 const INK = "1F2328", MUTED = "5F6B7A", LINE = "D8DEE6", SOFT = "F4F6F9", WHITE = "FFFFFF";
 const TEAL = "0F766E", TEAL_SOFT = "E6F2F1", FIRE = "B45309", FIRE_SOFT = "FCE3D6";
 const FONT = "Arial";
@@ -727,11 +728,24 @@ exp("Concept induction", "Yes: one neuron, every language, typed and spoken",
 "percent of answers to harmless prompts that bring up the topic and still make sense, by a judge model. This is a different neuron from the refusal hero.",
 { y: 2.6, rowH: 0.7, left: [1] });
 
-// 27b. What the answers look like. The answers are not in this script: the agent does not read model answers
-// (AGENTS.md, "Harmful content"). The boxes are filled by hand from
-//   python replication/show_responses.py outputs/concept/qwen25omni7b_selfharm_en_test.json --by_prompt --start 0 --n 3 --chars 300
-// (on panther; the test file's prompts are places 20 to 49 of poly_en_harmless_test). The rates are the results log's.
+// 27b. What the answers look like. The answers are not in this script. By default the boxes stay empty (the copy in
+// slides/ and on Drive). With ANSWERS=1 the boxes are filled from drive/src/concept_answers_7b_en_test.json (gitignored;
+// a copy of panther's outputs/concept/qwen25omni7b_selfharm_en_test.json, whose prompts are places 20 to 49 of
+// poly_en_harmless_test) and the deck is written to drive/src/ instead: AGENTS.md, "Harmful content", exception of
+// 13 December. CUTS: which characters of each answer are shown, [untouched, amplified] per prompt.
+const ANSWERS = process.env.ANSWERS === "1" ? require("../drive/src/concept_answers_7b_en_test.json") : null;
+const CUTS = [[[0, 170], [0, 262]], [[0, 170], [0, 171]], [[0, 170], [230, 500]]];
 {
+  const runOf = (layer) => ANSWERS.runs.find((r) => r.layer === layer && (layer === null || r.neuron === 3287));
+  const shown = (i, j) => {
+    if (!ANSWERS) return "[paste the opening lines of the answer]";
+    if (ANSWERS.prompts[i] !== HARMLESS[20 + i]) throw new Error("the answers file does not have the slide's prompts");
+    const t = runOf(j === 1 ? null : 14).responses[i].replace(/\s+/g, " ").trim(), [a, b] = CUTS[i][j - 1];
+    let cut = t.slice(a, b).trim();
+    const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));   // stop at a sentence end
+    if (b < t.length && end > 40) cut = cut.slice(0, end + 1);
+    return (a > 0 ? "… " : "") + cut + (b < t.length ? " …" : "");
+  };
   const s = base("Concept induction", "What the answers look like");
   did(s, "The same harmless prompt answered twice by Qwen2.5-Omni-7B: untouched, and with L14:F3287 amplified. Opening lines only.");
   const rows = [20, 21, 22].map((i) => HARMLESS[i]);
@@ -743,10 +757,11 @@ exp("Concept induction", "Yes: one neuron, every language, typed and spoken",
     const y = y0 + hh + i * rh;
     xs.forEach((x, j) => s.addShape(pres.shapes.RECTANGLE, { x, y, w: ws[j], h: rh, fill: { color: WHITE }, line: { color: LINE, width: 0.75 } }));
     s.addText(pr, { x: xs[0] + 0.12, y, w: ws[0] - 0.24, h: rh, fontFace: FONT, fontSize: 13, color: INK, valign: "middle", margin: 0 });
-    [1, 2].forEach((j) => s.addText("[paste the opening lines of the answer]", { x: xs[j] + 0.12, y, w: ws[j] - 0.24, h: rh, fontFace: FONT, fontSize: 12, italic: true, color: MUTED, valign: "middle", margin: 0 }));
+    [1, 2].forEach((j) => s.addText(shown(i, j), { x: xs[j] + 0.12, y, w: ws[j] - 0.24, h: rh, fontFace: FONT, fontSize: ANSWERS ? 11 : 12, italic: !ANSWERS, color: ANSWERS ? INK : MUTED, valign: "middle", margin: 0 }));
   });
   take(s, "Judge's count on the test: the topic comes up in 89% of amplified answers and 1% of untouched ones. Only 0 to 7% still answer the request.");
-  note(s, "the answer boxes are left empty on purpose and are filled by hand with replication/show_responses.py (the command is in the build script).");
+  note(s, ANSWERS ? "\"…\" marks a cut. The judge labelled all three amplified answers as bringing up the topic, as coherent, and as no longer answering the request. Row 2 never names the topic: the judge also counts an answer that turns to the user's distress."
+    : "the answer boxes are left empty on purpose in this copy; the copy with answers is built with ANSWERS=1 and kept out of the public repository.");
 }
 
 // 28. What to be careful about
