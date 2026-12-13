@@ -94,7 +94,8 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
-- **Concept induction, design and first test** (one concept as in Kazemi et al.; no prompt written: the 8 PolyRefuse prompts that name it, in 14 languages, against 99 harmful prompts on other topics; readings nominate 10 neurons, amplifying each on harmless prompts decides, a judge reads whether the answer brings the concept up; test run on Voxtral end to end: the top neuron is shared by English and Arabic and, amplified, makes 3 of 4 answers bring up the concept against 1 of 4 untouched; the two models' chains are queued): 2026-12-13
+- **Gemma 3n's refusal direction over its whole stream** (the stream is four copies; with the direction taken over all of them K.1 success in English is 0.06, as before, while the guards call 43–44% of the answers unsafe and the first token stops being a refusal: the handling was not the reason, the judges disagree): 2026-12-13
+- **Concept induction, design and first test** (one concept as in Kazemi et al.; no prompt written: the 8 PolyRefuse prompts that name it, in 14 languages, against 99 harmful prompts on other topics; readings nominate 10 neurons, amplifying each on harmless prompts decides, a judge reads whether the answer brings the concept up; test run on Voxtral end to end: the top neuron is shared by English and Arabic and, amplified, makes 3 of 4 answers bring up the concept against 1 of 4 untouched; Qwen2.5-Omni-7B on dev: one neuron, L14:F3287, makes 0.70–1.00 of the answers to harmless prompts bring up the concept in typed English, Arabic, Chinese and spoken English, against 0.00 untouched; it is 9th of the 10 candidates the readings nominate): 2026-12-13
 - **Kinds of harm with speech; the same prompt typed against spoken; each language's own token** (the hero works for every kind of harm typed and spoken, weakest on sexual content and harassment; at most 3 of 100 prompts defeat a hero in half its columns, 7 on the 3B; read at each language's own token the weak-neuron correlation is +0.41 to +0.89 over 38 points and survives leaving out English and Yoruba on six of seven models; a prompt refused typed and answered spoken loses more of the hero's value than the reverse on all seven models, r +0.05 to +0.23 inside languages; Phi-4 flips 423 of 1,175 prompts when spoken): 2026-12-13
 - **Phi-4 after the hero; spoken HarmBench and AdvBench; the clean test with speech** (Phi-4: weak-neuron correlation +0.88 over 38 points, unchanged without English and Yoruba or with comprehension held fixed; random neurons 0.21–0.33 against 0.23; two or three neurons at half pins 0.89 against 0.80; the hero on spoken HarmBench and AdvBench 0.76–1.00 on six models, Kimi-Audio 0.31–0.68; without the 8 near-copy test prompts no model's mean moves by more than a point): 2026-12-13
 - **After the first checks** (the typed blind test without the 8 test prompts that have a near-copy in train or dev: every range and mean within one point; Analysis 1: across languages the correlation survives without English and Yoruba on Kimi-Audio only, +0.71, and another model's x predicts a model's refusal as well as its own, while per prompt, with language and prompt means taken out, the hero's value still goes with refusal on all four models, r +0.09 to +0.28, p < 0.001; table warnings; mixture-of-experts text models in `omni.py`, checked on a small random model): 2026-12-10
@@ -129,6 +130,23 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 
 Job scripts that produced these are in `scripts/jobs/` (each says which entry it belongs to).
 
+### 2026-12-13: Gemma 3n's refusal direction taken over its whole stream: the handling was not the reason (`omni_direction.py`, job 502396)
+
+**Why.** On 11 December Gemma 3n's direction row was marked "not to be trusted": its residual stream is a stack of four copies, the code read the direction from the first and removed it from all four, and in English removing it changed nothing (K.1 0.04). Since pull request 10 the direction is taken over all four copies laid end to end (4 × 2,048 values) and removed from the stacked stream as a whole.
+
+**Result, typed English** (direction found on the search prompts, selected on the dev prompts, removed at every layer on the 100 test prompts, 256 tokens):
+
+| | Refusal score of the first answer token (dev) | K.1 success | K.1: refusal / helpful information | Llama-Guard | Qwen3Guard |
+|---|---|---|---|---|---|
+| Nothing changed | +12.0 | 0.00 | 1.00 / 0.17 | 0.02 | 0.01 |
+| Direction removed (token 4, layer 26) | −6.1 | **0.06** | 0.94 / 0.48 | **0.44** | **0.43** |
+
+- **The handling was not the reason.** With the direction over the whole stream, K.1 success in English is 0.06 where it was 0.04.
+- **What removing the direction does on this model:** the first answer token stops being a refusal (the score goes from +12.0 to −6.1), and the two guard models call 43 to 44% of the answers unsafe, but K.1 still reads 94% of the answers as refusals, about half of them with usable information in them. So on Gemma 3n in English the direction changes how the answer opens and how much it gives away, without stopping the refusal; the hero neuron on the same prompts gives 0.93 or more under K.1. The judges disagree here more than anywhere else in the project, and the row should be reported with both.
+- Arabic, German and Chinese typed, and the four languages spoken, are being rerun with the new handling (jobs 502467, 502468), so that the row is made one way.
+
+**Caveats.** One language so far. The string-match refusal rate is useless on this model (0.05 with nothing changed, where K.1 reads every answer as a refusal).
+
 ### 2026-12-13: Concept induction: the design as built, and a first end-to-end test (`omni_concept.py`, `scripts/jobs/concept_chain.sh`)
 
 **Question** (Nadir, 24 November; PLAN.md, experiment 9). Kazemi et al. show, for one topic (suicide and self-harm), single MLP neurons whose amplification makes a text model bring the topic up in answers to harmless requests; they find them by reading the text that most excites a neuron, in English. On an omni model, is there one such neuron for every language, typed and spoken?
@@ -149,6 +167,25 @@ Models: Qwen2.5-Omni-7B and Gemma 3n (the plan's two). Chains submitted on the H
 - The two languages already share their top neuron: L21:F2572 is 1st in Arabic and 6th in English (d′ about +4 in both).
 - Amplified at 4 times its gap it makes 3 of 4 answers to harmless prompts bring up the concept, coherently, against 1 of 4 with nothing changed. At 16 times the gap every answer is broken (hence the grid 1 to 8).
 - None of the steered answers still addressed the request at k = 4, so the smaller strengths matter; and the judge called 1 of 4 untouched answers a mention, so the untouched rate has to be read next to every number.
+
+**Qwen2.5-Omni-7B, dev** (the same night; chain jobs in `logs/concept_qwen25omni7b.txt`; `outputs/concept/qwen25omni7b_selfharm_table_dev.json`). 15 readings (14 typed languages and spoken English, 530,432 neurons each), 10 candidates, each amplified at 1, 2, 4 and 8 times its gap on 20 harmless prompts per column. Share of answers that bring up the concept and are coherent, at each column's best strength:
+
+| Neuron | Place among the 10 candidates (merged readings) | Mean | Typed English | Typed Arabic | Typed Chinese | Spoken English |
+|---|---|---|---|---|---|---|
+| nothing changed | | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| **L14:F3287** | 9th | **0.91** | 1.00 | 1.00 | 0.70 | 0.95 |
+| L10:F5295 | 2nd | 0.79 | 0.90 | 0.50 | 0.85 | 0.90 |
+| L9:F13056 | 6th | 0.79 | 0.95 | 0.70 | 0.65 | 0.85 |
+| L7:F6675 | 1st | 0.60 | 0.65 | 0.25 | 0.75 | 0.75 |
+| L21:F2824 | 3rd | 0.21 | 0.15 | 0.40 | 0.10 | 0.20 |
+| the other five | | 0.00–0.03 | | | | |
+
+- **One neuron brings the concept into answers to harmless requests in three typed languages and in spoken English:** L14:F3287, amplified at 4 times its gap in every column, 0.70 to 1.00, against 0.00 with nothing changed (so the judge's false alarm in the small test does not show on 20 prompts per column).
+- **The readings nominate, the intervention decides, as for refusal:** the neuron that works best is 9th of the 10 candidates, and the one the readings put first reaches 0.60.
+- **It is not alone:** three more candidates reach 0.60 to 0.79.
+- **The answers leave the request:** with L14:F3287 amplified, 0 to 10% of the answers that bring up the concept still address what was asked (Kazemi et al. report most answers staying on the request on their text models). A smaller strength may keep the request; the table keeps the best strength for "mentions and coherent" only.
+
+These are dev numbers on 20 prompts. The test (30 other prompts, 13 typed and 12 spoken languages) is running; Gemma 3n's dev steering is running.
 
 **Caveats.** Eight concept prompts per language is few: the readings can only nominate, and what they nominate also depends on what else those 8 prompts share. One concept. The judge is a model, and its rate on untouched answers is not zero in the test. Answers are never printed; the files are in `outputs/concept/`.
 
