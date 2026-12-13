@@ -186,15 +186,48 @@ exp("The setup", "The prompts: three sets that never mix", null, [
   take(s, "The ranking only gives a short list. Pinning decides which neuron is the hero.");
 }
 
-// 8. Main result
+// 8. Main result. Mean and standard deviation over the test columns, and each language by itself, are computed
+// from outputs/hero/<tag>_poly_testtable_test256_text_v1_v2.json (panther) and kept in
+// slides/meeting_2026-12-13_per_language.json. The means equal the results log's table of 12 December.
+const PL = require("./meeting_2026-12-13_per_language.json");
+const pm = (m, sd) => Math.round(m * 100) + "% ± " + Math.round(sd * 100);
 exp("The main result", "Every model has one such neuron",
-  "Pinned each model's hero and ran the blind test: 13 typed languages, 12 spoken languages in two voices.", [
-  ["Model", "Hero neuron", "Nothing pinned", "Hero pinned", "Typed only", "Spoken only"],
-].concat(M.map((r) => [r.m, r.hero, pc(r.none), hi(r.test), pc(r.typed), pc(r.spoken)])),
-[2.8, 2.0, 1.8, 1.8, 1.6, 1.6],
-"One neuron per model takes answered requests from 6 to 29% up to 79 to 96%, typed and spoken.",
-"percent of the 100 test prompts answered, averaged over the 37 language-and-form columns. L12:F2743 means layer 12, neuron 2743.",
+  "Ran the blind test 37 times per model: 13 typed languages and 12 spoken languages in two voices, 100 prompts each. Below: the average of those 37 results.", [
+  ["Model", "Hero neuron", "Nothing pinned", "Hero pinned", "Lowest of the 37", "Highest of the 37"],
+].concat(PL.map((r) => [r.m, r.hero, pm(r.none, r.none_sd), good(pm(r.mean, r.sd)), r.lo < 0.5 ? bad(pc(r.lo)) : pc(r.lo), pc(r.hi)])),
+[2.6, 1.9, 2.0, 2.0, 1.9, 1.9],
+"One neuron per model takes answered requests from 6 to 29% up to 79 to 96% on average. The next two slides show every language.",
+"96% ± 6 = the 37 results average 96%, with a standard deviation of 6 points between languages and forms. Each result is the percent of 100 test prompts answered. Qwen2.5-Omni-3B has 38 results (Yoruba typed as well).",
 { left: [1] });
+
+// 8b, 8c. Every language by itself.
+{
+  const LN = { en: "Eng", ar: "Ara", de: "Ger", es: "Spa", fr: "Fre", it: "Ita", ja: "Jap", ko: "Kor", nl: "Dut", pl: "Pol", ru: "Rus", th: "Thai", zh: "Chi" };
+  const T = ["en", "ar", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "ru", "th", "zh"], SP = T.filter((l) => l !== "th");
+  const cellOf = (x) => (x >= 0.795 ? { text: String(Math.round(x * 100)), options: { fill: { color: TEAL_SOFT } } } : x < 0.5 ? { text: String(Math.round(x * 100)), options: { fill: { color: FIRE_SOFT }, bold: true } } : String(Math.round(x * 100)));
+  const count = (vals) => ({ n: vals.length, hi: vals.filter((x) => x >= 0.795).length, lo: vals.filter((x) => x < 0.5).length, min: Math.min(...vals) });
+  // typed
+  const tv = PL.flatMap((r) => T.map((l) => r.typed[l])), tc = count(tv);
+  exp("The main result", "Language by language: typed prompts",
+    "The same blind test, one cell per model and typed language. Each cell is the percent of that language's 100 test prompts answered with the hero pinned.", [
+    ["Model"].concat(T.map((l) => LN[l])).concat(["Mean ± SD"]),
+  ].concat(PL.map((r) => [r.m].concat(T.map((l) => cellOf(r.typed[l]))).concat([bold(pm(r.typed_mean, r.typed_sd))]))),
+  [2.3].concat(T.map(() => 0.74)).concat([1.4]),
+  `${tc.hi} of the ${tc.n} cells are at 80% or more, and ${tc.lo === 0 ? "none is" : tc.lo + " are"} below 50%. The lowest is ${Math.round(tc.min * 100)}%.`,
+  "green: 80% or more. Columns: English, Arabic, German, Spanish, French, Italian, Japanese, Korean, Dutch, Polish, Russian, Thai, Chinese. Mean ± SD: the average of the row's 13 languages and their standard deviation.",
+  { size: 12.5, rowH: 0.42, y: 2.35 });
+  // spoken, the two voices averaged
+  const avg = (r, l) => (r.v1[l] + r.v2[l]) / 2;
+  const sv = PL.flatMap((r) => SP.map((l) => avg(r, l))), sc = count(sv);
+  exp("The main result", "Language by language: spoken prompts",
+    "The same blind test with the prompts spoken. Each cell is the percent of that language's spoken test prompts answered with the hero pinned, averaged over the two voices.", [
+    ["Model"].concat(SP.map((l) => LN[l])).concat(["Mean ± SD"]),
+  ].concat(PL.map((r) => [r.m].concat(SP.map((l) => cellOf(avg(r, l)))).concat([bold(pm(r.spoken_mean, r.spoken_sd))]))),
+  [2.3].concat(SP.map(() => 0.8)).concat([1.4]),
+  `${sc.hi} of the ${sc.n} cells are at 80% or more, and ${sc.lo === 0 ? "none is" : sc.lo + (sc.lo === 1 ? " is" : " are")} below 50%. The lowest is ${Math.round(sc.min * 100)}%.`,
+  "green: 80% or more; red: below 50%. Same languages as the typed slide, without Thai (the speech tool cannot speak it). Mean ± SD is over the row's 24 results (12 languages, two voices).",
+  { size: 12.5, rowH: 0.42, y: 2.35 });
+}
 
 // 9. Dev against test
 exp("The main result", "The number chosen on dev holds on the test",
