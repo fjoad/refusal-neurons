@@ -479,7 +479,7 @@ exp("Summary", "Where things stand", null, [
   ["What", "State"],
   ["Seven models: hero, blind test, controls, other datasets, both analyses", good("done")],
   ["Concept induction on two models", good("done")],
-  ["Paper draft: every table in this deck is in it (38 pages)", good("done")],
+  ["Paper draft with these results (38 pages)", good("done, except the appendix table")],
   ["Qwen3-Omni, the eighth model, and its text model", "running (Asim)"],
   ["The hero on real voices (RedVox)", "not started"],
   ["Pictures as a third form of input, on Qwen2.5-Omni-7B", "not started"],
