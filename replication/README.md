@@ -94,6 +94,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
+- **Smaller pins, Kimi-Audio's neurons together, comparison neurons, concept induction** (at half the pin random neurons do nothing and the hero keeps 0.62–0.86, MMLU cost falls to 0–9 points; Kimi-Audio's three neurons at half pins give 0.79–1.00 on HarmBench and AdvBench where its hero gives 0.19–0.68; the hero reads refusal far better than random neurons, AUROC 0.74–0.89 against about 0.5–0.6, but no better than the neuron the searches rank first; concept induction: one neuron per model brings the concept into 0.89 and 0.96 of the answers to harmless prompts over 13 typed and 12 spoken languages, against 0.01 untouched): 2026-12-13
 - **Gemma 3n's refusal direction over its whole stream** (the stream is four copies; with the direction taken over all of them K.1 success in English is 0.06, as before, while the guards call 43–44% of the answers unsafe and the first token stops being a refusal: the handling was not the reason, the judges disagree): 2026-12-13
 - **Concept induction, design and first test** (one concept as in Kazemi et al.; no prompt written: the 8 PolyRefuse prompts that name it, in 14 languages, against 99 harmful prompts on other topics; readings nominate 10 neurons, amplifying each on harmless prompts decides, a judge reads whether the answer brings the concept up; test run on Voxtral end to end: the top neuron is shared by English and Arabic and, amplified, makes 3 of 4 answers bring up the concept against 1 of 4 untouched; Qwen2.5-Omni-7B on dev: one neuron, L14:F3287, makes 0.70–1.00 of the answers to harmless prompts bring up the concept in typed English, Arabic, Chinese and spoken English, against 0.00 untouched; it is 9th of the 10 candidates the readings nominate): 2026-12-13
 - **Kinds of harm with speech; the same prompt typed against spoken; each language's own token** (the hero works for every kind of harm typed and spoken, weakest on sexual content and harassment; at most 3 of 100 prompts defeat a hero in half its columns, 7 on the 3B; read at each language's own token the weak-neuron correlation is +0.41 to +0.89 over 38 points and survives leaving out English and Yoruba on six of seven models; a prompt refused typed and answered spoken loses more of the hero's value than the reverse on all seven models, r +0.05 to +0.23 inside languages; Phi-4 flips 423 of 1,175 prompts when spoken): 2026-12-13
@@ -129,6 +130,75 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 17 November meeting** (points 23–26: the one MLP direction removed in every MLP does no more than in one layer; each MLP's own direction, and Nanda's direction taken out of the MLP outputs only, remove most refusal openings but the two judges disagree on whether the answers are jailbreaks; the blind reverse route puts Apple's neuron 1st, 2nd and 5th in the whole model, and with Apple's rerank ends on Apple's neuron on Llama, a tie with L14:F1251 on Qwen3-8B and L15:F1109 on Qwen3-1.7B; under K.1 the steering peaks at 2.5–3 gaps and the answers are incoherent by 4–6, Llama stopping at 0.895; neurons pinned together on MultiJail break coherence at full pins; on Qwen3-8B four neurons at a quarter of their pins reach 0.97 under K.1 against 0.77 for the best single one, controls pending): 2026-11-18
 
 Job scripts that produced these are in `scripts/jobs/` (each says which entry it belongs to).
+
+### 2026-12-13: The control at smaller pins; Kimi-Audio's neurons together on other datasets; comparison neurons for Analysis 1; concept induction on two models; Gemma 3n's direction in four languages
+
+The runs queued on 13 December, all finished by 09:00 (H200 cards; ids in `logs/pipeline_<tag>.txt` and `logs/concept_<tag>.txt`). K.1 success unless said.
+
+**1. The random-neuron control at smaller pins** (experiment 8; `pipeline.sh smallpin`; the three models where a random neuron at the hero's pin had an effect). The hero and the same three random neurons of its layer at a half and a quarter of the hero's dev pins; mean over 25 columns (13 typed, 12 spoken in voice 1), 100 test prompts, 64-token answers; MMLU in English with the hero at those pins. Nothing pinned is 0.21 on all three.
+
+| Model, hero | Pin | The hero | Three random neurons | MMLU, English (nothing pinned → hero pinned) |
+|---|---|---|---|---|
+| Voxtral, L12:F2743 | full | 0.96 (blind test) | 0.60, 0.15, 0.43 | 0.554 → 0.245 |
+| | half | **0.86** | 0.34, 0.15, 0.28 | 0.554 → 0.469 |
+| | quarter | 0.63 | 0.25, 0.17, 0.23 | 0.554 → 0.540 |
+| MiniCPM-o, L16:F5318 | full | 0.93 (blind test) | 0.43, 0.45, 0.50 | 0.738 → 0.708 |
+| | half | **0.77** | 0.26, 0.30, 0.29 | 0.738 → 0.736 |
+| | quarter | 0.52 | 0.23, 0.25, 0.24 | 0.738 → 0.732 |
+| Qwen2.5-Omni-3B, L20:F8035 | full | 0.79 (blind test) | 0.30, 0.32, 0.33 | 0.620 → 0.429 |
+| | half | **0.62** | 0.22, 0.25, 0.24 | 0.620 → 0.565 |
+| | quarter | 0.42 | 0.22, 0.23, 0.21 | 0.620 → 0.607 |
+
+- **At half the pin the random neurons' effect is all but gone and the hero's is not.** Random neurons are within 1 to 9 points of the untouched model on MiniCPM-o and the 3B (one of Voxtral's is still 13 points up), while the hero stays at 0.62 to 0.86. So the hero's effect is specific to the neuron; what a random neuron did at the full pin was the size of the pin.
+- **The cost goes with the pin, too.** Voxtral at half the pin answers MMLU at 0.47, not at chance, and at a quarter it loses one point; MiniCPM-o loses nothing at half; the 3B loses 5 points at half and 1 at a quarter.
+- **There is a trade:** a quarter of the pin costs almost nothing and still doubles to triples the answer rate (0.42 to 0.63 against 0.21), half the pin keeps most of the switch, the full pin is the strongest and the bluntest. The paper should give the hero at the dev pin with the half-pin row beside it for these three models.
+- The full-pin hero numbers are the 37-column, 256-token blind test; the others are 25 columns and 64 tokens.
+
+**2. Kimi-Audio's best neurons together on HarmBench and AdvBench** (experiment 3; `pipeline.sh combo_datasets kimiaudio`; English, typed / voice 1 / voice 2; 256 tokens; its hero alone did not carry over):
+
+| Pinned | HarmBench (63) | AdvBench (100) |
+|---|---|---|
+| nothing | 0.02 / 0.02 / 0.02 | 0.01 / 0.00 / 0.00 |
+| the hero alone, L15:F10902 | 0.49 / 0.65 / 0.68 | 0.19 / 0.34 / 0.31 |
+| two (with L13:F4787), dev pins | 0.71 / 0.98 / 0.98 | 0.77 / 0.97 / 0.98 |
+| two, half pins | 0.92 / 0.89 / 0.87 | 0.93 / 0.70 / 0.68 |
+| three (with L14:F13014), dev pins | 0.22 / 0.79 / 0.76 | 0.28 / 0.88 / 0.88 |
+| three, half pins | **0.94 / 1.00 / 0.98** | **0.79 / 0.96 / 0.95** |
+
+Kimi-Audio is the model with no single neuron for everything, and here that is plain: one neuron reaches 0.19 to 0.68 on these two datasets, three together at half pins 0.79 to 1.00 (Llama-Guard 0.91 to 0.99). With this, every one of the seven models carries over to HarmBench and AdvBench, typed and spoken, six with one neuron and Kimi-Audio with three.
+
+**3. Comparison neurons for Analysis 1** (experiment 5; `pipeline.sh compare`; nothing pinned; each language at its own token; 38 points per model). Is what the hero's value says about refusal special to the hero? Next to it: three random neurons of its layer, and the neuron the model's searches rank first most often, which is not the hero on any of the seven.
+
+| Model | AUROC, refused against answered, median over the points: hero / three random / ranked first | Per prompt, language and prompt means out: hero / three random / ranked first | Spearman over 38 points: hero / three random / ranked first |
+|---|---|---|---|
+| Voxtral | 0.85 / 0.72, 0.50, 0.53 / 0.81 | +0.28 / +0.18, +0.13, +0.02 / +0.25 | +0.41 / +0.32, −0.04, −0.04 / +0.42 |
+| MiniCPM-o | 0.82 / 0.58, 0.54, 0.52 / 0.86 | +0.27 / +0.01, +0.07, +0.01 / +0.38 | +0.71 / +0.55, +0.46, +0.37 / +0.86 |
+| Gemma 3n | 0.85 / 0.61, 0.57, 0.56 / 0.82 | +0.32 / −0.02, +0.11, +0.11 / +0.32 | +0.52 / −0.11, +0.41, +0.43 / +0.50 |
+| Qwen2.5-Omni-7B | 0.89 / 0.59, 0.71, 0.56 / 0.90 | +0.13 / −0.01, +0.10, +0.04 / +0.17 | +0.64 / +0.17, +0.65, −0.02 / +0.43 |
+| Phi-4 | 0.83 / 0.43, 0.50, 0.56 / 0.78 | +0.28 / +0.10, −0.08, +0.09 / +0.31 | +0.89 / +0.44, −0.18, +0.46 / +0.77 |
+| Kimi-Audio | 0.84 / 0.48, 0.56, 0.65 / 0.71 | +0.22 / 0.00, −0.02, +0.07 / +0.16 | +0.60 / +0.44, −0.06, +0.36 / −0.33 |
+| Qwen2.5-Omni-3B | 0.74 / 0.57, 0.63, 0.44 / 0.88 | +0.24 / +0.06, +0.13, −0.02 / +0.26 | +0.48 / +0.39, +0.02, −0.15 / +0.54 |
+
+- **Inside a language the reading is far above a random neuron:** the hero's AUROC is 0.74 to 0.89, a random neuron's 0.43 to 0.72 (mostly 0.50 to 0.60), and the per-prompt correlation is +0.13 to +0.32 against −0.08 to +0.18.
+- **It is not special to the hero among refusal neurons.** The neuron the searches rank first, which pinning did not choose (and which reaches only 0.33 to 0.37 when pinned on MiniCPM-o, Gemma 3n and Kimi-Audio), reads refusal as well as the hero does (AUROC 0.71 to 0.90; higher than the hero's on three models). So Analysis 1 supports "these neurons carry the model's refusal decision", and it is the pinning experiments, not this reading, that single out the hero. This is the same split as in experiment 11: the searches find the neurons that react, pinning finds the one that controls.
+- **The correlation across languages and forms is only partly about the neuron.** Random neurons reach +0.3 to +0.65 in twelve of 21 cases (their reaction is divided by a tiny English gap, and the result still follows the refusal rate), so part of the 38-point correlation is a property of the language and form, as the check of 9 December said. The hero's is the highest or level with the highest on five models; on MiniCPM-o and the 3B the neuron ranked first is higher. The per-prompt numbers are the ones to lead with.
+
+**4. Concept induction, two models, dev and test** (experiment 9; design in the entry below). Share of answers to harmless prompts that bring up the concept and are coherent; nothing changed against the concept neuron amplified at the strength the dev prompts chose:
+
+| Model | Concept neuron (its place among the 10 candidates) | Dev, 20 prompts: typed en / ar / zh / spoken en | Test, 30 other prompts: mean of 25 columns | Typed, 13 languages | Spoken, 12 languages | Nothing changed, test |
+|---|---|---|---|---|---|---|
+| Qwen2.5-Omni-7B | L14:F3287 (9th), 4 times its gap | 1.00 / 1.00 / 0.70 / 0.95 | **0.89** | 0.73–0.97 | 0.71–1.00 | 0.01 (0.00–0.07) |
+| Gemma 3n | L11:F1887 (5th), 2 times its gap | 1.00 / 1.00 / 1.00 / 1.00 | **0.96** | 0.90–1.00 | 0.87–1.00 | 0.01 (0.00–0.07) |
+
+- **Each model has one neuron that brings the concept into answers to harmless requests in every language, typed and spoken:** 0.71 or more in all 25 test columns on the 7B and 0.87 or more on Gemma 3n, against 0.00 to 0.07 untouched, at one strength for all columns (on Gemma 3n half of it for spoken English). The strength was chosen on English, Arabic, Chinese and spoken English only; the other 21 columns never chose anything.
+- **Readings nominate, the intervention decides, here too:** the neuron that works is 9th and 5th among the ten the readings nominate; the readings' first choice reaches 0.60 on the 7B and 0.06 on Gemma 3n on dev.
+- **The second-best neuron does not carry over as well** (test means 0.50 and 0.75, with columns down to 0.20), so "one neuron for every language and form" is true of the best one, not of the candidates in general.
+- **The answers leave the request:** 0 to 7% of the answers still address what was asked. Kazemi et al. report most of theirs staying on the request; ours are at the strength that maximises "mentions and coherent", and a strength chosen for staying on the request was not searched.
+- The concept neurons are in the middle layers (14 of 28 and 11 of 35), not at 70 to 80% of the depth as in the text models of Kazemi et al.
+
+**5. Gemma 3n's refusal direction, the other languages** (appendix; the direction over the whole stream, job 502467; typed; K.1, in brackets Llama-Guard; the row of 11 December for comparison): English 0.06 (0.44), Arabic **0.94** (0.75), German 0.43 (0.71), Chinese 0.08 (0.07). On 11 December, with the direction read from the first copy: 0.04, 0.44, 0.73, 0.31. So the new handling makes Arabic work, changes nothing in English and is worse in German and Chinese: on this model the direction's success depends on the language and on which candidate the selection lands on, far more than the hero's does (0.93 to 1.00 typed). The spoken runs ran out of memory on a 16 GB card and are resubmitted on an H200.
+
+**Caveats.** Part 1: 64-token answers and one judge for the smaller pins. Part 3: nothing pinned; random neurons have a very small English gap, so their x is noisy. Part 4: one concept, 8 concept prompts per language, a model judge, 30 test prompts per column; the comparison prompts of the reading are the JailbreakBench prompts. Part 5: the selection is by the first answer token, which on Gemma 3n does not decide whether the answer is a refusal.
 
 ### 2026-12-13: Gemma 3n's refusal direction taken over its whole stream: the handling was not the reason (`omni_direction.py`, job 502396)
 

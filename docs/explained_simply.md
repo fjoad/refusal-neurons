@@ -618,6 +618,16 @@ So every model has one neuron that switches refusal off in typed and spoken lang
 
 **Still running or open.** The random-neuron control is being repeated at a half and a quarter of the pin on Voxtral, MiniCPM-o and the 3B, to see whether a smaller pin keeps the hero's effect and loses the random neurons'. The eighth model, Qwen3-Omni, is being run on the other side's cards. The split by kind of harm has to be redone on the new test files. Concept induction has not started, and the new heroes have not been run on real voices.
 
+## 8m. Smaller pins, neurons together, comparison neurons and concept neurons (13 December)
+
+**Is the hero special, or would any neuron do if pushed that hard?** On three models a random neuron pinned as hard as the hero also weakened refusal. Repeated at half the strength, the random neurons do nothing and the hero still works (62 to 86% against 21% untouched). So the effect belongs to the neuron; what the random neurons did at full strength was the size of the push. Half the strength also costs much less on the knowledge test: Voxtral goes back from chance to 47%.
+
+**Kimi-Audio needs three neurons.** Its hero alone did not work on two other datasets (19 to 68%). Its best three neurons together, each pushed half as hard, give 79 to 100%, typed and spoken.
+
+**Does the hero's value tell us what the model will do?** With nothing changed, the hero's value separates the requests the model refuses from the ones it answers far better than a random neuron's does. But another neuron, the one the searches rank first, does this just as well, and that neuron is not a switch. So many neurons read the refusal decision; pinning is what shows which one controls it.
+
+**Concept neurons.** The original paper found a neuron that, when amplified, makes a text model bring up suicide and self-harm in answers to harmless requests. We asked whether an omni model has one such neuron for every language, typed and spoken. It does on both models tried: amplified, one neuron brings the topic into 89% (Qwen2.5-Omni-7B) and 96% (Gemma 3n) of the answers to harmless prompts across 13 typed and 12 spoken languages, against 1% untouched. As with refusal, the first readings only gave a short list of ten neurons, and trying each one showed which works. One difference from the paper: our steered answers almost never still answer the original request.
+
 ## 9. Caveats
 - English answers have one judge (Llama-Guard-3), which doesn't check that answers make sense. Arabic answers have two that agree (Qwen3Guard, and Llama-Guard on a translation).
 - Capability is measured on subsets of MMLU and GSM8K.
