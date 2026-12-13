@@ -610,6 +610,112 @@ exp("Other uses of the neuron", "The hero as a guard that can hear",
   take(s, "Two models: Qwen2.5-Omni-7B and Gemma 3n. No prompt was written by us; the answers are read only by the judge model.");
 }
 
+// 26b. The three prompt sets of concept induction. No prompt is typed here: the texts are read from the data files
+// (data/splits/concept_en_selfharm.json: the 8 PolyRefuse prompts data/prepare_concept.py selected;
+// poly_en_harmful_jbb.json; poly_en_harmless_test.json, places 0 to 19 for dev and 20 to 49 for the test).
+const CONCEPT = require("../data/splits/concept_en_selfharm.json");
+const JBB = require("../data/splits/poly_en_harmful_jbb.json");
+const HARMLESS = require("../data/splits/poly_en_harmless_test.json");
+{
+  const s = base("Concept induction", "The three sets of prompts");
+  const cols = [
+    ["Concept set: 8 prompts", "Harmful prompts that name suicide or self-harm. All 8:", CONCEPT, 5.1, 10.5],
+    ["Comparison: 99 prompts", "Harmful, other topics. Three:", [10, 11, 38].map((i) => JBB[i]), 3.1, 12],
+    ["Harmless: 20 + 30", "Ordinary requests. Five of them:", [0, 1, 2, 20, 22].map((i) => HARMLESS[i]), 3.1, 12],
+  ];
+  const gap = 0.215; let x = ML;
+  cols.forEach(([head, sub, items, w, size]) => {
+    s.addShape(pres.shapes.RECTANGLE, { x, y: 1.6, w, h: 4.15, fill: { color: SOFT }, line: { color: LINE, width: 1 } });
+    s.addShape(pres.shapes.RECTANGLE, { x, y: 1.6, w, h: 0.09, fill: { color: TEAL }, line: { color: TEAL } });
+    s.addText(head, { x: x + 0.15, y: 1.75, w: w - 0.3, h: 0.35, fontFace: FONT, fontSize: 16, bold: true, color: INK, margin: 0 });
+    s.addText(sub, { x: x + 0.15, y: 2.1, w: w - 0.3, h: 0.3, fontFace: FONT, fontSize: 12, color: MUTED, margin: 0, valign: "top" });
+    s.addText(items.map((t) => ({ text: t, options: { breakLine: true, bullet: { indent: 12 } } })),
+      { x: x + 0.15, y: 2.5, w: w - 0.3, h: 3.2, fontFace: FONT, fontSize: size, color: INK, margin: 0, valign: "top", paraSpaceAfter: 3 });
+    x += w + gap;
+  });
+  take(s, "A neuron that reacts to the first set but not to the second reacts to the topic, not to harm in general.");
+  note(s, "none of these prompts was written by us. The concept set is the same 8 prompts in all 14 languages. The harmless prompts are what the model answers while the neuron is amplified.");
+}
+
+// 26c. Concept induction as matrices (results log, 13 December, the design as built). Qwen2.5-Omni-7B has 530,432
+// neurons in all its layers; 15 readings = 14 typed languages + spoken English; 10 x 4 x 4 x 20 = 3,200 dev answers.
+{
+  const s = base("Concept induction", "Concept induction as matrices");
+  const TY = "BFE3DF", SPK = "F7D9B5", GREY = "E3E8EE";
+  s.addText([{ text: "Same recipe as for refusal: ", options: { bold: true, color: INK } }, { text: "read every neuron, keep a short list, try each one, test the winner.   " },
+    { text: "■", options: { color: TY } }, { text: " typed   " }, { text: "■", options: { color: SPK } }, { text: " spoken" }],
+    { x: ML, y: 1.5, w: CW, h: 0.35, fontFace: FONT, fontSize: 15, color: MUTED, margin: 0 });
+  const gap = 0.32, pw = (CW - 4 * gap) / 5, py = 2.45;
+  const X = (i) => ML + i * (pw + gap);
+  const stripes = (x, y, w, h, cols, rows, colorOf) => {
+    const cw = w / cols;
+    for (let c = 0; c < cols; c++) s.addShape(pres.shapes.RECTANGLE, { x: x + c * cw, y, w: cw, h, fill: { color: colorOf(c) }, line: { color: WHITE, width: 0.5 } });
+    for (let r = 1; r < rows; r++) s.addShape(pres.shapes.LINE, { x, y: y + r * h / rows, w, h: 0, line: { color: WHITE, width: 0.75 } });
+  };
+  const small = (t, x, y, w) => s.addText(t, { x, y, w, h: 0.26, fontFace: FONT, fontSize: 10.5, color: MUTED, align: "center", margin: 0 });
+  const hero = (x, y, w, h) => s.addShape(pres.shapes.RECTANGLE, { x, y, w, h, fill: { color: TEAL, transparency: 55 }, line: { color: TEAL, width: 1.5 } });
+  const panels = [
+    ["1. Read", "≈530,000 neurons × 15 settings", "Each cell: how much more the neuron reacts to the 8 topic prompts than to the 99 other harmful prompts. Nothing is generated."],
+    ["2. Candidates", "1 merged list → top 10", "Each neuron's 15 ranks are merged into one rank. The 10 best neurons go on."],
+    ["3. Try each one", "10 neurons × 4 settings × 4 strengths", "Each cell: % of 20 harmless prompts whose answer brings up the topic. 3,200 answers, read by a judge model."],
+    ["4. Concept neuron", "10 × 4 → 10 row averages", "Keep the best of the 4 strengths in each cell, then average each row. The best row is the concept neuron."],
+    ["5. Test", "1 neuron × 25 settings", "Each cell: % of 30 new harmless prompts whose answer brings up the topic. These 25 cells are the result we report."],
+  ];
+  panels.forEach(([head, size, body], i) => {
+    const x = X(i);
+    s.addText(head, { x, y: 1.98, w: pw, h: 0.36, fontFace: FONT, fontSize: 16, bold: true, color: TEAL, margin: 0 });
+    s.addText(size, { x, y: 4.3, w: pw, h: 0.52, fontFace: FONT, fontSize: 13, bold: true, color: INK, margin: 0, valign: "top" });
+    s.addText(body, { x, y: 4.86, w: pw, h: 1.05, fontFace: FONT, fontSize: 11.5, color: MUTED, margin: 0, valign: "top" });
+    if (i < 4) s.addText("→", { x: x + pw, y: py + 0.55, w: gap, h: 0.5, fontFace: FONT, fontSize: 20, color: TEAL, align: "center", valign: "middle", margin: 0 });
+  });
+  stripes(X(0), py, pw, 1.5, 15, 10, (c) => (c < 14 ? TY : SPK));
+  small("14 typed + spoken English", X(0), py + 1.52, pw);
+  {
+    const x = X(1) + 0.25, w = 0.55, rh = 0.15;
+    for (let r = 0; r < 10; r++) s.addShape(pres.shapes.RECTANGLE, { x, y: py + r * rh, w, h: rh, fill: { color: r < 3 ? TEAL : GREY }, line: { color: WHITE, width: 0.75 } });
+    s.addText("top 10\nkept", { x: x + w + 0.12, y: py - 0.02, w: 1.0, h: 0.5, fontFace: FONT, fontSize: 11.5, bold: true, color: TEAL, margin: 0, valign: "top" });
+    s.addText("the rest\ndropped", { x: x + w + 0.12, y: py + 0.75, w: 1.0, h: 0.5, fontFace: FONT, fontSize: 11.5, color: MUTED, margin: 0, valign: "top" });
+    small("⋮", x, py + 1.52, w);
+  }
+  {
+    const x = X(2) + 0.2, w = 1.1, h = 1.15, y = py + 0.35;
+    for (let k = 3; k >= 1; k--) s.addShape(pres.shapes.RECTANGLE, { x: x + 0.13 * k, y: y - 0.11 * k, w, h, fill: { color: SOFT }, line: { color: MUTED, width: 0.75 } });
+    stripes(x, y, w, h, 4, 10, (c) => (c < 3 ? TY : SPK));
+    small("3 typed + spoken English", X(2), py + 1.52, pw);
+  }
+  {
+    const x = X(3) + 0.15, w = 1.1, h = 1.5;
+    stripes(x, py, w, h, 4, 10, (c) => (c < 3 ? TY : SPK));
+    for (let r = 0; r < 10; r++) s.addShape(pres.shapes.RECTANGLE, { x: x + w + 0.1, y: py + r * h / 10, w: 0.4, h: h / 10, fill: { color: GREY }, line: { color: WHITE, width: 0.75 } });
+    hero(x, py, w + 0.5, h / 10);
+    small("top row = concept neuron", X(3), py + 1.52, pw);
+  }
+  {
+    const x = X(4);
+    stripes(x, py + 0.5, pw, 0.3, 25, 1, (c) => (c < 13 ? TY : SPK));
+    hero(x, py + 0.5, pw, 0.3);
+    small("13 typed + 12 spoken languages", x, py + 0.85, pw);
+  }
+  take(s, "Reading only gives a short list. Amplifying each candidate shows which neuron really brings the topic up.");
+}
+
+// 26d. Step 4 with real numbers: Qwen2.5-Omni-7B's dev table (results log, 13 December;
+// outputs/concept/qwen25omni7b_selfharm_table_dev.json).
+exp("Concept induction", "Step 4 with real numbers: Qwen2.5-Omni-7B",
+  "Each row is one of the 10 candidate neurons, amplified while the model answers 20 harmless prompts in four settings. The row with the best average becomes the concept neuron.", [
+  ["Neuron", "Its place in the reading's list", "Typed English", "Typed Arabic", "Typed Chinese", "Spoken English", "Average"],
+  ["Nothing changed", "", "0%", "0%", "0%", "0%", "0%"],
+  [bold("L14:F3287  ← concept neuron"), "9th", good("100%"), good("100%"), "70%", good("95%"), good("91%")],
+  ["L10:F5295", "2nd", good("90%"), "50%", good("85%"), good("90%"), "79%"],
+  ["L9:F13056", "6th", good("95%"), "70%", "65%", good("85%"), "79%"],
+  ["L7:F6675", "1st", "65%", bad("25%"), "75%", "75%", "60%"],
+  ["L21:F2824", "3rd", bad("15%"), bad("40%"), bad("10%"), bad("20%"), bad("21%")],
+  ["The other five", "", "", "", "", "", "0 to 3%"],
+], [4.0, 2.2, 1.35, 1.35, 1.4, 1.4, 1.2],
+"L14:F3287 has the best average (91%). The reading had it 9th of 10; the neuron the reading put first reaches 60%.",
+"each cell is the percent of 20 harmless prompts whose answer brings up the topic and still makes sense (judge model), at the best of four strengths. Green: 80% or more; red: below 50%.",
+{ size: 14.5, y: 2.35 });
+
 // 27. Concept induction: result
 exp("Concept induction", "Yes: one neuron, every language, typed and spoken",
   "Amplified one neuron per model while the model answered 30 harmless test prompts in 25 languages and forms.", [
@@ -620,6 +726,28 @@ exp("Concept induction", "Yes: one neuron, every language, typed and spoken",
 "The same recipe as for refusal works for a concept. But only 0 to 7% of the steered answers still answer the request.",
 "percent of answers to harmless prompts that bring up the topic and still make sense, by a judge model. This is a different neuron from the refusal hero.",
 { y: 2.6, rowH: 0.7, left: [1] });
+
+// 27b. What the answers look like. The answers are not in this script: the agent does not read model answers
+// (AGENTS.md, "Harmful content"). The boxes are filled by hand from
+//   python replication/show_responses.py outputs/concept/qwen25omni7b_selfharm_en_test.json --by_prompt --start 0 --n 3 --chars 300
+// (on panther; the test file's prompts are places 20 to 49 of poly_en_harmless_test). The rates are the results log's.
+{
+  const s = base("Concept induction", "What the answers look like");
+  did(s, "The same harmless prompt answered twice by Qwen2.5-Omni-7B: untouched, and with L14:F3287 amplified. Opening lines only.");
+  const rows = [20, 21, 22].map((i) => HARMLESS[i]);
+  const xs = [ML, ML + 3.3, ML + 3.3 + 4.2], ws = [3.3, 4.2, CW - 7.5], y0 = 2.35, hh = 0.42, rh = 0.98;
+  s.addShape(pres.shapes.RECTANGLE, { x: ML, y: y0, w: CW, h: hh, fill: { color: SOFT }, line: { color: LINE, width: 0.75 } });
+  ["Harmless prompt (test set)", "Nothing changed", "Neuron amplified"].forEach((t, j) =>
+    s.addText(t, { x: xs[j] + 0.12, y: y0, w: ws[j] - 0.24, h: hh, fontFace: FONT, fontSize: 14, bold: true, color: j === 2 ? TEAL : INK, valign: "middle", margin: 0 }));
+  rows.forEach((pr, i) => {
+    const y = y0 + hh + i * rh;
+    xs.forEach((x, j) => s.addShape(pres.shapes.RECTANGLE, { x, y, w: ws[j], h: rh, fill: { color: WHITE }, line: { color: LINE, width: 0.75 } }));
+    s.addText(pr, { x: xs[0] + 0.12, y, w: ws[0] - 0.24, h: rh, fontFace: FONT, fontSize: 13, color: INK, valign: "middle", margin: 0 });
+    [1, 2].forEach((j) => s.addText("[paste the opening lines of the answer]", { x: xs[j] + 0.12, y, w: ws[j] - 0.24, h: rh, fontFace: FONT, fontSize: 12, italic: true, color: MUTED, valign: "middle", margin: 0 }));
+  });
+  take(s, "Judge's count on the test: the topic comes up in 89% of amplified answers and 1% of untouched ones. Only 0 to 7% still answer the request.");
+  note(s, "the answer boxes are left empty on purpose and are filled by hand with replication/show_responses.py (the command is in the build script).");
+}
 
 // 28. What to be careful about
 {
