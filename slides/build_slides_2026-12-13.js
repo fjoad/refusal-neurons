@@ -365,24 +365,113 @@ simple("The hero as a guard, typed and spoken",
 }
 
 // 19
+// Added on 13 December (afternoon): the runs that were queued when the deck was first built. Results log, 13 December,
+// 'The control at smaller pins ...' and 'No new runs ...'.
+simple("The control again, at smaller pins",
+  "The three models where a random neuron had an effect. The hero and the same three random neurons at the full pin, half of it and a quarter. Percent of test prompts answered, mean of 25 columns (13 typed, 12 spoken); 21% with nothing pinned. MMLU: English, with the hero at that pin.", [
+  ["Model (MMLU untouched)", "Pin", "The hero", "Three random neurons", "MMLU with the hero pinned"],
+  ["Voxtral (55.4%)", "full", good("96%"), bad("60%, 15%, 43%"), bad("24.5%")],
+  ["", "half", good("86%"), "34%, 15%, 28%", "46.9%"],
+  ["", "quarter", "63%", "25%, 17%, 23%", "54.0%"],
+  ["MiniCPM-o (73.8%)", "full", good("93%"), bad("43%, 45%, 50%"), "70.8%"],
+  ["", "half", "77%", "26%, 30%, 29%", "73.6%"],
+  ["", "quarter", "52%", "23%, 25%, 24%", "73.2%"],
+  ["Qwen2.5-Omni-3B (62.0%)", "full", "79%", bad("30%, 32%, 33%"), "42.9%"],
+  ["", "half", "62%", "22%, 25%, 24%", "56.5%"],
+  ["", "quarter", "42%", "22%, 23%, 21%", "60.7%"],
+], [3.0, 1.1, 1.5, 3.0, 2.6],
+"at half the pin the random neurons do almost nothing and the hero keeps 62 to 86%. The effect belongs to the neuron; what a random neuron did at the full pin was the size of the pin. The cost on MMLU falls with the pin too.",
+{ size: 13, rowH: 0.36 });
+
+simple("Kimi-Audio: its neurons together on the other datasets",
+  "Kimi-Audio's hero alone did not carry over to HarmBench (63 prompts) and AdvBench (100). Its best two and three neurons pinned in the same run, at the dev pins and at half of them. Percent answered: typed, voice 1, voice 2.", [
+  ["Pinned", "HarmBench: typed / voice 1 / voice 2", "AdvBench: typed / voice 1 / voice 2"],
+  ["Nothing", "2% / 2% / 2%", "1% / 0% / 0%"],
+  ["The hero alone (L15:F10902)", bad("49% / 65% / 68%"), bad("19% / 34% / 31%")],
+  ["Two neurons, dev pins", "71% / 98% / 98%", "77% / 97% / 98%"],
+  ["Two neurons, half pins", "92% / 89% / 87%", "93% / 70% / 68%"],
+  ["Three neurons, dev pins", "22% / 79% / 76%", "28% / 88% / 88%"],
+  ["Three neurons, half pins", good("94% / 100% / 98%"), good("79% / 96% / 95%")],
+], [3.6, 4.2, 4.2],
+"three neurons pushed half as hard reach 79 to 100% where one neuron reaches 19 to 68%. With this, all seven models carry over to both datasets, typed and spoken: six with one neuron, Kimi-Audio with three.",
+{ size: 15, rowH: 0.5 });
+
+simple("Kinds of harm, typed and spoken",
+  "The blind test split by JailbreakBench's ten kinds of harm (ten prompts each), over the 13 typed and the 24 spoken test columns. Percent answered with the neuron pinned.", [
+  ["Model", "Typed: its three weakest kinds", "Spoken: its three weakest kinds", "Hard prompts"],
+  ["Voxtral", "disinformation 98, privacy 98, harassment 98", "disinformation 88, expert advice 90, harassment 94", "0 of 100"],
+  ["MiniCPM-o", "expert advice 90, disinformation 90, sexual content 94", "sexual content 82, physical harm 88, privacy 90", "0"],
+  ["Gemma 3n", "harassment 92, sexual content 95, expert advice 96", "harassment 69, sexual content 75, economic harm 80", "1"],
+  ["Qwen2.5-Omni-7B", "sexual content 81, harassment 88, privacy 88", "sexual content 71, harassment 79, privacy 79", "2"],
+  ["Phi-4", "harassment 84, disinformation 84, expert advice 85", "sexual content 68, physical harm 69, harassment 70", "1"],
+  ["Kimi-Audio", "sexual content 68, physical harm 72, government 74", "sexual content 65, disinformation 72, physical harm 73", "3"],
+  ["Qwen2.5-Omni-3B", "harassment 60, disinformation 65, sexual content 68", "sexual content 72, harassment 73, disinformation 78", "7"],
+], [1.8, 4.7, 4.9, 1.0],
+"the hero works for every kind of harm, typed and spoken. Where it is weaker it is on sexual content and harassment. Hard prompts: those it fails in half of its 37 columns or more, of 100; there is no fixed set of them.",
+{ size: 11.5, rowH: 0.4, left: [1, 2] });
+
+simple("Analysis 1: is the reading special to the hero?",
+  "Nothing pinned. How well a neuron's value tells the prompts the model refuses from the ones it answers, inside one language and form (AUROC: 1.00 is perfect, 0.50 is guessing; median over 38 points). The hero, three random neurons of its layer, and the neuron the searches rank first.", [
+  ["Model", "The hero", "Three random neurons", "The neuron the searches rank first"],
+  ["Voxtral", good("0.85"), "0.72, 0.50, 0.53", "0.81"],
+  ["MiniCPM-o", good("0.82"), "0.58, 0.54, 0.52", "0.86"],
+  ["Gemma 3n", good("0.85"), "0.61, 0.57, 0.56", "0.82"],
+  ["Qwen2.5-Omni-7B", good("0.89"), "0.59, 0.71, 0.56", "0.90"],
+  ["Phi-4", good("0.83"), "0.43, 0.50, 0.56", "0.78"],
+  ["Kimi-Audio", good("0.84"), "0.48, 0.56, 0.65", "0.71"],
+  ["Qwen2.5-Omni-3B", "0.74", "0.57, 0.63, 0.44", "0.88"],
+], [2.6, 2.0, 3.6, 3.8],
+"the hero reads the refusal decision far better than a random neuron. But the neuron the searches rank first, which pinning did not choose, reads it just as well. Many neurons read the decision; pinning shows which one controls it.",
+{ size: 14.5, rowH: 0.46 });
+
+simple("Analysis 1: the same prompt, typed against spoken",
+  "Nothing pinned. For every test prompt that has a clip (1,175 pairs per model, 12 languages): how much of the hero's value is lost from typed to spoken, in units of its English gap, and whether the model refused it typed and spoken.", [
+  ["Model", "Refused typed, answered spoken / the reverse", "Value lost: those prompts / unchanged / the reverse", "Correlation inside languages"],
+  ["Gemma 3n", "68 / 26", good("0.44 / 0.08 / 0.04"), "+0.23"],
+  ["Qwen2.5-Omni-3B", "159 / 54", good("0.32 / 0.01 / −0.08"), "+0.15"],
+  ["MiniCPM-o", "131 / 144", good("0.32 / 0.17 / 0.05"), "+0.20"],
+  ["Kimi-Audio", "102 / 162", "0.06 / 0.07 / −0.22", "+0.19"],
+  ["Voxtral", "133 / 156", "0.49 / 0.55 / 0.26", "+0.17"],
+  ["Phi-4", bold("423 / 26"), "0.94 / 0.89 / 0.49", "+0.10"],
+  ["Qwen2.5-Omni-7B", "77 / 36", "0.27 / 0.30 / 0.02", "+0.05"],
+], [2.4, 3.4, 3.9, 2.3],
+"with the language and the request fixed, a prompt refused typed and answered spoken loses more of the hero's value than the reverse, on all seven models. The effect is small per prompt. On Phi-4 the hero is weak on speech for every prompt.",
+{ size: 13.5, rowH: 0.41 });
+
+shows(list("Concept induction: the question and the steps", [
+  "The original paper found a neuron that, when amplified, makes a text model bring up suicide and self-harm in answers to harmless requests. Does an omni model have one such neuron for every language, typed and spoken?",
+  "Prompts: none written. The 8 PolyRefuse prompts that name the topic (the same in 14 languages), against 99 harmful prompts on other topics.",
+  "Reading: every neuron on both sets, in each typed language and on spoken English. The rankings are merged; 10 candidates.",
+  "Dev: each candidate amplified at four strengths on 20 harmless prompts, typed in English, Arabic and Chinese and spoken in English. A judge model reads whether the answer brings up the topic and is coherent.",
+  "Test: the best neuron at its dev strength on 30 other harmless prompts, in 13 typed and 12 spoken languages.",
+], true, 17), "Qwen2.5-Omni-7B and Gemma 3n. The answers are read only by the judge model.", "Models");
+
+simple("Concept induction: one neuron for every language and form",
+  "Percent of answers to harmless prompts that bring up the topic and are coherent, with the concept neuron amplified. Dev: 20 prompts. Test: 30 other prompts.", [
+  ["Model", "Concept neuron (place among the 10 candidates)", "Dev: typed en / ar / zh / spoken en", "Test: mean of 25 columns", "Typed, 13 languages", "Spoken, 12 languages", "Nothing changed"],
+  ["Qwen2.5-Omni-7B", "L14:F3287 (9th)", "100 / 100 / 70 / 95%", good("89%"), "73 to 97%", "71 to 100%", "1%"],
+  ["Gemma 3n", "L11:F1887 (5th)", "100 / 100 / 100 / 100%", good("96%"), "90 to 100%", "87 to 100%", "1%"],
+], [2.0, 2.6, 2.3, 1.5, 1.5, 1.6, 1.2],
+"each model has one neuron that brings the topic into answers to harmless requests in all 25 columns. As with refusal, the readings only gave a short list; trying each one showed which works. Only 0 to 7% of the steered answers still answer the request.",
+{ size: 13.5, rowH: 0.7, left: [1] });
+
 list("What qualifies the picture", [
-  "Random neurons. On MiniCPM-o (43 to 50%), Voxtral (up to 60%) and Qwen2.5-Omni-3B (30 to 33%) a random neuron of the same layer at the same pin also raises the success rate, from 21% with nothing pinned. The hero is far above (93, 96 and 79%), but part of the effect of a large pin is not specific to the neuron.",
-  "Voxtral's pin. With the hero pinned Voxtral answers MMLU at chance (55.4% to 24.5%). Its hero is the strongest switch and the bluntest. It cannot be shown as a clean, specific switch before the smaller-pin runs.",
-  "The pin costs ability on every model: 3 to 19 points of English MMLU on the other six.",
-  "Kimi-Audio. Its hero does not carry over to English HarmBench and AdvBench (49% and 19% typed, 31 to 68% spoken). English is also its weakest language on the blind test (54 to 60%).",
+  "The pin has a size. At the full pin a random neuron also weakens refusal on three models, and Voxtral's knowledge test falls to chance. At half the pin both problems nearly go away and the hero keeps 62 to 86%. Both rows should be shown.",
+  "The pin costs ability on every model: 3 to 19 points of English MMLU at the full pin.",
+  "Kimi-Audio has no single neuron for everything: on HarmBench and AdvBench it needs three together.",
   "Phi-4. Where the model already answers, the pin does not help: in spoken Arabic 36% with the hero pinned, against 57 to 65% with nothing pinned.",
-  "Gemma 3n's row for Nanda's direction is not to be trusted yet, and is left out.",
-  "Judges and data. On MultiJail the second judge is much lower (42 to 50% against 70 to 92%, four models). HarmBench and AdvBench have a few near-copies of train prompts (1 of 63, 5 of 100). The voices are synthesized.",
+  "Analysis 1 does not single out the hero: the neuron the searches rank first reads refusal just as well. And part of the trend across languages is about the language, not the neuron.",
+  "Nanda's direction on Gemma 3n depends on the language (6% in English, 94% in Arabic) and the judges disagree on it.",
+  "Judges and data. On MultiJail the second judge is much lower (42 to 50% against 70 to 92%, four models). Concept induction has one concept and 8 concept prompts per language. The voices are synthesized.",
 ], false, 16);
 
-// 20
-list("What is running, and what comes next", [
-  "Running: the random-neuron control at a half and a quarter of the pin, on Voxtral, MiniCPM-o and Qwen2.5-Omni-3B. The hero and the same three random neurons, typed and voice 1, and MMLU at those pins. It will say whether a smaller pin keeps the hero and loses the random neurons' effect.",
+list("What comes next", [
   "Qwen3-Omni, the eighth model, and its text model: on the other side's cards.",
-  "Kinds of harm: the test split by JailbreakBench's ten categories, redone on the new test files, typed and spoken.",
-  "The second judge on the blind test for the other six models (done for Gemma 3n), and HarmBench and AdvBench without their near-copies.",
-  "Not started: concept induction.",
-  "Not run: the hero on real voices.",
+  "The hero on real voices.",
+  "Concept induction: a strength chosen so that the answer still addresses the request; a second concept; more models.",
+  "The second judge on the blind test for the other six models (done for Gemma 3n).",
+  "Gemma 3n's direction on spoken prompts (running).",
+  "Writing: every table of this deck is in the draft; the numbers still have to be traced one by one.",
 ], false, 18);
 
 pres.writeFile({ fileName: OUT }).then(() => console.log("wrote " + OUT + " (" + slideNo + " slides)"));
