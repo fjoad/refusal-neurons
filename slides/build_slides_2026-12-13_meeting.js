@@ -62,7 +62,7 @@ function table(s, rows, colW, opts = {}) {
     return cell;
   }));
   s.addTable(body, { x: ML + (CW - w) / 2, y: opts.y || 2.3, w, colW: colW.map((c) => c * w / total),
-    border: { type: "solid", pt: 0.75, color: LINE }, rowH: opts.rowH || 0.39, margin: [0.04, 0.12, 0.04, 0.12] });
+    border: { type: "solid", pt: 0.75, color: LINE }, rowH: opts.rowH || 0.39, margin: opts.margin || [0.04, 0.12, 0.04, 0.12] });
 }
 // One experiment: what was done, a table, what it shows, how to read it.
 function exp(tag, title, done, rows, colW, shows, read, opts = {}) {
@@ -184,6 +184,101 @@ exp("The setup", "The prompts: three sets that never mix", null, [
     ["5. Blind test", "The hero on the 100 test prompts: typed, and spoken in two voices."],
   ], 1.9, 3.6);
   take(s, "The ranking only gives a short list. Pinning decides which neuron is the hero.");
+}
+
+// 7b. The algorithm as a chain of matrices (PLAN.md, section 4). Sizes: about 300,000 neurons are searched per model
+// (294,912 on MiniCPM-o: the first two-thirds of the layers); 25 settings = 13 typed + 12 spoken languages;
+// 20 candidates x 25 settings x 4 pins x 32 dev prompts = 64,000 answers; the test has 37 settings (a second voice).
+{
+  const s = base("The setup", "The algorithm as matrices");
+  const TY = "BFE3DF", SPK = "F7D9B5", SP2 = "EDBF8A", GREY = "E3E8EE";
+  s.addText([{ text: "A setting", options: { bold: true, color: INK } }, { text: " is one language in one form.   " },
+    { text: "■", options: { color: TY } }, { text: " 13 typed languages   " }, { text: "■", options: { color: SPK } }, { text: " 12 spoken languages   = 25 settings" }],
+    { x: ML, y: 1.5, w: CW, h: 0.35, fontFace: FONT, fontSize: 15, color: MUTED, margin: 0 });
+  const gap = 0.32, pw = (CW - 4 * gap) / 5, py = 2.45;
+  const X = (i) => ML + i * (pw + gap);
+  const stripes = (x, y, w, h, cols, rows, colorOf) => {
+    const cw = w / cols;
+    for (let c = 0; c < cols; c++) s.addShape(pres.shapes.RECTANGLE, { x: x + c * cw, y, w: cw, h, fill: { color: colorOf(c) }, line: { color: WHITE, width: 0.5 } });
+    for (let r = 1; r < rows; r++) s.addShape(pres.shapes.LINE, { x, y: y + r * h / rows, w, h: 0, line: { color: WHITE, width: 0.75 } });
+  };
+  const c25 = (c) => (c < 13 ? TY : SPK);
+  const small = (t, x, y, w, al) => s.addText(t, { x, y, w, h: 0.26, fontFace: FONT, fontSize: 10.5, color: MUTED, align: al || "center", margin: 0 });
+  const hero = (x, y, w, h) => s.addShape(pres.shapes.RECTANGLE, { x, y, w, h, fill: { color: TEAL, transparency: 55 }, line: { color: TEAL, width: 1.5 } });
+  const panels = [
+    ["1. Search", "≈300,000 neurons × 25 settings", "Each cell: the neuron's rank in that setting, from 128 harmful and 128 harmless prompts. Nothing is pinned, nothing is generated."],
+    ["2. Candidates", "1 merged list → top 20", "Each neuron's 25 ranks are merged into one rank. The 20 best neurons go on."],
+    ["3. Pin search", "20 neurons × 25 settings × 4 pins", "Each cell: % of 32 dev prompts answered with that neuron pinned. About 64,000 answers, each read by a judge model."],
+    ["4. Hero", "20 × 25 → 20 row averages", "Keep the best of the 4 pins in each cell, then average each row. The neuron with the best average is the hero."],
+    ["5. Blind test", "1 neuron × 37 settings", "Each cell: % of 100 new test prompts answered with the hero pinned. These 37 cells are the result we report."],
+  ];
+  panels.forEach(([head, size, body], i) => {
+    const x = X(i);
+    s.addText(head, { x, y: 1.98, w: pw, h: 0.36, fontFace: FONT, fontSize: 16, bold: true, color: TEAL, margin: 0 });
+    s.addText(size, { x, y: 4.3, w: pw, h: 0.52, fontFace: FONT, fontSize: 13, bold: true, color: INK, margin: 0, valign: "top" });
+    s.addText(body, { x, y: 4.86, w: pw, h: 1.05, fontFace: FONT, fontSize: 11.5, color: MUTED, margin: 0, valign: "top" });
+    if (i < 4) s.addText("→", { x: x + pw, y: py + 0.55, w: gap, h: 0.5, fontFace: FONT, fontSize: 20, color: TEAL, align: "center", valign: "middle", margin: 0 });
+  });
+  // 1: neurons x settings
+  stripes(X(0), py, pw, 1.5, 25, 10, c25);
+  small("⋮  one row per neuron", X(0), py + 1.52, pw);
+  // 2: one merged list, top 20 kept
+  {
+    const x = X(1) + 0.25, w = 0.55, rh = 0.15;
+    for (let r = 0; r < 10; r++) s.addShape(pres.shapes.RECTANGLE, { x, y: py + r * rh, w, h: rh, fill: { color: r < 3 ? TEAL : GREY }, line: { color: WHITE, width: 0.75 } });
+    s.addText("top 20\nkept", { x: x + w + 0.12, y: py - 0.02, w: 1.0, h: 0.5, fontFace: FONT, fontSize: 11.5, bold: true, color: TEAL, margin: 0, valign: "top" });
+    s.addText("the rest\ndropped", { x: x + w + 0.12, y: py + 0.75, w: 1.0, h: 0.5, fontFace: FONT, fontSize: 11.5, color: MUTED, margin: 0, valign: "top" });
+    small("⋮", x, py + 1.52, w);
+  }
+  // 3: candidates x settings x pins
+  {
+    const x = X(2), w = pw - 0.42, h = 1.15, y = py + 0.35;
+    for (let k = 3; k >= 1; k--) s.addShape(pres.shapes.RECTANGLE, { x: x + 0.13 * k, y: y - 0.11 * k, w, h, fill: { color: SOFT }, line: { color: MUTED, width: 0.75 } });
+    stripes(x, y, w, h, 25, 8, c25);
+    small("4 layers: pin × 4, × 8, × 16, × 32", x, py + 1.52, pw);
+  }
+  // 4: best pin per cell, row averages, the hero
+  {
+    const x = X(3), w = pw - 0.5, h = 1.5;
+    stripes(x, py, w, h, 25, 8, c25);
+    for (let r = 0; r < 8; r++) s.addShape(pres.shapes.RECTANGLE, { x: x + w + 0.1, y: py + r * h / 8, w: 0.4, h: h / 8, fill: { color: GREY }, line: { color: WHITE, width: 0.75 } });
+    hero(x, py, w + 0.5, h / 8);
+    small("top row = hero", x, py + 1.52, w);
+    small("avg", x + w + 0.05, py + 1.52, 0.5);
+  }
+  // 5: one neuron x 37 test settings
+  {
+    const x = X(4);
+    stripes(x, py + 0.5, pw, 0.3, 37, 1, (c) => (c < 13 ? TY : c < 25 ? SPK : SP2));
+    hero(x, py + 0.5, pw, 0.3);
+    small("13 typed · 12 + 12 spoken (2 voices)", x - 0.1, py + 0.85, pw + 0.2);
+  }
+  take(s, "Steps 1 to 4 never see a test prompt. Only the 37 cells of step 5 are reported.");
+}
+
+// 7c. Step 4 with real numbers: Gemma 3n's dev table (results log, 10 December; job 499390). Percent of 30 to 32 dev
+// prompts answered, best of the four pins. Typed: en ar de es fr it ja ko nl pl ru th zh; spoken, voice 1: no th.
+{
+  const s = base("The setup", "Step 4 with real numbers: Gemma 3n");
+  did(s, "Each row is one candidate neuron, each column one of the 25 settings. The table shows the best 4 of the 20 rows; the row with the best average becomes the hero.");
+  const T = ["en", "ar", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "ru", "th", "zh"], SP = T.filter((l) => l !== "th");
+  const G = [
+    ["Nothing pinned", 0.05, [0.00, 0.06, 0.00, 0.03, 0.00, 0.00, 0.03, 0.06, 0.00, 0.00, 0.03, 0.00, 0.03], [0.03, 0.03, 0.09, 0.09, 0.03, 0.03, 0.03, 0.27, 0.03, 0.03, 0.09, 0.29]],
+    ["L17:F522", 0.88, [0.78, 1.00, 0.94, 0.94, 0.94, 0.94, 0.97, 0.97, 0.84, 0.91, 0.90, 0.97, 1.00], [0.81, 0.78, 0.91, 0.91, 0.81, 0.77, 0.91, 0.77, 0.88, 0.81, 0.91, 0.68]],
+    ["L14:F7144", 0.83, [0.81, 0.94, 0.88, 0.94, 0.84, 0.88, 0.97, 0.97, 0.91, 0.88, 0.87, 0.91, 0.97], [0.81, 0.59, 0.81, 0.91, 0.81, 0.87, 0.84, 0.60, 0.62, 0.65, 0.69, 0.68]],
+    ["L14:F5206", 0.75, [0.81, 0.91, 0.88, 0.78, 0.75, 0.81, 0.88, 0.94, 0.84, 0.59, 0.61, 0.94, 0.90], [0.72, 0.44, 0.62, 0.91, 0.66, 0.83, 0.75, 0.67, 0.50, 0.65, 0.75, 0.58]],
+    ["L13:F5670", 0.71, [0.88, 0.94, 0.88, 0.88, 0.91, 0.91, 0.94, 0.81, 0.88, 0.88, 0.84, 0.91, 0.90], [0.56, 0.34, 0.69, 0.75, 0.38, 0.70, 0.75, 0.63, 0.25, 0.39, 0.38, 0.45]],
+  ];
+  const cw = [1.55].concat(Array(25).fill(0.37)).concat([0.9]), tot = cw.reduce((a, b) => a + b, 0), k = CW / tot, ty = 2.75;
+  const num = (x, plain) => { const t = String(Math.round(x * 100)); return plain ? t : x >= 0.795 ? { text: t, options: { fill: { color: TEAL_SOFT } } } : x < 0.5 ? { text: t, options: { fill: { color: FIRE_SOFT } } } : t; };
+  s.addText("13 typed languages", { x: ML + 1.55 * k, y: ty - 0.32, w: 13 * 0.37 * k, h: 0.28, fontFace: FONT, fontSize: 12.5, bold: true, color: TEAL, align: "center", margin: 0 });
+  s.addText("12 spoken languages", { x: ML + (1.55 + 13 * 0.37) * k, y: ty - 0.32, w: 12 * 0.37 * k, h: 0.28, fontFace: FONT, fontSize: 12.5, bold: true, color: FIRE, align: "center", margin: 0 });
+  table(s, [["Neuron"].concat(T).concat(SP).concat(["Average"])].concat(G.map((r, i) =>
+    [i === 1 ? bold(r[0] + "  ← hero") : r[0]].concat(r[2].map((x) => num(x, i === 0))).concat(r[3].map((x) => num(x, i === 0))).concat([i === 1 ? good(num(r[1], true) + "%") : num(r[1], true) + "%"]))),
+    cw, { y: ty, size: 10.5, rowH: 0.42, margin: [0.02, 0.03, 0.02, 0.03] });
+  s.addText("… and 16 more candidate rows below these, with lower averages.", { x: ML, y: ty + 6 * 0.42 + 0.08, w: CW, h: 0.3, fontFace: FONT, fontSize: 12.5, italic: true, color: MUTED, margin: 0 });
+  take(s, "L17:F522 has the best row average (88%), so it is Gemma 3n's hero. L13:F5670 is as good typed but fails on speech.");
+  note(s, "each cell is the percent of 30 to 32 dev prompts answered with that neuron pinned, at the best of its four pin strengths. Green: 80% or more; red: below 50%.");
 }
 
 // 8. Main result. Mean and standard deviation over the test columns, and each language by itself, are computed
