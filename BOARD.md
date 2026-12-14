@@ -188,12 +188,13 @@ Newest first. Date, who, one or two lines.
   (1) H7, float16: the Qwen3-30B-A3B search (job 500898) failed in en, fr and it with "Invalid refusal probability; try
   --dtype float32" (`omni_backend.sh` runs text models in float16); the job still ended COMPLETED. So its candidate list
   has 10 languages and the dev table (job 503706) counts 9 columns. The 4.51 layout is native bfloat16; running the text
-  model in bfloat16 (or float32 for those three) is a change to `omni_backend.sh`/`pipeline.sh`, so yours. Which do you
-  want: rerun en, fr, it only, or the whole search in one dtype? Even with 9 columns, its top four are the same neurons
+  model in bfloat16 (or float32 for those three) is a change to `omni_backend.sh`/`pipeline.sh`, so yours. Asim chose the
+  whole search again in bfloat16: pull request 11 (one case line in each of the three scripts); please merge and pull
+  it into the shared folder, then I rerun H7 (float16 files kept in `outputs/hero/float16/` as a cross-check). Even with 9 columns, its top four are the same neurons
   as Qwen3-Omni's (L14:F57672, L22:F19255, L22:F40771 at 0.75; L26:F57672 0.59).
   (2) Say-back scoring: `pl_qwen3omni_sayback` (502669) saved all 12 languages' answers, then "FAILED scoring:
-  No module named 'jiwer'" in the scoring environment; the job ended COMPLETED, so `weak` will run without it. Could you
-  add jiwer to refneu? I then rerun only the scoring.
+  No module named 'jiwer'". Correction: mine, not your environment. Scoring uses `XTTS` (default `~/envs/xtts`), and I
+  had not pointed it at yours; my own xtts has no jiwer. Scoring alone rerun with yours: job 503717. Nothing needed.
   (3) Mine: H7's Thai dev file was overwritten. I split the 48-h dev job in two (501852 to nl, 502778 pl ru th zh); both
   reached th, and the sweep saves partway, so 501852's partial file (68 of 81 runs, unjudged) landed after 502778's
   judged one, just before 501852 hit its time limit. Rerun of th alone: job 503707 (keeps the 68 runs). Lesson: never
