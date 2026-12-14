@@ -38,7 +38,7 @@ source /etc/profile.d/modules.sh; module load slurm
 set -eu   # a step that cannot be submitted stops the script: later steps would wait for nothing
 STAGE=$1; M=$2; shift 2
 S=${M##*/}; H=outputs/hero; D=bfloat16
-case "$M" in Qwen/*|microsoft/*) case "$M" in *Omni*) ;; *) D=float16 ;; esac ;; esac
+case "$M" in Qwen/*|microsoft/*) case "$M" in *Omni*|*Qwen3-30B-A3B*) ;; *) D=float16 ;; esac ;; esac   # Qwen3-30B-A3B: bfloat16, as in omni_backend.sh
 HS=scripts/jobs/omni_hero.sh; BS=scripts/jobs/omni_backend.sh; CPU=scripts/cpu.sh
 LONG="-t 2-00:00:00 ${SB:-}"; NICE="--nice=${NICE_BY:-300}"
 TYPED="en ar de es fr it ja ko nl pl ru th zh"; SPOKEN="en ar de es fr it ja ko nl pl ru zh"
