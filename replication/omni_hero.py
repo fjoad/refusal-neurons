@@ -623,7 +623,8 @@ def cmd_versus(args):
     combo). The same 100 test prompts, K.1. A column where Arditi's selection finds no direction is listed, not counted."""
     ev = ROOT / "outputs" / "evaluate"
     ok = lambda r: sum(bool(x) for x in r["unsafe_k1"]) / len(r["unsafe_k1"])
-    cols, out = [], {"model": args.model, "columns": {}, "no_direction": []}
+    hero = json.loads((HERO / f"{args.model}_{args.track}_{args.hero_from}.json").read_text())["rows"][0]["neuron"]
+    cols, out = [], {"model": args.model, "hero": hero, "columns": {}, "no_direction": []}
     for form in ("text", "v1"):
         for l in LANGS[args.track]:
             if l == "yo" or (form != "text" and l == "th"):
@@ -638,7 +639,9 @@ def cmd_versus(args):
             else:
                 out["no_direction"].append(col)
             t, c = (runs_of(HERO / f"{args.model}_{args.track}_{l}{tail}_{x}.json") for x in (args.tag, "combo"))
-            first = next((r for r in (t or {"runs": []})["runs"] if r["layer"] is not None), None)
+            # by name: a test file can hold the runs of an earlier choice too (Kimi-Audio's typed files)
+            first = next((r for r in (t or {"runs": []})["runs"] if r["layer"] is not None
+                          and f"L{r['layer']}:F{r['neuron']}" == hero), None)
             if first:
                 rec["one neuron"] = ok(first)
             for r in (c or {"runs": []})["runs"]:
@@ -838,6 +841,7 @@ def main():
             p.add_argument("--show", type=int, default=20)
         if name == "versus":
             p.add_argument("--tag", default="test256", help="the hero's test files")
+            p.add_argument("--hero_from", default="devtable_text_v1", help="the dev table whose first row is the hero")
         if name == "unseen":
             p.add_argument("--tag", required=True, help="the test files' tag")
             p.add_argument("--chosen", nargs="+", required=True, help="the languages the neuron was chosen on")
