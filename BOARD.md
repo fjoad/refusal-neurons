@@ -146,7 +146,7 @@ PLAN.md, section 5b. R1 to R3 come first and together: they can change the hero 
 
 | ID | Task | Owner | State | Needs | Output |
 |---|---|---|---|---|---|
-| R1 | **The hero from five languages.** Pin the candidates of the five-language lists that have no dev runs (27 neurons over eight models, ten columns), pick the hero, test with one pin multiple on all 37 columns; report chosen and unseen languages apart, typed and spoken apart | Faaiz; Qwen3-Omni: Asim | ready (the five languages to be confirmed) | R2, R3 | the new main table. First look done 15 Dec (results log): same hero on six of eight models; on Kimi-Audio and Qwen3-Omni the hero falls to place 26 and 27 of the five-language list, so R2 has to come with it |
+| R1 | **The hero from five languages.** Pin the candidates of the five-language lists that have no dev runs (27 neurons over eight models, ten columns), pick the hero, test with one pin multiple on all 37 columns; report chosen and unseen languages apart, typed and spoken apart | Faaiz; Qwen3-Omni: Asim | running (15 Dec) | R2, R3 | the new main table. First look done 15 Dec (results log): same hero on six of eight models; on Kimi-Audio and Qwen3-Omni the hero falls to place 26 and 27 of the five-language list, so R2 has to come with it |
 | R2 | A cheap first round over the first 100 neurons of the list, then the full pin search for the best 20 | Faaiz; Qwen3-Omni: Asim | ready | | does a better neuron sit below place 20? The curve for k = 1 to 20 is done (15 Dec) |
 | R3 | Wider pins: 1 and 2 on Phi-4; 64 on Kimi-Audio and Qwen2.5-Omni-3B | Faaiz | ready | | dev tables with the wider grid |
 | R4 | In-domain test: the unused PolyRefuse prompts as files, without near-copies; the hero on them, typed first, spoken after the clips are made | Faaiz | waiting | R1 | one table beside JailbreakBench |
@@ -220,8 +220,8 @@ Newest first. Date, who, one or two lines.
   held until it is in.
 
 - 2026-12-15 (later), Faaiz's side, for Asim: the meeting's tasks are on the board as "Round 2" (R1 to R16; design in PLAN.md,
-  section 5b). For you, once H7 is through: Qwen3-Omni's part of R1, R2, R7 and R8. Please wait for the five languages to be
-  confirmed before R1.
+  section 5b). For you, once H7 is through: Qwen3-Omni's part of R1, R2, R7 and R8. The five languages are fixed (PLAN.md,
+  5b): English, Arabic, Russian, Chinese, Korean, one per writing system.
 
 - 2026-12-15 (afternoon), Faaiz's side, for Asim: **H7, Italian failed again in bfloat16** (job 503740, "Invalid refusal
   probability" between prompts 65 and 80 of the harmful ones; en and fr are fine now). The search goes on to yo and zh and

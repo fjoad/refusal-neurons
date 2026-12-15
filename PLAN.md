@@ -164,9 +164,15 @@ in the paper; this round comes on top. If the first item works it becomes the ma
 the appendix. Tasks and owners: BOARD.md, "Round 2". Points marked *proposed* are our suggestion and not decided.
 
 1. **The hero from five languages, tested on languages it never saw.** Choose on five languages, typed and spoken (ten
-   searches, ten dev columns); test on all the others. *Proposed:* English, German, French, Russian and Chinese to choose;
-   Arabic, Japanese, Korean, Thai, Spanish, Italian, Dutch and Polish unseen; one pin multiple for every language, so that
-   nothing is tuned on an unseen language.
+   searches, ten dev columns); test on all the others. **The five languages follow a rule, fixed on 15 December before any
+   result for them was looked at** (Faaiz: "pick languages in a smart way ... one with latin script 1 with china, arabic"):
+   one language per writing system among the twelve that XTTS-v2 can speak. **English (Latin), Arabic (Arabic), Russian
+   (Cyrillic), Chinese (Chinese characters), Korean (Hangul)**, which are also five language families or branches. Japanese is
+   left out of the five because it shares its characters with Chinese. The unseen languages are then of two kinds, reported
+   apart: a new language in a script that was seen (German, Dutch, French, Spanish, Italian, Polish) and a new script (Thai,
+   typed only; Japanese, partly new). One pin multiple for every language, so that nothing is tuned on an unseen language.
+   Every other choice of five is reported beside it as a check that this one is not lucky. (A first look on 15 December used
+   English, German, French, Russian and Chinese; it was replaced by this rule, not because of its result.)
 2. **The size of the candidate list, justified.** Kazemi et al. pin the top 5. Results are shown for 5 and 20. *Proposed:* a
    cheap first round over the first 100 neurons (8 dev prompts, the typed and spoken columns of the five languages, two
    pins: 16,000 answers per model), then the full pin search for the best 20. With five
