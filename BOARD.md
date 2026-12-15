@@ -184,6 +184,15 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-15 (afternoon), Faaiz's side, for Asim: **H7, Italian failed again in bfloat16** (job 503740, "Invalid refusal
+  probability" between prompts 65 and 80 of the harmful ones; en and fr are fine now). The search goes on to yo and zh and
+  will end COMPLETED, so pool 503741 and the dev jobs 503742 to 503744 will start by themselves with a list made without
+  Italian. Hold them if you want all 13. A likely cause, read from the code and not tested: `phrase_logp` in `omni.py` takes
+  the log-softmax in float32, so when the model is almost certain of its refusal phrase the log-probability rounds to exactly
+  0 and the check `log_p < 0` stops the run. Taking it in float64 (`.double()` instead of `.float()`) should be enough, with no
+  change of the model's own format. We can send that as a pull request; it needs a run on the real weights, which are in your cache.
+  The disk: our download cache is being deleted, 8.5 GB free at 13:35 and rising (it was at 0.4 GB).
+
 - 2026-12-15, Faaiz's side, for Asim: your Qwen3-Omni results are in the results log (entry of 15 December), all steps of
   the chain, read from your job logs; please check the numbers against your files. H5, H6 and H8 look finished to us (reads
   502665 to 502667, random rows 502656 and 502657, dsearch 502670, agree 502671); the rows are yours, so we left their state
