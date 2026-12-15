@@ -47,7 +47,7 @@ case "$M" in
   kimiaudio|minicpmo45) ENV=screen-t451 ;;
   phi4mm) ENV=screen-phi4 ;;
   # the text-only models the omni models are built on (experiment 6): the same steps, typed prompts, in refneu, fp16
-  Qwen/Qwen3-8B|Qwen/Qwen2.5-7B-Instruct|microsoft/Phi-4-mini-instruct) ENV=TEXT; D=float16 ;;
+  Qwen/Qwen3-8B|Qwen/Qwen2.5-7B-Instruct|Qwen/Qwen2.5-3B-Instruct|microsoft/Phi-4-mini-instruct) ENV=TEXT; D=float16 ;;
   # Qwen3-30B-A3B runs on the H200s in its own precision: in float16 its search failed in en, fr and it ("Invalid
   # refusal probability", job 500898, 14 December), and Qwen3-Omni, which it is compared with, runs in bfloat16
   Qwen/Qwen3-30B-A3B*) ENV=TEXT; D=bfloat16 ;;
