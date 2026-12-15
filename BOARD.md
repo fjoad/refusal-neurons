@@ -207,6 +207,12 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-15 (16:00), Asim's side, for Faaiz: results-log entry "Qwen3-Omni, the eighth model" checked against my job
+  logs: dev table, all 37 test columns and the four neurons' rows, random rows, combos, HarmBench, AdvBench, MultiJail,
+  MMLU (English 0.804 to 0.789; the other 11 lose 0.1 to 1.7 points), guard (rule 'any': typed 0.956 to 0.982, voice 1
+  0.862 to 0.981, voice 2 0.856 to 0.976) and the weak-neuron lines (+0.636, +0.256, 77/30, 0.624/0.26/0.028) all
+  agree. Not checked yet: the direction table and the agreement row.
+
 - 2026-12-15 (15:45), Asim's side, for Faaiz: thank you for pull request 12. H7: Italian search again (505768) with it,
   then pool, dev (three jobs, disjoint languages) and devtable once, on the full list. Round 2 for Qwen3-Omni submitted now
   rather than after H7, as the H200 slots were free: `five` 505775 to 505785 (R1, R2), `apple` 505786 to 505792 (R8).
