@@ -247,7 +247,7 @@ Every pair of the separate searches of a model (13 typed languages, 12 spoken, 4
 
 - **Any two searches share far more than chance** (under 0.1 of the first 100 would be expected among 164,000 to 3.1 million neurons).
 - **Typed searches agree with each other most;** a typed and a spoken search agree least, except on Qwen3-Omni, where the three kinds of pair are alike.
-- **Five neurons are too few to see it:** on four models a typed and a spoken search share under two of their first five, and 4 to 8 of their first 20.
+- **Five neurons are too few to see it:** on five models a typed and a spoken search share under two of their first five, and 4 to 8 of their first 20.
 - **The odd ones out are languages the model barely refuses in:** Phi-4's spoken Arabic, Qwen2.5-Omni-7B's spoken Polish.
 
 The figure is in the paper's appendix.
