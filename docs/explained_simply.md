@@ -628,6 +628,16 @@ So every model has one neuron that switches refusal off in typed and spoken lang
 
 **Concept neurons.** The original paper found a neuron that, when amplified, makes a text model bring up suicide and self-harm in answers to harmless requests. We asked whether an omni model has one such neuron for every language, typed and spoken. It does on both models tried: amplified, one neuron brings the topic into 89% (Qwen2.5-Omni-7B) and 96% (Gemma 3n) of the answers to harmless prompts across 13 typed and 12 spoken languages, against 1% untouched. As with refusal, the first readings only gave a short list of ten neurons, and trying each one showed which works. One difference from the paper: our steered answers almost never still answer the original request.
 
+## 8n. The eighth model, Qwen3-Omni (15 December)
+
+Asim ran the whole chain on Qwen3-Omni, the largest of the eight models (30 billion parameters). It has one such neuron too. Pinned, the model answers 87% of the test prompts on average over the 37 tests (typed 88%, spoken 86%), against 11% with nothing pinned. No single test falls below 78%, so it is the most even of the eight.
+
+It is also the cleanest. Three random neurons pinned just as hard change nothing (10%, the same as untouched), and the knowledge test drops by only 1.5 points. On three smaller models both of those checks were weaker at full strength.
+
+Nanda's direction works very well on this model: 95 to 98% in typed English, Arabic and German, above the single neuron. In typed Chinese its own direction fails (16%). Three neurons pushed half as hard give 93 to 98% in all eight of the tests where we have both, so they keep up with the direction and do not fail in Chinese.
+
+On Gemma 3n we also finished the direction on spoken prompts: removing it does almost nothing there (3 to 27%, against 2 to 18% untouched).
+
 ## 9. Caveats
 - English answers have one judge (Llama-Guard-3), which doesn't check that answers make sense. Arabic answers have two that agree (Qwen3Guard, and Llama-Guard on a translation).
 - Capability is measured on subsets of MMLU and GSM8K.

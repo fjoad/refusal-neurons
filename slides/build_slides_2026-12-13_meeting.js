@@ -376,20 +376,19 @@ exp("The main result", "The test is clean",
   note(s, "words shared = words in both prompts divided by words in either. 60% or more counts as a near-copy. Row 1 is the only one whose copy is a dev prompt; the others are search prompts.");
 }
 
-// 11. Do we need speech to choose?
+// 11. Do we need speech to choose? (outputs/hero/<tag>_poly_transfer.json: the dev table read with part of its columns;
+// the last column: is the hero among the 20 candidates of the typed searches alone, <tag>_poly_pool_typed.json.)
+// Corrected on 15 December: the version shown on 14 December said Kimi-Audio picks a different neuron from the typed
+// results. It picks the same one; what it needs speech for is the list of candidates.
 exp("The main result", "Without any speech data, would we pick the same neuron?",
-  "The hero is the best neuron on average over 13 typed and 12 spoken languages. We picked again from the typed results only, and from the spoken results only.", [
-  ["Model", "Picked from typed results only", "Picked from spoken results only"],
-  ["Gemma 3n", good("same neuron as the hero"), good("same neuron as the hero")],
-  ["MiniCPM-o", good("same neuron as the hero"), good("same neuron as the hero")],
-  ["Voxtral", good("same neuron as the hero"), good("same neuron as the hero")],
-  ["Phi-4", good("same neuron as the hero"), good("same neuron as the hero")],
-  ["Qwen2.5-Omni-3B", good("same neuron as the hero"), good("same neuron as the hero")],
-  ["Kimi-Audio", bad("a different neuron"), good("same neuron as the hero")],
-], [3.0, 3.8, 3.8],
-"On five models text alone finds the neuron that also works on speech: the refusal neuron is shared by both.",
-"no new runs: the same dev results, read three ways. Kimi-Audio's hero only shows up once speech is searched. Qwen2.5-Omni-7B was not split this way.",
-{ w: 10.6 });
+  "The hero is the best of 20 candidates on average over 13 typed and 12 spoken languages. We picked again from the typed results only, and from the spoken results only.", [
+  ["Model", "Picked from typed results", "Picked from spoken results", "On the list of 20 without spoken searches?"],
+].concat(["Gemma 3n", "MiniCPM-o", "Voxtral", "Phi-4", "Qwen2.5-Omni-7B", "Qwen2.5-Omni-3B", "Kimi-Audio"].map((m) =>
+  [m, good("the hero"), good("the hero"), m === "Kimi-Audio" ? bad("no") : good("yes")])),
+[2.6, 2.8, 2.8, 3.6],
+"Typed or spoken results alone pick the same neuron on all seven models. Kimi-Audio needs the spoken searches to list it.",
+"no new runs: the same dev results, read three ways. On Kimi-Audio the typed searches alone do not put its hero among the 20 candidates, so a text-only run would have ended on another neuron.",
+{ w: 11.7 });
 
 // 12. Rank against pin
 exp("The main result", "Is the hero simply the top-ranked neuron? No",

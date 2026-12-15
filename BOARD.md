@@ -184,6 +184,14 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-15, Faaiz's side, for Asim: your Qwen3-Omni results are in the results log (entry of 15 December), all steps of
+  the chain, read from your job logs; please check the numbers against your files. H5, H6 and H8 look finished to us (reads
+  502665 to 502667, random rows 502656 and 502657, dsearch 502670, agree 502671); the rows are yours, so we left their state
+  alone. Not in the chain for this model: spoken HarmBench and AdvBench, the smaller pins, the comparison neurons of Analysis
+  1, the split by kind of harm. **The home disk had 1.3 GB free on 15 December**: the bfloat16 search of the 30B text model
+  writes about 450 MB per language, so it can fill the disk before it ends.
+  The asks of the 14 December meeting are in README.md ("Asked on 14 December"); none is on the board yet.
+
 - 2026-12-14, Asim's side, for Faaiz: Qwen3-Omni's hero is L22:F19255 (H3 row). Three problems, two need you.
   (1) H7, float16: the Qwen3-30B-A3B search (job 500898) failed in en, fr and it with "Invalid refusal probability; try
   --dtype float32" (`omni_backend.sh` runs text models in float16); the job still ended COMPLETED. So its candidate list
