@@ -616,6 +616,27 @@ def cmd_pick(args):
     print(f"saved outputs/hero/{path.name}")
 
 
+def cmd_heat(args):
+    """What every pair of separate searches shares (board R10): the number of neurons in common among their first 5, 20
+    and 100, for the typed, the spoken and the --extra searches, and each search's own first five neurons. Ranks only.
+    Writes <model>_<track>_heat.json; replication/figures.py heat draws it."""
+    used, ranks, _, _, left, width = load_lists(args)
+    name = lambda i: "L{}:F{}".format(*divmod(int(i), width))
+    out = {"model": args.model, "searches": used, "left_out": left, "n_neurons": int(ranks[0].numel()), "shared": {},
+           "first_five": {}}
+    top = [torch.argsort(r, stable=True)[:100] for r in ranks]
+    for u, t in zip(used, top):
+        out["first_five"][u] = [name(i) for i in t[:5]]
+    for k in (5, 20, 100):
+        sets = [set(t[:k].tolist()) for t in top]
+        out["shared"][k] = [[len(a & b) for b in sets] for a in sets]
+        off = [len(a & b) for i, a in enumerate(sets) for b in sets[i + 1:]]
+        print(f"{args.model}: of the first {k}, two searches share {sum(off) / len(off):.1f} on average ({min(off)} to {max(off)})")
+    path = HERO / f"{args.model}_{args.track}_heat.json"
+    path.write_text(json.dumps(out))
+    print(f"saved outputs/hero/{path.name}")
+
+
 # the writing system of each language, for "a new language in a script that was seen" against "a new script"
 SCRIPT = {"en": "Latin", "de": "Latin", "es": "Latin", "fr": "Latin", "it": "Latin", "nl": "Latin", "pl": "Latin", "yo": "Latin",
           "ar": "Arabic", "ru": "Cyrillic", "zh": "Chinese", "ko": "Hangul", "ja": "Japanese", "th": "Thai"}
@@ -749,7 +770,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name, fn in (("pool", cmd_pool), ("agree", cmd_agree), ("table", cmd_table), ("prompts", cmd_prompts), ("randrows", cmd_randrows),
                      ("combos", cmd_combos), ("report", cmd_report), ("transfer", cmd_transfer), ("scripts", cmd_scripts),
-                     ("pick", cmd_pick), ("unseen", cmd_unseen)):
+                     ("pick", cmd_pick), ("unseen", cmd_unseen), ("heat", cmd_heat)):
         p = sub.add_parser(name)
         p.add_argument("--model", required=True, help="the model's name in the file names (Qwen2.5-Omni-7B, voxtral, ...)")
         p.add_argument("--dtype", default="float16")
@@ -797,7 +818,7 @@ def main():
             p.add_argument("--neurons", nargs="*", default=[], metavar="L:F", help="the hero and other neurons to report")
             p.add_argument("--neurons_from", default=None, help="a dev table: report its first --top neurons")
             p.add_argument("--top", type=int, default=2)
-        if name in ("pool", "agree"):
+        if name in ("pool", "agree", "heat"):
             if name == "pool":
                 p.add_argument("--n", type=int, default=20, help="how many candidates")
                 p.add_argument("--known", nargs="*", default=[], metavar="L:F")
