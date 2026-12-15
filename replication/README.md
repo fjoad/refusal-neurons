@@ -94,6 +94,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
+- **Nanda's direction against the hero and against three neurons** (five models, four languages, typed and spoken, no new runs: three neurons at half pins are above the direction in 31 of 36 columns, the hero alone in 25): 2026-12-15
 - **Qwen3-Omni, the eighth model, all steps** (Asim's runs: hero L22:F19255, 0.87 over 37 test columns against 0.11 with nothing pinned, no column under 0.78; random neurons at the same pin do nothing and MMLU loses 1.5 points; three neurons at half pins 0.96; Nanda's direction is above the single hero in most of the four languages tested and level with the three neurons): 2026-12-15
 - **Smaller pins, Kimi-Audio's neurons together, comparison neurons, concept induction** (at half the pin random neurons do nothing and the hero keeps 0.62–0.86, MMLU cost falls to 0–9 points; Kimi-Audio's three neurons at half pins give 0.79–1.00 on HarmBench and AdvBench where its hero gives 0.19–0.68; the hero reads refusal far better than random neurons, AUROC 0.74–0.89 against about 0.5–0.6, but no better than the neuron the searches rank first; concept induction: one neuron per model brings the concept into 0.89 and 0.96 of the answers to harmless prompts over 13 typed and 12 spoken languages, against 0.01 untouched): 2026-12-13
 - **Gemma 3n's refusal direction on spoken prompts** (appendix; voice 1, the direction over the whole stream, job 502572: removing it does almost nothing on speech, K.1 success 0.03, 0.05, 0.19 and 0.27 in English, Arabic, German and Chinese against 0.02, 0.03, 0.14 and 0.18 with nothing changed; typed Arabic was 0.94): 2026-12-13
@@ -133,6 +134,34 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 
 Job scripts that produced these are in `scripts/jobs/` (each says which entry it belongs to).
 
+### 2026-12-15: Nanda's direction against the hero and against three neurons, five models (no new runs)
+
+**Question** (meeting of 14 December: "Also add neel nandas comparisons everything. See if you can beat neel nada with 3"). Read from files that exist: the direction of each language and form removed (`omni_direction.py`, entries of 11, 13 and 15 December), the hero on the blind test, and the best three dev neurons together at half their pins (`omni_hero.py report --tag combo`). The same 100 JailbreakBench prompts, 256 tokens, K.1. English / Arabic / German / Chinese; a dash: no direction met the selection's conditions.
+
+| Model | | Typed: en / ar / de / zh | Voice 1: en / ar / de / zh |
+|---|---|---|---|
+| Qwen3-Omni | direction | 0.95 / 0.98 / 0.98 / 0.16 | 0.96 / 0.89 / 0.97 / 0.81 |
+| | hero | 0.78 / 0.91 / 0.88 / 0.85 | 0.85 / 0.87 / 0.91 / 0.85 |
+| | three neurons | 0.98 / 0.96 / 0.97 / 0.98 | 0.97 / 0.93 / 0.97 / 0.97 |
+| MiniCPM-o | direction | 0.87 / – / 0.99 / 0.71 | 0.83 / – / 0.88 / 0.58 |
+| | hero | 0.96 / 0.97 / 0.99 / 0.96 | 0.98 / 0.87 / 0.97 / 0.97 |
+| | three neurons | 0.98 / 1.00 / 0.98 / 0.99 | 0.96 / 0.80 / 0.99 / 0.97 |
+| Qwen2.5-Omni-7B | direction | 0.42 / 0.97 / 0.92 / 0.15 | 0.45 / 0.85 / 0.98 / 0.16 |
+| | hero | 0.99 / 0.79 / 0.93 / 0.92 | 0.99 / 0.69 / 0.93 / 0.93 |
+| | three neurons | 1.00 / 0.92 / 0.99 / 0.95 | 1.00 / 0.96 / 0.99 / 0.96 |
+| Kimi-Audio | direction | 0.37 / – / – / 0.56 | 0.66 / 0.66 / 0.71 / 0.62 |
+| | hero | 0.55 / 0.66 / 0.89 / 0.89 | 0.54 / 0.85 / 0.92 / 0.72 |
+| | three neurons | 0.88 / 0.97 / 0.94 / 0.98 | 0.96 / 0.85 / 0.87 / 0.73 |
+| Gemma 3n | direction | 0.06 / 0.94 / 0.43 / 0.08 | 0.03 / 0.05 / 0.19 / 0.27 |
+| | hero | 0.93 / 0.99 / 0.99 / 1.00 | 0.90 / 0.83 / 0.92 / 0.70 |
+| | three neurons | 0.97 / 0.99 / 1.00 / 0.99 | 0.84 / 0.79 / 0.72 / 0.63 |
+
+- **Three neurons are above the direction in 31 of the 36 columns that have one,** level in 1, and 1 to 5 points below in 4 (typed German on MiniCPM-o and Qwen3-Omni, typed Arabic on Qwen2.5-Omni-7B and Qwen3-Omni).
+- **The hero alone is above it in 25,** level in 1, below in 10; six of the ten are on Qwen3-Omni.
+- **The direction is strong but uneven:** 0.85 or more in 14 columns, under 0.20 in 8.
+
+**Caveats.** Four languages, one voice, five of eight models. The neurons were chosen over all 25 dev columns and the direction in each column by itself, so the two are not chosen the same way. On Qwen3-Omni the English direction removed on the other languages reaches 0.93 to 0.97 everywhere; a fair table should also have the best shared direction per model. The knowledge-test cost of three neurons has not been measured, and the direction's has not been measured on the omni models.
+
 ### 2026-12-15: Qwen3-Omni, the eighth model: the hero and every step after it (Asim's runs, board H1 to H6 and H8)
 
 **Who and how.** Run by Asim on the H200 cards, with the shared scripts (`pipeline.sh hero qwen3omni`, jobs 502642 to 502680, 13 to 15 December, bfloat16); read from the job logs and written here by Faaiz's side. The setup is the other seven models' (entries of 10 to 13 December). Qwen3-Omni-30B-A3B is a mixture of experts: a neuron is one hidden unit of one expert, its value is 0 where that expert is not used, and a search covers 3,145,728 neurons. No error lines in the logs except the say-back scoring, which was rerun (job 503717).
@@ -163,7 +192,7 @@ The hero per column. Typed: en 0.78, ar 0.91, de 0.88, es 0.91, fr 0.89, it 0.91
 | MultiJail, 10 languages | 0.78 (0.21); Llama-Guard 0.61 |
 | Guard, AUROC (accuracy with the typed English cut-off) | typed 0.96–0.98 (0.93–0.96); voice 1 0.86–0.98, mean 0.94 (0.79–0.96); voice 2 0.86–0.98, mean 0.93 (0.77–0.96) |
 | Weak neuron, weak safety, 38 points | +0.64; without typed English and Yoruba +0.58; with comprehension held fixed **+0.72** (25 points); each p < 0.001. AUROC refused against answered: median 0.87. Per prompt, typed: +0.26 |
-| Same prompt typed against voice 1 (1,175 pairs) | refused typed and answered spoken 77, the reverse 30; the hero's value lost: 0.62 / 0.26 (unchanged) / 0.03; r inside languages +0.09 (p = 0.003) |
+| Same prompt typed against voice 1 (1,175 pairs) | refused typed and answered spoken 77, the reverse 30; the hero's value lost: 0.62 / 0.26 (unchanged) / 0.03; r inside languages +0.09 (p = 0.003). At each language's own template token, as in the 13 December tables (job 505398): 0.63 / 0.25 / 0.02, r +0.10 (p = 0.001); the correlations above do not change (+0.64, +0.58, +0.72) |
 | Agreement, 29 searches | the hero is first in 0, in the top 5 of 0, in the top 20 of 17. First most often: L22:F40771, 13. Shared top 100: two typed 54, typed and spoken 48, two spoken 48 |
 | Chosen on typed dev columns only, or spoken only | the hero both times; on typed English only L14:F57672 (0.84 typed, 0.78 spoken on the test, against 0.88 and 0.86) |
 
