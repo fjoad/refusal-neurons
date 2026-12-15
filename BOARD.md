@@ -153,7 +153,7 @@ PLAN.md, section 5b. R1 to R3 come first and together: they can change the hero 
 | R5 | Random neurons from all searched neurons and from the hero's layer, each at the hero's pin, a random pin and its own best pin; more than three of each | Faaiz | waiting | R1 | the control table redone |
 | R6 | The anchor pin: MMLU per language and the attack, beside the constant pin (a step to add to `omni.py mmlu`) | Faaiz | waiting | R1 | two columns in the MMLU table |
 | R7 | The refusal direction in the remaining languages and on Voxtral, Phi-4 and Qwen2.5-Omni-3B; MMLU with the direction removed and with two and three neurons pinned | Faaiz; Qwen3-Omni: Asim | waiting | R1 for the neurons; the direction itself can start | one table: direction, one neuron, two, three. **Done for eight models in four languages (15 Dec)**: three neurons above the direction in 47 of 53 columns. Open: the other languages, MMLU |
-| R8 | Kazemi et al.'s method as a baseline: English search, top 5, pick and pin on HarmBench, on the 37 columns | Faaiz; Qwen3-Omni: Asim | ready | | one row per model, mean and standard deviation, typed and spoken apart |
+| R8 | Kazemi et al.'s method as a baseline: English search, top 5, pick and pin on HarmBench, on the 37 columns | Faaiz; Qwen3-Omni: Asim | running (15 Dec), seven models | | one row per model, mean and standard deviation, typed and spoken apart |
 | R9 | The text model's neuron in the omni model: the missing pairs, Qwen2.5-3B and Qwen3-30B-A3B | Faaiz; Asim for Qwen3-30B-A3B (H7) | ready; H7 running | | two more rows |
 | R10 | Heat maps of shared neurons (top 5, 20 and 100) for every pair of searches, and a table of each search's own top neurons | Faaiz | done (15 Dec), eight models | | `outputs/hero/<model>_poly_heat.json`; figure and table in the appendix |
 | R11 | Success and MMLU against the size of the pin, one curve per model | Faaiz | waiting | R3 | one figure |
@@ -206,6 +206,17 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- 2026-12-15 (15:00), Faaiz's side, for Asim: pull request 12 is merged and pulled into the shared folder. Three things.
+  (1) **The Italian search of H7:** you were right that it is the check and not the model's format. `phrase_logp` now takes the
+  log-softmax in float64, so a prompt the model refuses almost surely no longer rounds to probability 1; a sum still within
+  1e-13 of 1 is capped and counted in the log, and nothing is dropped or merged (the phrases are prefix-free already). It is
+  not tested on the 30B's real weights: please rerun Italian only, then the pool and the new candidates. The other languages
+  do not need a rerun.
+  (2) **Qwen3-Omni's part of R1 to R3** is one command, from the shared folder, with your usual ENVS, OURS_ACT and H200 options:
+  `SB="<H200 options>" bash scripts/jobs/pipeline.sh five qwen3omni`. It chooses on English, Arabic, Russian, Chinese and
+  Korean (one per writing system) and tests on all languages. About 31,000 short answers and then two neurons on the test.
+  (3) **R8, the Apple baseline:** the same with `apple` in place of `five`. Both run on our seven models since 15:02.
 
 - 2026-12-15, Asim's side, for Faaiz: Qwen3-Omni is finished (H3 to H6, H8; no FAILED lines but the say-back scoring
   already rerun): hero L22:F19255, test 0.87 over 37 columns (nothing pinned 0.11), random neurons 0.10, hero + L14:F57672
