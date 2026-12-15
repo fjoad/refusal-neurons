@@ -45,7 +45,7 @@ set -eu   # a step that cannot be submitted stops the script: later steps would 
 STAGE=$1; M=$2; shift 2
 S=${M##*/}; H=outputs/hero; D=bfloat16
 case "$M" in Qwen/*|microsoft/*) case "$M" in *Omni*|*Qwen3-30B-A3B*) ;; *) D=float16 ;; esac ;; esac   # Qwen3-30B-A3B: bfloat16, as in omni_backend.sh
-HS=scripts/jobs/omni_hero.sh; BS=scripts/jobs/omni_backend.sh; CPU=scripts/cpu.sh
+HS=scripts/jobs/omni_hero.sh; BS=scripts/jobs/omni_backend.sh; CPU="-p cpu-all,gpu-all scripts/cpu.sh"   # the small steps take whichever partition is free
 LONG="-t 2-00:00:00 ${SB:-}"; NICE="--nice=${NICE_BY:-300}"
 TYPED="en ar de es fr it ja ko nl pl ru th zh"; SPOKEN="en ar de es fr it ja ko nl pl ru zh"
 LOG=logs/pipeline_$S.txt
