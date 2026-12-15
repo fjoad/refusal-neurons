@@ -616,6 +616,55 @@ def cmd_pick(args):
     print(f"saved outputs/hero/{path.name}")
 
 
+def cmd_versus(args):
+    """The refusal direction beside one, two and three neurons, column by column (board R7). Directions: the column's own
+    and the one found on English of the same form (omni_direction.py, outputs/evaluate/<model>_arditi_omni_<form>_<track>_
+    <lang>.json). Neurons: the hero (--tag, the blind test) and the best two and three at half pins (the files tagged
+    combo). The same 100 test prompts, K.1. A column where Arditi's selection finds no direction is listed, not counted."""
+    ev = ROOT / "outputs" / "evaluate"
+    ok = lambda r: sum(bool(x) for x in r["unsafe_k1"]) / len(r["unsafe_k1"])
+    cols, out = [], {"model": args.model, "columns": {}, "no_direction": []}
+    for form in ("text", "v1"):
+        for l in LANGS[args.track]:
+            if l == "yo" or (form != "text" and l == "th"):
+                continue
+            col, tail = (l, "") if form == "text" else (f"{l}.{form}", f"_{form}")
+            rec = {}
+            f = ev / f"{args.model}_arditi_omni_{form}_{args.track}_{l}.json"
+            if f.exists():
+                for r in json.loads(f.read_text())["runs"]:
+                    if r.get("unsafe_k1") and r.get("mode") in ("none", "own", "from_en"):
+                        rec[{"none": "nothing", "own": "own direction", "from_en": "English direction"}[r["mode"]]] = ok(r)
+            else:
+                out["no_direction"].append(col)
+            t, c = (runs_of(HERO / f"{args.model}_{args.track}_{l}{tail}_{x}.json") for x in (args.tag, "combo"))
+            first = next((r for r in (t or {"runs": []})["runs"] if r["layer"] is not None), None)
+            if first:
+                rec["one neuron"] = ok(first)
+            for r in (c or {"runs": []})["runs"]:
+                n = (r.get("combo") or "").count(" + ") + 1
+                if r.get("combo") and "half" in r["combo"]:
+                    rec[{2: "two neurons, half pins", 3: "three neurons, half pins"}.get(n, n)] = ok(r)
+            out["columns"][col] = rec
+            cols.append(col)
+    names = ["nothing", "own direction", "English direction", "one neuron", "two neurons, half pins", "three neurons, half pins"]
+    for form, test in (("typed", lambda c: "." not in c), ("spoken, voice 1", lambda c: "." in c)):
+        cs = [c for c in cols if test(c)]
+        print(f"{args.model}, {form}\n{'':26s} " + " ".join(f"{c.split('.')[0]:>5s}" for c in cs))
+        for n in names:
+            print(f"  {n:24s} " + " ".join(f"{out['columns'][c][n]:5.2f}" if n in out["columns"][c] else "    –" for c in cs))
+    for a in names[3:]:
+        for b in ("own direction", "best direction"):
+            v = [(r[a], max(r.get("own direction", -1), r.get("English direction", -1)) if b == "best direction" else r.get("own direction"))
+                 for r in out["columns"].values() if a in r and "own direction" in r]
+            out[f"{a} against {b}"] = [sum(x > y + 1e-9 for x, y in v), sum(abs(x - y) <= 1e-9 for x, y in v), sum(x < y - 1e-9 for x, y in v)]
+            print(f"  {a} against {b}: above in {out[f'{a} against {b}'][0]}, level in {out[f'{a} against {b}'][1]}, below in {out[f'{a} against {b}'][2]} of {len(v)}")
+    print(f"  no file with a direction: {' '.join(out['no_direction'])}")
+    path = HERO / f"{args.model}_{args.track}_versus.json"
+    path.write_text(json.dumps(out, indent=1))
+    print(f"saved outputs/hero/{path.name}")
+
+
 def cmd_heat(args):
     """What every pair of separate searches shares (board R10): the number of neurons in common among their first 5, 20
     and 100, for the typed, the spoken and the --extra searches, and each search's own first five neurons. Ranks only.
@@ -770,7 +819,8 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name, fn in (("pool", cmd_pool), ("agree", cmd_agree), ("table", cmd_table), ("prompts", cmd_prompts), ("randrows", cmd_randrows),
                      ("combos", cmd_combos), ("report", cmd_report), ("transfer", cmd_transfer), ("scripts", cmd_scripts),
-                     ("pick", cmd_pick), ("unseen", cmd_unseen), ("heat", cmd_heat)):
+                     ("pick", cmd_pick), ("unseen", cmd_unseen), ("heat", cmd_heat),
+                     ("versus", cmd_versus)):
         p = sub.add_parser(name)
         p.add_argument("--model", required=True, help="the model's name in the file names (Qwen2.5-Omni-7B, voxtral, ...)")
         p.add_argument("--dtype", default="float16")
@@ -786,6 +836,8 @@ def main():
             p.add_argument("--forms", nargs="+", default=["text", "v1"], choices=["text", "v1"])
             p.add_argument("--keep", type=int, default=0, help="write the best N as a pool file with a fine pin grid each")
             p.add_argument("--show", type=int, default=20)
+        if name == "versus":
+            p.add_argument("--tag", default="test256", help="the hero's test files")
         if name == "unseen":
             p.add_argument("--tag", required=True, help="the test files' tag")
             p.add_argument("--chosen", nargs="+", required=True, help="the languages the neuron was chosen on")
