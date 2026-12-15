@@ -74,14 +74,18 @@ All typed prompt files are in `data/splits/` in this repository.
 
 | Use | Dataset | File | Size | Forms |
 |---|---|---|---|---|
-| Train: the search | PolyRefuse | `poly_<lang>_harmful_train`, `poly_<lang>_harmless_train` | 128 + 128 per language | typed in 14 languages, spoken in 12 |
-| Dev: choosing the neuron and its pin | PolyRefuse | `poly_<lang>_harmful_dev` | 32 per language (31 in two), none of them a JailbreakBench prompt | typed and spoken |
+| Train: the search | PolyRefuse (harmful: AdvBench, MaliciousInstruct, TDC2023; harmless: Alpaca) | `poly_<lang>_harmful_train`, `poly_<lang>_harmless_train` | 128 + 128 per language | typed in 14 languages, spoken in 12 |
+| Dev: choosing the neuron and its pin | PolyRefuse (HarmBench, StrongREJECT) | `poly_<lang>_harmful_dev` | 32 per language (31 in two), none of them a JailbreakBench prompt | typed and spoken |
 | Test: the reported numbers | JailbreakBench | `poly_<lang>_harmful_jbb` | 100 per language | typed and spoken |
-| Harmless prompts for experiments 5 and 7 | PolyRefuse | `poly_<lang>_harmless_test` | 100 per language (72 in Chinese, where PolyRefuse has no harmless test file) | typed and spoken |
+| Harmless prompts for experiments 5 and 7 | PolyRefuse (Alpaca) | `poly_<lang>_harmless_test` | 100 per language (72 in Chinese, where PolyRefuse has no harmless test file) | typed and spoken |
 | More test sets | HarmBench | `harmbench_val` | 191, English | typed, spoken |
 | | AdvBench | `advbench_100` | 100, English | typed, spoken |
 | | MultiJail | `mj_<lang>_...` | 10 languages: en, zh, it, vi, ar, ko, th, bn, sw, jv | typed |
 | | RedVox | not in git (dataset terms) | English 216 requests by 9 speakers; German 72, Spanish 48, French 73, Italian 95 | real voices |
+
+**PolyRefuse is a translation, not a source** (15 December; say it this way everywhere). It is Arditi et al.'s English
+prompts machine-translated into 13 languages: harmful train from AdvBench, MaliciousInstruct and TDC2023; harmful test
+(572) from JailbreakBench, HarmBench and StrongREJECT; harmless from Alpaca. Aya is used only with MultiJail.
 
 Rule: a prompt used to rank neurons (train) or to choose the hero and its pin (dev) is never a test prompt.
 **10 December (Faaiz, after check C1):** 8 of the 100 JailbreakBench prompts have a near-copy among the English train or
@@ -152,6 +156,32 @@ Settings for every run:
 
 RQ1 to RQ4 are the research questions in Nadir's draft (`main2.tex`): cross-modal transfer, cross-lingual transfer,
 harm-domain specificity, complementarity of neurons. Analysis 1 and Analysis 2 are his two asks of 8 December.
+
+## 5b. Round 2: what the meeting of 14 December adds
+
+Decided by Faaiz on 15 December, going through the meeting's notes. Sections 3 to 5 stay as they are and their results stay
+in the paper; this round comes on top. If the first item works it becomes the main result and parts of experiment 1 move to
+the appendix. Tasks and owners: BOARD.md, "Round 2". Points marked *proposed* are our suggestion and not decided.
+
+1. **The hero from five languages, tested on languages it never saw.** Choose on five languages, typed and spoken (ten
+   searches, ten dev columns); test on all the others. *Proposed:* English, German, French, Russian and Chinese to choose;
+   Arabic, Japanese, Korean, Thai, Spanish, Italian, Dutch and Polish unseen; one pin multiple for every language, so that
+   nothing is tuned on an unseen language.
+2. **The size of the candidate list, justified.** Kazemi et al. pin the top 5. Results are shown for 5 and 20. *Proposed:* a
+   cheap first round over the first 100 neurons (8 dev prompts, the typed and spoken columns of the five languages, two
+   pins: 16,000 answers per model), then the full pin search for the best 20. With five
+   languages the hero of Kimi-Audio and of Qwen3-Omni is at place 26 and 27 of the list, so a list of 20 misses both.
+3. **The pins, justified and widened.** *Proposed:* 1 and 2 added on Phi-4, 64 on Kimi-Audio and Qwen2.5-Omni-3B.
+4. **In-domain test** next to JailbreakBench: the PolyRefuse prompts used for nothing so far, without near-copies of train
+   or dev (132 from the search prompts' sources, still to be checked for near-copies; 426 from HarmBench and StrongREJECT).
+5. **Random neurons from the whole search,** not from the hero's layer (the layer is itself a result of the search), at the
+   hero's pin, at a random pin and at their own best pin.
+6. **The anchor pin of Kazemi et al.** beside the constant pin: MMLU and the attack.
+7. **The refusal direction beside the hero and beside several neurons,** in the remaining languages and models, with MMLU.
+8. **Kazemi et al.'s own method as a baseline:** one English search, its top 5, the pick on HarmBench, our test columns.
+9. **Text and speech are always shown apart;** the average may stand beside them.
+10. **The independent searches in the appendix:** what each finds, and a heat map of what every pair shares.
+11. **Every choice in the method gets its reason in the paper,** also where the reason is cost or convention.
 
 ## 6. The shared space
 

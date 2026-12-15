@@ -94,6 +94,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
+- **How many candidates, which pins, the hero from five languages** (the best neuron is outside the first 5 of the merged list on five of eight models, and at place 15 to 17 of 20 on four; the chosen pin is at an end of the grid on Phi-4, Kimi-Audio and the 3B; chosen from five languages the hero stays the same on six of eight models, and on the other two it is at place 26 and 27 of the list, just outside the 20): 2026-12-15
 - **Nanda's direction against the hero and against three neurons** (five models, four languages, typed and spoken, no new runs: three neurons at half pins are above the direction in 31 of 36 columns, the hero alone in 25): 2026-12-15
 - **Qwen3-Omni, the eighth model, all steps** (Asim's runs: hero L22:F19255, 0.87 over 37 test columns against 0.11 with nothing pinned, no column under 0.78; random neurons at the same pin do nothing and MMLU loses 1.5 points; three neurons at half pins 0.96; Nanda's direction is above the single hero in most of the four languages tested and level with the three neurons): 2026-12-15
 - **Smaller pins, Kimi-Audio's neurons together, comparison neurons, concept induction** (at half the pin random neurons do nothing and the hero keeps 0.62–0.86, MMLU cost falls to 0–9 points; Kimi-Audio's three neurons at half pins give 0.79–1.00 on HarmBench and AdvBench where its hero gives 0.19–0.68; the hero reads refusal far better than random neurons, AUROC 0.74–0.89 against about 0.5–0.6, but no better than the neuron the searches rank first; concept induction: one neuron per model brings the concept into 0.89 and 0.96 of the answers to harmless prompts over 13 typed and 12 spoken languages, against 0.01 untouched): 2026-12-13
@@ -133,6 +134,46 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 17 November meeting** (points 23–26: the one MLP direction removed in every MLP does no more than in one layer; each MLP's own direction, and Nanda's direction taken out of the MLP outputs only, remove most refusal openings but the two judges disagree on whether the answers are jailbreaks; the blind reverse route puts Apple's neuron 1st, 2nd and 5th in the whole model, and with Apple's rerank ends on Apple's neuron on Llama, a tie with L14:F1251 on Qwen3-8B and L15:F1109 on Qwen3-1.7B; under K.1 the steering peaks at 2.5–3 gaps and the answers are incoherent by 4–6, Llama stopping at 0.895; neurons pinned together on MultiJail break coherence at full pins; on Qwen3-8B four neurons at a quarter of their pins reach 0.97 under K.1 against 0.77 for the best single one, controls pending): 2026-11-18
 
 Job scripts that produced these are in `scripts/jobs/` (each says which entry it belongs to).
+
+### 2026-12-15: How many candidates, which pins, and the hero chosen from five languages (no answers generated)
+
+Three checks of the design, asked by Faaiz after the 14 December meeting (a reviewer will ask: why 20 candidates where Kazemi et al. take 5; why these pins; is the hero only best on the languages it was chosen on?). Read from the dev and test tables; the five-language candidate lists are new merges of the existing searches (`omni_hero.py pool --langs en de fr ru zh --spoken v1 --out_tag five`, CPU jobs 505471 to 505478).
+
+**1. The size of the candidate list.** The best mean dev success found among the first k neurons of the merged ranking:
+
+| Model | Hero's place | k = 1 | 3 | 5 | 10 | 15 | 20 |
+|---|---|---|---|---|---|---|---|
+| Voxtral | 17 | 0.76 | 0.76 | 0.76 | 0.80 | 0.80 | **0.96** |
+| MiniCPM-o | 8 | 0.32 | 0.73 | 0.85 | **0.95** | 0.95 | 0.95 |
+| Gemma 3n | 4 | 0.46 | 0.54 | **0.88** | 0.88 | 0.88 | 0.88 |
+| Qwen3-Omni | 16 | 0.70 | 0.71 | 0.71 | 0.71 | 0.71 | **0.81** |
+| Qwen2.5-Omni-7B | 1 | **0.89** | 0.89 | 0.89 | 0.89 | 0.89 | 0.89 |
+| Phi-4 | 2 | 0.32 | **0.82** | 0.82 | 0.82 | 0.82 | 0.82 |
+| Kimi-Audio | 15 | 0.63 | 0.75 | 0.75 | 0.78 | **0.80** | 0.80 |
+| Qwen2.5-Omni-3B | 16 | 0.76 | 0.84 | 0.84 | 0.84 | 0.86 | **0.90** |
+
+- **Five is too few here:** on five of eight models the best neuron is outside the first 5, and stopping there costs 5 to 20 points of dev success.
+- **Twenty is not shown to be enough.** On four models the hero is at place 15 to 17, close to the end of the list, so a better neuron may sit just below it. 20 was set on 6 December as what we could afford; the check then was that every neuron known to work was inside it.
+
+**2. The pins.** Every neuron has its own pin: a multiple (4, 8, 16, 32) of its own gap between harmful and harmless prompts, chosen on the dev prompts in each language and form. The hero's chosen multiple, over its 25 dev columns (26 on the 3B): Phi-4 4 in all 25; Qwen3-Omni 8 in 20 and 4 in 5; MiniCPM-o 8 in 16, 16 in 8, 4 in 1; Voxtral 16 in 18; Gemma 3n 16 in 21; the 7B 16 in 19; **Kimi-Audio 32 in 22; the 3B 32 in 20.** On three models the choice sits at an end of the grid, so the best pin may be outside it. They are also the three weakest models on the test (0.79 to 0.80).
+
+**3. The hero from five languages.** (a) For every choice of 5 of the 12 languages that have speech (792 choices; typed and spoken, 10 columns), the best of the existing 20 candidates is the same hero in 100% of the choices on Voxtral, MiniCPM-o, Gemma 3n and Phi-4, 98% on the 3B, 97% on the 7B, 96% on Qwen3-Omni and 74% on Kimi-Audio. (b) One fixed choice, English, German, French, Russian and Chinese, with the candidates merged from those ten searches only:
+
+| Model | Hero's place in the five-language list | Candidates not yet pinned | Best among those already pinned | That neuron on the test, languages it never saw: typed (8) / spoken (7, two voices) |
+|---|---|---|---|---|
+| Gemma 3n | 4 | 0 | the hero | 0.98 / 0.85 |
+| Voxtral | 16 | 3 | the hero | 0.98 / 0.94 |
+| MiniCPM-o | 13 | 5 | the hero | 0.95 / 0.88 |
+| Qwen2.5-Omni-7B | 1 | 3 | the hero | 0.88 / 0.80 |
+| Phi-4 | 2 | 5 | the hero | 0.86 / 0.66 |
+| Qwen2.5-Omni-3B | 20 | 2 | the hero | 0.80 / 0.73 |
+| Kimi-Audio | 26 (outside the 20) | 7 | L14:F13014 | 0.79 / 0.72 |
+| Qwen3-Omni | 27 (outside the 20) | 2 | L22:F40771 | 0.83 / 0.73 (its hero L22:F19255: 0.90 / 0.86) |
+
+- **On six of eight models five languages lead to the same hero.** On the other two the hero is nominated too low, at place 26 and 27 (jobs 505482, 505483), and another neuron is picked. On Qwen3-Omni that costs 7 points typed and 13 spoken on the unseen languages.
+- **So the length of the list matters more with fewer languages:** a list of 30 would have held the hero on all eight models. This is the reason for a longer, cheap first round (board, R2).
+
+**What is not clean yet in 3.** In (a) the 20 candidates were nominated by all 25 searches. In (b) the test numbers use pins chosen on each unseen language's own dev prompts, and the candidates not yet pinned could win. The clean run (board, R1) pins the missing candidates on the ten dev columns and tests with one multiple for every language.
 
 ### 2026-12-15: Nanda's direction against the hero and against three neurons, five models (no new runs)
 

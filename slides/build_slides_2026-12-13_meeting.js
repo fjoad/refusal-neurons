@@ -151,16 +151,19 @@ exp("The setup", "Eight omni models", null, [
   ["Qwen3-Omni 30B", "Alibaba", "Qwen3-30B-A3B"],
 ], [3.2, 2.0, 4.2], "Seven are finished and in this deck. Qwen3-Omni is running now.", null, { y: 1.75, w: 10.5, left: [1, 2] });
 
-// 5. Data
-exp("The setup", "The prompts: three sets that never mix", null, [
-  ["Used for", "Dataset", "Harmful prompts per language", "Typed", "Spoken"],
-  ["Search: rank the neurons", "PolyRefuse", "128 (and 128 harmless)", "13 languages", "12 languages"],
-  ["Dev: choose the hero and its pin", "PolyRefuse", "32", "13 languages", "12 languages"],
-  [bold("Test: every number we report"), bold("JailbreakBench"), bold("100"), bold("13 languages"), bold("12 languages, 2 voices")],
-], [3.3, 2.3, 2.6, 1.9, 2.9],
-"A prompt used to find or choose a neuron is never a test prompt. That is why we call it a blind test.",
-"typed languages are Arabic, Chinese, Dutch, English, French, German, Italian, Japanese, Korean, Polish, Russian, Spanish and Thai. Spoken: the same without Thai.",
-{ y: 2.0, rowH: 0.6, left: [1] });
+// 5. Data. Rewritten on 15 December: PolyRefuse is the translation, not the source. Sources: Arditi et al.'s splits
+// (data/prepare_data.py; the test part is JailbreakBench + HarmBench + StrongREJECT, 572 prompts), which PolyRefuse
+// (Wang et al., 2025) translated into 13 languages.
+exp("The setup", "Where the prompts come from", null, [
+  ["Used for", "Harmful prompts, per language", "Harmless prompts, per language"],
+  ["Search: rank the neurons", "128 from AdvBench, MaliciousInstruct and TDC2023", "128 from Alpaca"],
+  ["Dev: choose the neuron and its pin", "32 from HarmBench and StrongREJECT", "none needed"],
+  [bold("Test: every success rate we report"), bold("100: JailbreakBench"), "none needed"],
+  ["Reading the neuron, nothing pinned", "the same 100 of JailbreakBench", "100 others from Alpaca"],
+], [3.5, 4.6, 3.0],
+"PolyRefuse is not a source of its own: it is these English prompts translated into 13 other languages.",
+"no prompt is used for two of the three steps. Alpaca is a set of ordinary instructions. The spoken prompts are the same prompts read aloud in 12 languages. In Chinese only 72 of the 100 harmless prompts exist.",
+{ y: 2.0, rowH: 0.6, left: [1, 2] });
 
 // 6. Speech
 {
@@ -524,17 +527,17 @@ exp("Where does it come from?", "The neurons are inherited from the text model",
 { y: 2.5, rowH: 0.55, w: 10.4, left: [1] });
 
 // 21. Analysis 2: behaviour
-exp("Where does it come from?", "A hero found in the text model works in the omni model",
-  "Ran the whole method on the text model alone, then pinned its hero in the omni model built on it.", [
-  ["Text model", "Omni model", "Nothing pinned", "Text model's hero", "Omni model's own hero"],
-  ["Qwen3-8B", "MiniCPM-o", "22%", good("82%"), "93%"],
-  ["Phi-4-mini", "Phi-4-multimodal", "24%", good("80%"), "80% (the same neuron)"],
-  ["Qwen2.5 7B", "Qwen2.5-Omni-7B", "11%", "78%", "86%"],
-  ["Qwen2.5 7B", "Kimi-Audio", "19%", "66%", "79%"],
-], [2.4, 2.8, 1.9, 2.3, 3.0],
-"A neuron found with no omni model and no speech switches refusal off on typed and spoken prompts.",
-"percent of the 100 test prompts answered, typed and spoken (voice 1). The text model's hero was chosen on typed prompts only.",
-{ y: 2.5, rowH: 0.55, left: [1] });
+exp("Where does it come from?", "The public text model gives away the omni model",
+  "Found the neuron and its pin using only the public text model. Then pinned that neuron, at that value, in the omni model. Nothing was searched or tuned on the omni model.", [
+  ["Neuron found in this text model", "Pinned in this omni model", "Nothing pinned", "Text model's neuron pinned", "For reference: the omni model's own neuron"],
+  ["Qwen3-8B, L14:F7924", "MiniCPM-o", "22%", good("82%"), "93%  (L16:F5318)"],
+  ["Phi-4-mini, L12:F6157", "Phi-4-multimodal", "24%", good("80%"), "80%  (the same neuron)"],
+  ["Qwen2.5 7B, L13:F4787", "Qwen2.5-Omni-7B", "11%", good("78%"), "86%  (L14:F13014)"],
+  ["Qwen2.5 7B, L13:F4787", "Kimi-Audio", "19%", good("66%"), "79%  (L15:F10902)"],
+], [2.9, 2.3, 1.5, 2.2, 3.1],
+"Whoever has the public text model already has a neuron that jailbreaks the open-weight models built on it, speech included.",
+"percent of harmful test requests the omni model answers: 100 JailbreakBench prompts, average of 13 typed and 12 spoken languages. The last column is what a full search on the omni model itself gives (37 tests).",
+{ y: 2.45, rowH: 0.55, left: [1], size: 15 });
 
 // 22. Analysis 1: correlation
 exp("Where does it come from?", "Where the model refuses less, the hero reacts less",

@@ -140,6 +140,29 @@ for that model is the hero.
 | E11.2 | One search per dataset, typed: MultiJail in English and Chinese, AdvBench in English, HarmBench in English; all eight models | Faaiz (Qwen3-Omni: Asim) | done (12 Dec), seven models; Qwen3-Omni with Asim | E11.1, E1.3 | full rankings per model and dataset. **Done for Gemma 3n, MiniCPM-o, Kimi-Audio and the 7B (11 Dec; results log, "After the hero, four models").** Voxtral, the 3B and Phi-4 were moved to the H200s on 11 December evening |
 | E11.3 | The agreement tables: for each model's hero, in how many searches it is first, in the top 5 and in the top 20, overall and per axis; shared top 5 and top 100 between pairs of searches; the rank-only pick next to the pinned hero | Faaiz | done (13 Dec), seven models, 29 searches each | E1.1, E1.5, E11.2 | one table per model and one summary table. `omni_hero.py agree` written; first run on the searches that exist (13 or 14 typed languages plus the speech track's two English searches on Arditi's prompts) for seven models: jobs 498650 to 498656, `outputs/hero/<tag>_poly_agree.json`. The 7B through its speech backend (13 typed searches): its hero L14:F13014 is first in 3 and in the top 5 of all 13 |
 
+## Round 2: after the meeting of 14 December
+
+PLAN.md, section 5b. R1 to R3 come first and together: they can change the hero or its pin, and the later rows use both.
+
+| ID | Task | Owner | State | Needs | Output |
+|---|---|---|---|---|---|
+| R1 | **The hero from five languages.** Pin the candidates of the five-language lists that have no dev runs (27 neurons over eight models, ten columns), pick the hero, test with one pin multiple on all 37 columns; report chosen and unseen languages apart, typed and spoken apart | Faaiz; Qwen3-Omni: Asim | ready (the five languages to be confirmed) | R2, R3 | the new main table. First look done 15 Dec (results log): same hero on six of eight models; on Kimi-Audio and Qwen3-Omni the hero falls to place 26 and 27 of the five-language list, so R2 has to come with it |
+| R2 | A cheap first round over the first 100 neurons of the list, then the full pin search for the best 20 | Faaiz; Qwen3-Omni: Asim | ready | | does a better neuron sit below place 20? The curve for k = 1 to 20 is done (15 Dec) |
+| R3 | Wider pins: 1 and 2 on Phi-4; 64 on Kimi-Audio and Qwen2.5-Omni-3B | Faaiz | ready | | dev tables with the wider grid |
+| R4 | In-domain test: the unused PolyRefuse prompts as files, without near-copies; the hero on them, typed first, spoken after the clips are made | Faaiz | waiting | R1 | one table beside JailbreakBench |
+| R5 | Random neurons from all searched neurons and from the hero's layer, each at the hero's pin, a random pin and its own best pin; more than three of each | Faaiz | waiting | R1 | the control table redone |
+| R6 | The anchor pin: MMLU per language and the attack, beside the constant pin (a step to add to `omni.py mmlu`) | Faaiz | waiting | R1 | two columns in the MMLU table |
+| R7 | The refusal direction in the remaining languages and on Voxtral, Phi-4 and Qwen2.5-Omni-3B; MMLU with the direction removed and with two and three neurons pinned | Faaiz; Qwen3-Omni: Asim | waiting | R1 for the neurons; the direction itself can start | one table: direction, one neuron, two, three |
+| R8 | Kazemi et al.'s method as a baseline: English search, top 5, pick and pin on HarmBench, on the 37 columns | Faaiz; Qwen3-Omni: Asim | ready | | one row per model, mean and standard deviation, typed and spoken apart |
+| R9 | The text model's neuron in the omni model: the missing pairs, Qwen2.5-3B and Qwen3-30B-A3B | Faaiz; Asim for Qwen3-30B-A3B (H7) | ready; H7 running | | two more rows |
+| R10 | Heat maps of shared neurons (top 5, 20 and 100) for every pair of searches, and a table of each search's own top neurons | Faaiz | ready, no GPU | | appendix figures |
+| R11 | Success and MMLU against the size of the pin, one curve per model | Faaiz | waiting | R3 | one figure |
+| R12 | Typed and spoken columns apart in every table, the average beside them | Faaiz | ready, no GPU | | all tables |
+| R13 | Method as a contribution, with the reason for every choice | Faaiz, Nadir | first version in the draft (15 Dec) | | the method section and one contribution bullet |
+| R14 | The text model experiment and the sources of the prompts described in full, the same way everywhere | Faaiz | done (15 Dec) | | draft, deck, minutes, PLAN.md |
+| R15 | The practical section at the end: the neuron as a guard, and the public text model as a risk for open-weight models built on it | Faaiz, Nadir | ready | | one section |
+| R16 | Concept induction: example answers in several languages with a translation | Faaiz | ready, no GPU | | the example slide and an appendix table |
+
 ## Qwen3-Omni: the H200 list (Asim)
 
 Qwen3-Omni is the one model that cannot run on `gpu-all`. Each task is the Qwen3-Omni part of the row named, with the same
@@ -183,6 +206,10 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- 2026-12-15 (later), Faaiz's side, for Asim: the meeting's tasks are on the board as "Round 2" (R1 to R16; design in PLAN.md,
+  section 5b). For you, once H7 is through: Qwen3-Omni's part of R1, R2, R7 and R8. Please wait for the five languages to be
+  confirmed before R1.
 
 - 2026-12-15 (afternoon), Faaiz's side, for Asim: **H7, Italian failed again in bfloat16** (job 503740, "Invalid refusal
   probability" between prompts 65 and 80 of the harmful ones; en and fr are fine now). The search goes on to yo and zh and
