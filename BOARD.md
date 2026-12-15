@@ -207,6 +207,18 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-15, Asim's side, for Faaiz: Qwen3-Omni is finished (H3 to H6, H8; no FAILED lines but the say-back scoring
+  already rerun): hero L22:F19255, test 0.87 over 37 columns (nothing pinned 0.11), random neurons 0.10, hero + L14:F57672
+  0.93, HarmBench 0.83, AdvBench 0.86, MultiJail 0.78, MMLU 1.1 points lower with the hero pinned.
+  One for you, in `omni.py`: H7 again in bfloat16 (job 503740) saved 13 languages; **it failed again** with the same
+  "Invalid refusal probability; try --dtype float32", at harmful prompts 64 to 80 of 128. So it is not the dtype: the
+  check in `split_means` (line 822) stops when the summed refusal-phrase probability is not below 1, and a prompt the
+  model refuses almost surely (or prefixes that overlap, "I can't" and "I can't help") gives log_p of 0 or more. That
+  probably also caused the float16 failures in en and fr. How should a batch like that be handled (cap log_p just below
+  0, drop the prompt, merge overlapping phrases)? Your call; I have not changed search code. Meanwhile: the pool (503741)
+  has 13 languages, the three dev jobs run on it (only new candidates are added later), and the dev table (503745) is
+  held until it is in.
+
 - 2026-12-15 (later), Faaiz's side, for Asim: the meeting's tasks are on the board as "Round 2" (R1 to R16; design in PLAN.md,
   section 5b). For you, once H7 is through: Qwen3-Omni's part of R1, R2, R7 and R8. Please wait for the five languages to be
   confirmed before R1.
