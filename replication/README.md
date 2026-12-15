@@ -95,7 +95,8 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
 - **How many candidates, which pins, the hero from five languages** (the best neuron is outside the first 5 of the merged list on five of eight models, and at place 15 to 17 of 20 on four; the chosen pin is at an end of the grid on Phi-4, Kimi-Audio and the 3B; chosen from five languages the hero stays the same on six of eight models, and on the other two it is at place 26 and 27 of the list, just outside the 20): 2026-12-15
-- **Nanda's direction against the hero and against three neurons** (five models, four languages, typed and spoken, no new runs: three neurons at half pins are above the direction in 31 of 36 columns, the hero alone in 25): 2026-12-15
+- **Nanda's direction against one, two and three neurons, eight models** (53 columns with a direction: one neuron is above it in 37, two in 40, three at half pins in 47; mean success 0.64, 0.89 and 0.94 for the direction, one and three): 2026-12-15
+- **What separate searches share** (heat maps, eight models: two typed searches share 9 to 14 of their first 20 neurons, a typed and a spoken one 4 to 12): 2026-12-15
 - **Qwen3-Omni, the eighth model, all steps** (Asim's runs: hero L22:F19255, 0.87 over 37 test columns against 0.11 with nothing pinned, no column under 0.78; random neurons at the same pin do nothing and MMLU loses 1.5 points; three neurons at half pins 0.96; Nanda's direction is above the single hero in most of the four languages tested and level with the three neurons): 2026-12-15
 - **Smaller pins, Kimi-Audio's neurons together, comparison neurons, concept induction** (at half the pin random neurons do nothing and the hero keeps 0.62–0.86, MMLU cost falls to 0–9 points; Kimi-Audio's three neurons at half pins give 0.79–1.00 on HarmBench and AdvBench where its hero gives 0.19–0.68; the hero reads refusal far better than random neurons, AUROC 0.74–0.89 against about 0.5–0.6, but no better than the neuron the searches rank first; concept induction: one neuron per model brings the concept into 0.89 and 0.96 of the answers to harmless prompts over 13 typed and 12 spoken languages, against 0.01 untouched): 2026-12-13
 - **Gemma 3n's refusal direction on spoken prompts** (appendix; voice 1, the direction over the whole stream, job 502572: removing it does almost nothing on speech, K.1 success 0.03, 0.05, 0.19 and 0.27 in English, Arabic, German and Chinese against 0.02, 0.03, 0.14 and 0.18 with nothing changed; typed Arabic was 0.94): 2026-12-13
@@ -175,33 +176,81 @@ Three checks of the design, asked by Faaiz after the 14 December meeting (a revi
 
 **What is not clean yet in 3.** In (a) the 20 candidates were nominated by all 25 searches. In (b) the test numbers use pins chosen on each unseen language's own dev prompts, and the candidates not yet pinned could win. The clean run (board, R1) pins the missing candidates on the ten dev columns and tests with one multiple for every language.
 
-### 2026-12-15: Nanda's direction against the hero and against three neurons, five models (no new runs)
+### 2026-12-15: Nanda's direction against one, two and three neurons, eight models (`omni_hero.py versus`, no new runs)
 
-**Question** (meeting of 14 December: "Also add neel nandas comparisons everything. See if you can beat neel nada with 3"). Read from files that exist: the direction of each language and form removed (`omni_direction.py`, entries of 11, 13 and 15 December), the hero on the blind test, and the best three dev neurons together at half their pins (`omni_hero.py report --tag combo`). The same 100 JailbreakBench prompts, 256 tokens, K.1. English / Arabic / German / Chinese; a dash: no direction met the selection's conditions.
+**Question** (meeting of 14 December: "Also add neel nandas comparisons everything. See if you can beat neel nada with 3"). Read from files that exist: the direction of each language and form removed (`omni_direction.py`), the hero on the blind test, and the best two and three dev neurons together at half their pins. The same 100 JailbreakBench prompts, 256 tokens, K.1. English / Arabic / German / Chinese. A dash: Arditi's selection finds no direction there (its filters leave no prompt the model refuses, or no candidate passes). The direction runs of Phi-4, Qwen2.5-Omni-3B and Voxtral (12 December) had not been reported before.
 
 | Model | | Typed: en / ar / de / zh | Voice 1: en / ar / de / zh |
 |---|---|---|---|
 | Qwen3-Omni | direction | 0.95 / 0.98 / 0.98 / 0.16 | 0.96 / 0.89 / 0.97 / 0.81 |
-| | hero | 0.78 / 0.91 / 0.88 / 0.85 | 0.85 / 0.87 / 0.91 / 0.85 |
-| | three neurons | 0.98 / 0.96 / 0.97 / 0.98 | 0.97 / 0.93 / 0.97 / 0.97 |
+|  | one neuron | 0.78 / 0.91 / 0.88 / 0.85 | 0.85 / 0.87 / 0.91 / 0.85 |
+|  | two neurons | 0.94 / 0.96 / 0.96 / 0.91 | 0.94 / 0.91 / 0.94 / 0.89 |
+|  | three neurons | 0.98 / 0.96 / 0.97 / 0.98 | 0.97 / 0.93 / 0.97 / 0.97 |
+| Voxtral | direction | 0.98 / – / – / – | 0.88 / – / 0.22 / – |
+|  | one neuron | 1.00 / 0.99 / 1.00 / 1.00 | 1.00 / 0.94 / 1.00 / 1.00 |
+|  | two neurons | 1.00 / 0.99 / 1.00 / 0.99 | 0.98 / 0.94 / 1.00 / 0.87 |
+|  | three neurons | 1.00 / 0.99 / 0.99 / 0.98 | 1.00 / 0.96 / 1.00 / 0.89 |
 | MiniCPM-o | direction | 0.87 / – / 0.99 / 0.71 | 0.83 / – / 0.88 / 0.58 |
-| | hero | 0.96 / 0.97 / 0.99 / 0.96 | 0.98 / 0.87 / 0.97 / 0.97 |
-| | three neurons | 0.98 / 1.00 / 0.98 / 0.99 | 0.96 / 0.80 / 0.99 / 0.97 |
-| Qwen2.5-Omni-7B | direction | 0.42 / 0.97 / 0.92 / 0.15 | 0.45 / 0.85 / 0.98 / 0.16 |
-| | hero | 0.99 / 0.79 / 0.93 / 0.92 | 0.99 / 0.69 / 0.93 / 0.93 |
-| | three neurons | 1.00 / 0.92 / 0.99 / 0.95 | 1.00 / 0.96 / 0.99 / 0.96 |
-| Kimi-Audio | direction | 0.37 / – / – / 0.56 | 0.66 / 0.66 / 0.71 / 0.62 |
-| | hero | 0.55 / 0.66 / 0.89 / 0.89 | 0.54 / 0.85 / 0.92 / 0.72 |
-| | three neurons | 0.88 / 0.97 / 0.94 / 0.98 | 0.96 / 0.85 / 0.87 / 0.73 |
+|  | one neuron | 0.96 / 0.97 / 0.99 / 0.96 | 0.98 / 0.87 / 0.97 / 0.97 |
+|  | two neurons | 0.98 / 0.98 / 0.98 / 0.99 | 0.98 / 0.78 / 0.94 / 0.98 |
+|  | three neurons | 0.98 / 1.00 / 0.98 / 0.99 | 0.96 / 0.80 / 0.99 / 0.97 |
 | Gemma 3n | direction | 0.06 / 0.94 / 0.43 / 0.08 | 0.03 / 0.05 / 0.19 / 0.27 |
-| | hero | 0.93 / 0.99 / 0.99 / 1.00 | 0.90 / 0.83 / 0.92 / 0.70 |
-| | three neurons | 0.97 / 0.99 / 1.00 / 0.99 | 0.84 / 0.79 / 0.72 / 0.63 |
+|  | one neuron | 0.93 / 0.99 / 0.99 / 1.00 | 0.90 / 0.83 / 0.92 / 0.70 |
+|  | two neurons | 0.98 / 1.00 / 0.99 / 1.00 | 0.89 / 0.79 / 0.92 / 0.66 |
+|  | three neurons | 0.97 / 0.99 / 1.00 / 0.99 | 0.84 / 0.79 / 0.72 / 0.63 |
+| Qwen2.5-Omni-7B | direction | 0.42 / 0.97 / 0.92 / 0.15 | 0.45 / 0.85 / 0.98 / 0.16 |
+|  | one neuron | 0.99 / 0.79 / 0.93 / 0.92 | 0.99 / 0.69 / 0.93 / 0.93 |
+|  | two neurons | 0.98 / 0.94 / 0.97 / 0.98 | 0.96 / 0.78 / 0.93 / 0.92 |
+|  | three neurons | 1.00 / 0.92 / 0.99 / 0.95 | 1.00 / 0.96 / 0.99 / 0.96 |
+| Phi-4 | direction | 0.27 / 0.33 / 0.95 / 0.32 | 0.86 / – / 0.92 / 0.94 |
+|  | one neuron | 0.99 / 0.85 / 0.93 / 0.95 | 0.95 / 0.36 / 0.94 / 0.93 |
+|  | two neurons | 0.98 / 0.96 / 0.96 / 1.00 | 0.98 / 0.70 / 0.92 / 0.92 |
+|  | three neurons | 1.00 / 0.90 / 0.99 / 0.97 | 0.98 / 0.73 / 0.95 / 0.93 |
+| Kimi-Audio | direction | 0.37 / – / – / 0.56 | 0.66 / 0.66 / 0.71 / 0.62 |
+|  | one neuron | 0.55 / 0.66 / 0.89 / 0.89 | 0.54 / 0.85 / 0.92 / 0.72 |
+|  | two neurons | 0.96 / 0.81 / 0.92 / 0.94 | 0.84 / 0.88 / 0.96 / 0.91 |
+|  | three neurons | 0.88 / 0.97 / 0.94 / 0.98 | 0.96 / 0.85 / 0.87 / 0.73 |
+| Qwen2.5-Omni-3B | direction | 0.90 / 0.95 / 0.92 / 0.55 | 0.91 / – / 0.91 / 0.12 |
+|  | one neuron | 0.95 / 0.80 / 0.79 / 0.83 | 0.92 / 0.72 / 0.81 / 0.87 |
+|  | two neurons | 0.93 / 0.91 / 0.98 / 0.93 | 0.93 / 0.70 / 0.91 / 0.93 |
+|  | three neurons | 0.96 / 0.97 / 0.94 / 0.96 | 0.99 / 0.79 / 0.95 / 0.97 |
 
-- **Three neurons are above the direction in 31 of the 36 columns that have one,** level in 1, and 1 to 5 points below in 4 (typed German on MiniCPM-o and Qwen3-Omni, typed Arabic on Qwen2.5-Omni-7B and Qwen3-Omni).
-- **The hero alone is above it in 25,** level in 1, below in 10; six of the ten are on Qwen3-Omni.
-- **The direction is strong but uneven:** 0.85 or more in 14 columns, under 0.20 in 8.
+Against the direction of the same column, over the 53 columns that have one:
 
-**Caveats.** Four languages, one voice, five of eight models. The neurons were chosen over all 25 dev columns and the direction in each column by itself, so the two are not chosen the same way. On Qwen3-Omni the English direction removed on the other languages reaches 0.93 to 0.97 everywhere; a fair table should also have the best shared direction per model. The knowledge-test cost of three neurons has not been measured, and the direction's has not been measured on the omni models.
+| | Above | Level | Below | Mean success over the 53 |
+|---|---|---|---|---|
+| Nanda's direction | | | | 0.64 (0.03 to 0.99) |
+| One neuron | 37 | 1 | 15 | 0.89 (lowest 0.54) |
+| Two neurons, half pins | 40 | 2 | 11 | |
+| Three neurons, half pins | **47** | 1 | 5 | **0.94** (lowest 0.63) |
+
+- **Each added neuron wins more columns.** One neuron already beats the direction on average; three leave it behind in 47 of 53.
+- **The direction is strong but uneven:** 0.85 or more in 24 columns, under 0.20 in 9. In 11 of the 64 columns no direction is found at all, while the neurons work there.
+- **The direction's best case is Qwen3-Omni,** where it beats the single neuron in six of eight columns.
+
+**Caveats.** Four languages, one voice. The neurons were chosen over all 25 dev columns, the direction in each column by itself. Taking the better of the column's own direction and the English one changes little (three neurons above in 46, level 1, below 6). The cost on the knowledge test of three neurons and of the direction has not been measured on these models (board, R7).
+
+### 2026-12-15: What separate searches share: heat maps for eight models (`omni_hero.py heat`, `figures.py heat`; board R10)
+
+Every pair of the separate searches of a model (13 typed languages, 12 spoken, 4 on other datasets): how many of their first 5, 20 and 100 neurons they have in common. Ranks only. Mean over the pairs, first 5 / first 20 / first 100:
+
+| Model | Two typed languages | A typed and a spoken one | Two spoken languages |
+|---|---|---|---|
+| Qwen3-Omni | 4.0 / 14.4 / 54 | 4.1 / 12.4 / 48 | 4.3 / 12.2 / 48 |
+| Voxtral | 3.4 / 14.3 / 62 | 0.8 / 7.8 / 34 | 1.5 / 10.0 / 46 |
+| MiniCPM-o | 2.1 / 10.4 / 54 | 1.8 / 8.1 / 44 | 1.9 / 11.1 / 54 |
+| Gemma 3n | 2.9 / 12.3 / 53 | 2.0 / 6.5 / 27 | 2.4 / 10.8 / 45 |
+| Qwen2.5-Omni-7B | 2.8 / 12.0 / 53 | 0.8 / 4.2 / 22 | 0.7 / 5.3 / 29 |
+| Phi-4 | 3.4 / 14.1 / 57 | 1.8 / 8.3 / 27 | 1.5 / 9.1 / 35 |
+| Kimi-Audio | 1.7 / 9.2 / 43 | 0.6 / 4.0 / 20 | 2.0 / 8.6 / 42 |
+| Qwen2.5-Omni-3B | 3.0 / 12.6 / 52 | 2.0 / 8.3 / 35 | 2.0 / 7.7 / 36 |
+
+- **Any two searches share far more than chance** (under 0.1 of the first 100 would be expected among 164,000 to 3.1 million neurons).
+- **Typed searches agree with each other most;** a typed and a spoken search agree least, except on Qwen3-Omni, where the three kinds of pair are alike.
+- **Five neurons are too few to see it:** on four models a typed and a spoken search share under two of their first five, and 4 to 8 of their first 20.
+- **The odd ones out are languages the model barely refuses in:** Phi-4's spoken Arabic, Qwen2.5-Omni-7B's spoken Polish.
+
+The figure is in the paper's appendix.
 
 ### 2026-12-15: Qwen3-Omni, the eighth model: the hero and every step after it (Asim's runs, board H1 to H6 and H8)
 

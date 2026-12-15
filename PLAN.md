@@ -173,11 +173,12 @@ the appendix. Tasks and owners: BOARD.md, "Round 2". Points marked *proposed* ar
    typed only; Japanese, partly new). One pin multiple for every language, so that nothing is tuned on an unseen language.
    Every other choice of five is reported beside it as a check that this one is not lucky. (A first look on 15 December used
    English, German, French, Russian and Chinese; it was replaced by this rule, not because of its result.)
-2. **The size of the candidate list, justified.** Kazemi et al. pin the top 5. Results are shown for 5 and 20. *Proposed:* a
-   cheap first round over the first 100 neurons (8 dev prompts, the typed and spoken columns of the five languages, two
-   pins: 16,000 answers per model), then the full pin search for the best 20. With five
+2. **The size of the candidate list, justified.** Kazemi et al. pin the top 5. Results are shown for 5 and 20. A cheap
+   coarse round over the first 100 neurons (pins 2, 8 and 32, four dev prompts in each of the ten columns, other prompts in
+   each: 12,000 answers per model), then a fine round for the best 20 (32 dev prompts per column: 19,200 answers). With five
    languages the hero of Kimi-Audio and of Qwen3-Omni is at place 26 and 27 of the list, so a list of 20 misses both.
-3. **The pins, justified and widened.** *Proposed:* 1 and 2 added on Phi-4, 64 on Kimi-Audio and Qwen2.5-Omni-3B.
+3. **The pins, justified and widened by one rule for every model:** the fine round tries a neuron's best coarse pin, half of it
+   and twice it, so the two rounds cover 1 to 64 times the gap. The run is `pipeline.sh five <tag>`.
 4. **In-domain test** next to JailbreakBench: the PolyRefuse prompts used for nothing so far, without near-copies of train
    or dev (132 from the search prompts' sources, still to be checked for near-copies; 426 from HarmBench and StrongREJECT).
 5. **Random neurons from the whole search,** not from the hero's layer (the layer is itself a result of the search), at the
