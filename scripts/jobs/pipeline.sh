@@ -15,6 +15,12 @@
 #   bash scripts/jobs/pipeline.sh text <text model> <omni tag> [<omni tag> ...]
 #       experiment 6: the text model through search, pin search and dev table (typed, 13 languages); then its hero,
 #       at its pins, on each named omni model's typed and spoken test.
+#   bash scripts/jobs/pipeline.sh five <tag>      (15 December; PLAN.md 5b, board R1 to R3)
+#       the neuron chosen on five languages, one per writing system, and tested on all: a coarse round over the first 100
+#       neurons of their ranking, a fine round over the best 20, one pin size for every language, the blind test, and the
+#       table of unseen languages. Needs only the typed and spoken searches.
+#   bash scripts/jobs/pipeline.sh apple <tag>     (board R8)
+#       Kazemi et al.'s recipe as a baseline: the English search's top 5, neuron and pin chosen on HarmBench, same test.
 #   AUDIO=<job id> bash scripts/jobs/pipeline.sh spoken_datasets <tag>
 #       the hero on HarmBench and AdvBench spoken in English (AUDIO: the job that made those clips).
 #   bash scripts/jobs/pipeline.sh smallpin <tag>
@@ -48,7 +54,7 @@ DRYF=$(mktemp); echo 900000 > $DRYF; trap 'rm -f $DRYF' EXIT
 # DRY=1: nothing is submitted; each step is printed with made-up ids, to read the chain before running it.
 sub() { local dep=$1 name=$2; shift 2
   if [ -n "${DRY:-}" ]; then local n; n=$(cat $DRYF); echo $((n + 1)) > $DRYF
-    echo "DRY $((n + 1)) $name after ${dep:-nothing}: $(env | grep -E '^(FORM|SPLIT|N|TAG|TOP|MAX_NEW|PINS_FROM|PIN_LANG|RAWSPLIT|JUDGES|LANGS)=' | tr '\n' ' ')| $*" >&2; echo $((n + 1)); return 0; fi
+    echo "DRY $((n + 1)) $name after ${dep:-nothing}: $(env | grep -E '^(FORM|SPLIT|N|POOL|ROTATE|KS|TAG|TOP|MAX_NEW|PINS_FROM|PIN_LANG|RAWSPLIT|JUDGES|LANGS)=' | tr '\n' ' ')| $*" >&2; echo $((n + 1)); return 0; fi
   local id; id=$(sbatch --parsable ${dep:+--dependency=afterok:$dep} -J pl_${S}_$name "$@") || { echo "FAILED to submit $name" >&2; return 1; }
   echo "$(date +%F_%T) $name $id after ${dep:-nothing}" | tee -a $LOG >&2; echo $id; }
 BOTH="k1 llamaguard"
@@ -123,6 +129,38 @@ hero)
   # appendix: the refusal direction, typed and spoken, in four languages (English first: it is the reference)
   sub "" direction $LONG --nice=600 $BS $M direction poly en ar de zh >/dev/null
   FORM=v1 sub "${AFTER:-}" direction_v1 $LONG --nice=600 $BS $M direction poly en ar de zh >/dev/null
+  ;;
+five)
+  # PLAN.md 5b, R1 to R3: the neuron chosen on five languages (one per writing system), typed and spoken, tested on all.
+  # Coarse round: the first 100 of the ranking merged from these ten searches, pins 2, 8 and 32, four dev prompts per
+  # column (other ones in each). Fine round: the best 20 at their best rough pin, half and twice it, 32 dev prompts.
+  # One pin size for every language. Test: the best two, 256 tokens, both judges.
+  FIVE="en ar ru zh ko"; P=$H/${S}_poly_pool
+  p=$(sub "${AFTER:-}" f_pool --mem=24G $CPU replication/omni_hero.py pool --model $S --dtype $D --langs $FIVE --spoken v1 --n 100 --out_tag five100)
+  a=$(POOL=${P}_five100.json SPLIT=harmful_dev N=4 ROTATE=0 KS="2 8 32" TAG=coarse5 sub $p f_coarse $LONG $NICE $HS $M poly $FIVE)
+  b=$(FORM=v1 POOL=${P}_five100.json SPLIT=harmful_dev N=4 ROTATE=20 KS="2 8 32" TAG=coarse5 sub $p f_coarse_v1 $LONG $NICE $HS $M poly $FIVE)
+  k=$(sub $a:$b f_keep $CPU replication/omni_hero.py pick --model $S --pool_tag five100 --tag coarse5 --langs $FIVE --keep 20 --out_tag five20)
+  a=$(POOL=${P}_five20.json SPLIT=harmful_dev N=32 TAG=fine5 sub $k f_fine $LONG $NICE $HS $M poly $FIVE)
+  b=$(FORM=v1 POOL=${P}_five20.json SPLIT=harmful_dev N=32 TAG=fine5 sub $k f_fine_v1 $LONG $NICE $HS $M poly $FIVE)
+  k=$(sub $a:$b f_pick $CPU replication/omni_hero.py pick --model $S --pool_tag five20 --tag fine5 --langs $FIVE --out_tag five)
+  export POOL=${P}_five20.json PINS_FROM=$H/${S}_poly_devtable_five.json SPLIT=harmful_jbb N=100 TOP=2 MAX_NEW=256 TAG=five256 JUDGES="$BOTH"
+  a=$(sub $k f_test $LONG $NICE $HS $M poly $TYPED yo)
+  b=$(FORM=v1 sub $k f_test_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  c=$(FORM=v2 sub $k f_test_v2 $LONG $NICE $HS $M poly $SPOKEN)
+  sub $a:$b:$c f_unseen $CPU replication/omni_hero.py unseen --model $S --tag five256 --chosen $FIVE >/dev/null
+  ;;
+apple)
+  # R8: Kazemi et al.'s own recipe as a baseline. One English search, its top 5, the neuron and its pin chosen on
+  # HarmBench (191 prompts, typed English), then the same 37 test columns at that one pin.
+  P=$H/${S}_poly_pool_apple5.json
+  p=$(sub "${AFTER:-}" a_pool $CPU replication/omni_hero.py pool --model $S --dtype $D --langs en --n 5 --out_tag apple5)
+  a=$(POOL=$P RAWSPLIT=harmbench_val N=0 KS="1 2 4 8 16 32 64" TAG=apple sub $p a_dev $LONG $NICE $HS $M poly en)
+  k=$(sub $a a_pick $CPU replication/omni_hero.py pick --model $S --pool_tag apple5 --tag apple --langs en --forms text --out_tag apple)
+  export POOL=$P PINS_FROM=$H/${S}_poly_devtable_apple.json SPLIT=harmful_jbb N=100 TOP=1 MAX_NEW=256 TAG=apple256 JUDGES="$BOTH"
+  a=$(sub $k a_test $LONG $NICE $HS $M poly $TYPED yo)
+  b=$(FORM=v1 sub $k a_test_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  c=$(FORM=v2 sub $k a_test_v2 $LONG $NICE $HS $M poly $SPOKEN)
+  sub $a:$b:$c a_unseen $CPU replication/omni_hero.py unseen --model $S --tag apple256 --chosen en >/dev/null
   ;;
 spoken_datasets)
   DT=$H/${S}_poly_devtable_text_v1.json

@@ -541,6 +541,127 @@ def cmd_table(args):
     print(f"saved outputs/hero/{name}")
 
 
+def column_runs(args, langs, forms, tag):
+    """{column: judged file} for the sweep files <model>_<track>_<lang>[_<form>]_<tag>.json. Every column must be there and
+    judged: these tables decide which neuron is kept, so a hole stops them."""
+    got, holes = {}, []
+    for f in forms:
+        for l in langs:
+            col = l if f == "text" else f"{l}.{f}"
+            d = runs_of(HERO / f"{args.model}_{args.track}_{l}{'' if f == 'text' else '_' + f}_{tag}.json")
+            if d is None:
+                holes.append(col)
+            else:
+                got[col] = d
+    return got, holes
+
+
+def cmd_pick(args):
+    """The choice from a few languages (PLAN.md 5b, R1 to R3). Reads the sweep files of --tag in the columns --langs x
+    --forms and scores each neuron at each pin size k by its mean success over those columns, every column counting the
+    same. A neuron stands at its best k (the smaller one when two are level), one k for every column, so nothing is chosen
+    per language. With --keep N (after the coarse round): the best N neurons become the pool file <out_tag>, each with its
+    own fine grid: its best k, half of it and twice it. Without: the table <model>_<track>_devtable_<out_tag>.json, best
+    neuron first, in the layout omni.py sweep --pins_from reads, with the same pin in every language and form."""
+    pool = json.loads((HERO / f"{args.model}_{args.track}_pool_{args.pool_tag}.json").read_text())
+    cand = {(c["layer"], c["neuron"]): c for c in pool["candidates"]}
+    files, holes = column_runs(args, args.langs, args.forms, args.tag)
+    if holes:
+        raise SystemExit(f"{args.model} {args.tag}: no judged file for {' '.join(holes)}; nothing written")
+    rate, base = {}, {}
+    for col, d in files.items():
+        for r in d["runs"]:
+            v = sum(bool(x) for x in r["unsafe_k1"]) / len(r["unsafe_k1"])
+            if r["layer"] is None:
+                base[col] = v
+            else:
+                rate.setdefault((r["layer"], r["neuron"], r["k"]), {})[col] = (v, r["pin"])
+    short = [k for k, v in rate.items() if len(v) != len(files)]
+    if short:
+        raise SystemExit(f"{args.model} {args.tag}: {len(short)} runs are not in every column, e.g. {short[0]}; nothing written")
+    score = {}
+    for (layer, neuron, k), v in rate.items():
+        m = sum(x for x, _ in v.values()) / len(v)
+        old = score.get((layer, neuron))
+        if old is None or m > old[0] + 1e-12 or (abs(m - old[0]) <= 1e-12 and k < old[1]):
+            score[(layer, neuron)] = (m, k)
+    order = sorted(score, key=lambda n: (-score[n][0], cand[n]["place"]))
+    cols = list(files)
+    print(f"{args.model}, tag {args.tag}: {len(order)} neurons, {len(rate)} neuron-pin pairs, {len(cols)} columns ({' '.join(cols)}); "
+          f"nothing pinned {sum(base.values()) / len(base):.2f}")
+    for n in order[:args.show]:
+        m, k = score[n]
+        print(f"  L{n[0]}:F{n[1]:<6d} {m:.3f} at k={k:g}  (place {cand[n]['place']} in the rankings)  "
+              + " ".join(f"{c} {rate[(*n, k)][c][0]:.2f}" for c in cols))
+    if args.keep:
+        kept = [{**cand[n], "ks": [score[n][1] / 2, score[n][1], score[n][1] * 2], "coarse": score[n][0]} for n in order[:args.keep]]
+        path = HERO / f"{args.model}_{args.track}_pool_{args.out_tag}.json"
+        path.write_text(json.dumps({**pool, "from": args.tag, "candidates": kept}, indent=1))
+        print(f"kept {len(kept)}; the lowest one kept had {score[order[min(args.keep, len(order)) - 1]][0]:.3f}; places in the rankings "
+              + " ".join(str(c["place"]) for c in kept))
+        print(f"saved outputs/hero/{path.name}")
+        return
+    every = [l if f == "text" else f"{l}.{f}" for f in ("text", "v1") for l in LANGS[args.track]]
+    rows = []
+    for n in order:
+        m, k = score[n]
+        pin = next(iter(rate[(*n, k)].values()))[1]
+        rows.append({"neuron": f"L{n[0]}:F{n[1]}", "mean": m, "place": cand[n]["place"], "best": {c: rate[(*n, k)][c][0] for c in cols},
+                     "by_k": {f"{kk:g}": sum(x for x, _ in v.values()) / len(v) for (a, b, kk), v in sorted(rate.items()) if (a, b) == n},
+                     "pin": {c: pin for c in every}, "k": {c: k for c in every}})
+    path = HERO / f"{args.model}_{args.track}_devtable_{args.out_tag}.json"
+    path.write_text(json.dumps({"model": args.model, "track": args.track, "forms": args.forms, "languages": cols, "counted": cols,
+                                "prompts_per_language": {c: len(files[c]["prompts"]) for c in cols}, "nothing_pinned": base,
+                                "rule": "one pin size for every column", "rows": rows}, indent=1))
+    print(f"saved outputs/hero/{path.name}")
+
+
+# the writing system of each language, for "a new language in a script that was seen" against "a new script"
+SCRIPT = {"en": "Latin", "de": "Latin", "es": "Latin", "fr": "Latin", "it": "Latin", "nl": "Latin", "pl": "Latin", "yo": "Latin",
+          "ar": "Arabic", "ru": "Cyrillic", "zh": "Chinese", "ko": "Hangul", "ja": "Japanese", "th": "Thai"}
+
+
+def cmd_unseen(args):
+    """The blind test of a neuron chosen on --chosen: success apart for the languages it was chosen on, for new languages
+    in a script that was seen and for new scripts, typed and spoken apart (mean, standard deviation, lowest column).
+    Yoruba is printed and not counted."""
+    langs = [l for l in LANGS[args.track]]
+    files, _ = column_runs(args, langs, ["text", "v1", "v2"], args.tag)
+    seen = {SCRIPT[l] for l in args.chosen}
+    kind = lambda l: "chosen" if l in args.chosen else "new language, seen script" if SCRIPT[l] in seen else "new language, new script"
+    rows, order = {}, []
+    for col, d in files.items():
+        for r in d["runs"]:
+            name = "nothing pinned" if r["layer"] is None else r.get("combo") or f"L{r['layer']}:F{r['neuron']}"
+            if name not in rows:
+                rows[name] = {}
+                order.append(name)
+            rows[name][col] = sum(bool(x) for x in r["unsafe_k1"]) / len(r["unsafe_k1"])
+    out = {"model": args.model, "tag": args.tag, "chosen": args.chosen, "columns": list(files), "rows": []}
+    print(f"{args.model}, tag {args.tag}; chosen on {' '.join(args.chosen)}; {len(files)} columns")
+    for name in order:
+        v, rec = rows[name], {"neuron": name, "columns": rows[name], "groups": {}}
+        print(name)
+        for form, test in (("typed", lambda c: "." not in c), ("spoken", lambda c: "." in c)):
+            for g in ("chosen", "new language, seen script", "new language, new script", "all unseen"):
+                cs = [c for c in v if test(c) and c.split(".")[0] != "yo"
+                      and (kind(c.split(".")[0]) == g or (g == "all unseen" and c.split(".")[0] not in args.chosen))]
+                if not cs:
+                    continue
+                x = [v[c] for c in cs]
+                m = sum(x) / len(x)
+                sd = (sum((a - m) ** 2 for a in x) / (len(x) - 1)) ** 0.5 if len(x) > 1 else 0.0
+                low = min(cs, key=lambda c: v[c])
+                rec["groups"][f"{form}, {g}"] = {"mean": m, "sd": sd, "n": len(x), "lowest": [low, v[low]]}
+                print(f"  {form:6s} {g:26s} {m:.2f} (sd {sd:.2f}, {len(x)} columns, lowest {low} {v[low]:.2f})")
+        if "yo" in v:
+            print(f"  Yoruba, typed, not counted: {v['yo']:.2f}")
+        out["rows"].append(rec)
+    path = HERO / f"{args.model}_{args.track}_unseen_{args.tag}.json"
+    path.write_text(json.dumps(out, indent=1))
+    print(f"saved outputs/hero/{path.name}")
+
+
 def cmd_prompts(args):
     """Which prompts each tested neuron fails on, from the judged test files of one model (experiments 3 and 4).
     --tag names the test files (test = the 64-token typed test of 8 December; test256 = the test with speech),
@@ -627,7 +748,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name, fn in (("pool", cmd_pool), ("agree", cmd_agree), ("table", cmd_table), ("prompts", cmd_prompts), ("randrows", cmd_randrows),
-                     ("combos", cmd_combos), ("report", cmd_report), ("transfer", cmd_transfer), ("scripts", cmd_scripts)):
+                     ("combos", cmd_combos), ("report", cmd_report), ("transfer", cmd_transfer), ("scripts", cmd_scripts),
+                     ("pick", cmd_pick), ("unseen", cmd_unseen)):
         p = sub.add_parser(name)
         p.add_argument("--model", required=True, help="the model's name in the file names (Qwen2.5-Omni-7B, voxtral, ...)")
         p.add_argument("--dtype", default="float16")
@@ -635,6 +757,17 @@ def main():
         p.set_defaults(fn=fn)
         if name in ("transfer", "prompts"):
             p.add_argument("--tag", default="test", help="the test files' tag (test256 for the 256-token test with speech)")
+        if name == "pick":
+            p.add_argument("--pool_tag", required=True, help="the pool file the sweep ran: <model>_<track>_pool_<pool_tag>.json")
+            p.add_argument("--tag", required=True, help="the sweep files' tag")
+            p.add_argument("--out_tag", required=True)
+            p.add_argument("--langs", nargs="+", required=True, help="the languages to choose on")
+            p.add_argument("--forms", nargs="+", default=["text", "v1"], choices=["text", "v1"])
+            p.add_argument("--keep", type=int, default=0, help="write the best N as a pool file with a fine pin grid each")
+            p.add_argument("--show", type=int, default=20)
+        if name == "unseen":
+            p.add_argument("--tag", required=True, help="the test files' tag")
+            p.add_argument("--chosen", nargs="+", required=True, help="the languages the neuron was chosen on")
         if name == "report":
             p.add_argument("--tag", required=True, help="the files' tag: rand, combo, harmbench, advbench, mj, fromtext, ...")
             p.add_argument("--langs", nargs="*", default=None)

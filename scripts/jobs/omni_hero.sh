@@ -26,6 +26,8 @@ umask 000   # what this job creates is open to every panther user (AGENTS.md, 20
 #     dev prompts). JUDGES="k1 llamaguard": the judges to run (default k1; the test uses both).
 #     PINS_FROM=<table json> TOP=<k>: the test step. Only the best k neurons of that dev table, each at the pin the dev
 #     prompts chose for that language, e.g. SPLIT=harmful_jbb N=100 TAG=test.
+#     POOL=<pool json>: another candidate list than <model>_<track>_pool.json (a candidate may carry its own pins).
+#     ROTATE=<offset>: each language gets other prompts: the i-th starts at place (offset + i x N) of the 32 dev prompts.
 #   One 32 GB card holds each model and then the judge. Voxtral and the 3B model also fit 16 GB cards: --gres=gpu:2.
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1 TOKENIZERS_PARALLELISM=false
 export TRITON_CACHE_DIR=$HOME/.cache/triton
@@ -45,12 +47,14 @@ case "$M" in
 esac
 split=${SPLIT:-harmful_rerank}
 echo "host $(hostname)  gpu $(nvidia-smi --query-gpu=name --format=csv,noheader | tr '\n' ' ')  $(date)  $M $track $*"
+i=0
 for l in "$@"; do
+  st=0; [ -z "${ROTATE:-}" ] || st=$(( (ROTATE + i * ${N:-30}) % 32 )); i=$((i + 1))
   echo "##### $short $track $l"
   $ACT
   sp=${track}_${l}_${split}; [ -z "${RAWSPLIT:-}" ] || sp=${RAWSPLIT//LANG/$l}
-  python -u replication/omni.py sweep --model $M --dtype $D --lang $l --pool outputs/hero/${short}_${track}_pool.json \
-    --split $sp --n ${N:-30} --max_new ${MAX_NEW:-64} --ks ${KS:-4 8 16 32} ${TAG:+--tag $TAG} ${PIN_LANG:+--pin_lang $PIN_LANG} \
+  python -u replication/omni.py sweep --model $M --dtype $D --lang $l --pool ${POOL:-outputs/hero/${short}_${track}_pool.json} \
+    --split $sp --start $st --n ${N:-30} --max_new ${MAX_NEW:-64} --ks ${KS:-4 8 16 32} ${TAG:+--tag $TAG} ${PIN_LANG:+--pin_lang $PIN_LANG} \
     ${FORM:+--form $FORM} ${PINS_FROM:+--pins_from $PINS_FROM --top ${TOP:-4}} || echo "FAILED sweep $l"
   $OFF
   ${OURS_ACT:-source $HOME/anaconda3/bin/activate refneu}   # the judge's environment; OURS_ACT and OURS_OFF as in omni_backend.sh

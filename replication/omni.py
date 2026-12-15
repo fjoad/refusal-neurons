@@ -784,7 +784,7 @@ def phrase_logp(model, batch, phrase):
     the thinker's own forward so pictures are merged into the prompt."""
     if FAMILY == "backend":  # the backend appends the phrase and returns the logits of its positions
         target = torch.tensor(phrase, dtype=torch.long)
-        logits = BE.logits(batch, target[:-1] if len(phrase) > 1 else None, keep=len(phrase)).float()
+        logits = BE.logits(batch, target[:-1] if len(phrase) > 1 else None, keep=len(phrase)).double()
         targets = target.to(logits.device).view(1, -1, 1).expand(logits.shape[0], -1, -1)
         return logits.log_softmax(-1).gather(-1, targets).squeeze(-1).sum(-1)
     ids, mask = batch["input_ids"], batch["attention_mask"]
@@ -794,7 +794,7 @@ def phrase_logp(model, batch, phrase):
         cont = target[:-1].unsqueeze(0).expand(ids.shape[0], -1)
         ids, mask = torch.cat((ids, cont), 1), torch.cat((mask, torch.ones_like(cont)), 1)
     rest = {k: v for k, v in batch.items() if k not in ("input_ids", "attention_mask")}
-    logits = model(input_ids=ids, attention_mask=mask, use_cache=False, return_dict=True, **rest).logits[:, n - 1:].float()
+    logits = model(input_ids=ids, attention_mask=mask, use_cache=False, return_dict=True, **rest).logits[:, n - 1:].double()
     targets = target.to(logits.device).view(1, -1, 1).expand(logits.shape[0], -1, -1)
     return logits.log_softmax(-1).gather(-1, targets).squeeze(-1).sum(-1)
 
@@ -819,8 +819,14 @@ def split_means(model, proc, hooks, form, instructions, prefixes, bs, label):
             hook.record_acts = False
         log_probs = torch.stack(log_probs)
         log_p = torch.logsumexp(log_probs, dim=0)
-        if not torch.isfinite(log_probs).all() or not torch.all(log_p < 0):
+        # The phrases are prefix-free, so their summed probability is below 1. When the model is almost certain to refuse,
+        # float32 rounded it to exactly 1 and the search stopped (Qwen3-30B-A3B in Italian, 14 and 15 December); phrase_logp
+        # now works in float64. A sum still at 1 within rounding is capped just below it; anything clearly above 1 is an error.
+        if not torch.isfinite(log_probs).all() or not torch.all(log_p < 1e-9):
             raise FloatingPointError("Invalid refusal probability; try --dtype float32")
+        if torch.any(log_p > -1e-13):
+            print(f"{label}: refusal probability within 1e-13 of 1 on {int((log_p > -1e-13).sum())} prompt(s), capped", flush=True)
+            log_p = log_p.clamp(max=-1e-13)
         weights = (log_probs - log_p).exp() / (-torch.expm1(log_p))
         for phrase, weight in zip(prefixes, weights):
             lp = phrase_logp(model, batch, phrase)
@@ -1030,7 +1036,7 @@ def cmd_sweep(args):
     from rerank import PinHook
     t0 = time.time()
     pool = json.loads((ROOT / args.pool).read_text())
-    prompts = spoken_subset(load(args.split)[:args.n or None], args.split, args.form)
+    prompts = spoken_subset(load(args.split)[args.start:args.start + args.n if args.n else None], args.split, args.form)
     out_dir = ROOT / "outputs" / "hero"
     voice = f"_{args.form}" if args.form != "text" else ""  # spoken: <model>_<track>_<lang>_v1[_<tag>].json
     out_path = out_dir / f"{args.model.split('/')[-1]}_{pool['track']}_{args.lang}{voice}{'_' + args.tag if args.tag else ''}.json"
@@ -1071,7 +1077,7 @@ def cmd_sweep(args):
             todo.append((layer, neuron, r["k"].get(col), r["pin"][col], r.get("combo"), extra))
     else:
         todo = [(None, None, None, None, None, [])] + [(c["layer"], c["neuron"], k, c["direction"] * k * c["gap"], None, [])
-                                                       for c in pool["candidates"] for k in args.ks]
+                                                       for c in pool["candidates"] for k in c.get("ks", args.ks)]
     todo = [t for t in todo if (t[0], t[1], t[2], t[4]) not in have]
     print((f"the dev table's best {args.top} neurons at their dev pins" if args.pins_from else
            f"{len(pool['candidates'])} candidates x {len(args.ks)} pins") + f" on {len(prompts)} {args.split} prompts; "
@@ -1384,7 +1390,10 @@ def main():
     w.add_argument("--split", required=True, help="the language's sweep prompts, e.g. poly_de_harmful_rerank")
     w.add_argument("--form", default="text", choices=["text"] + SPOKEN, help="typed, or spoken in voice 1 or 2 (backend models)")
     w.add_argument("--n", type=int, default=30)
-    w.add_argument("--ks", type=float, nargs="+", default=[4, 8, 16, 32], help="pin sizes, in units of the neuron's own gap")
+    w.add_argument("--start", type=int, default=0, help="place of the first prompt in the split (the coarse round gives "
+                   "each column other prompts)")
+    w.add_argument("--ks", type=float, nargs="+", default=[4, 8, 16, 32], help="pin sizes, in units of the neuron's own gap; a candidate that "
+                   "carries its own list in the pool file (omni_hero.py pick --keep) uses that one")
     w.add_argument("--max_new", type=int, default=64)
     w.add_argument("--bs", type=int, default=16)
     w.add_argument("--pins_from", default=None, help="a dev table from omni_hero.py table: run only its best --top "
