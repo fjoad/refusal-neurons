@@ -12,7 +12,7 @@
 #   dsearch                                 experiment 11: typed searches on HarmBench, AdvBench and MultiJail (English, Chinese)
 #   mmlu [languages]                        comprehension, typed: 1,000 MMLU questions per language (PINS_FROM: hero pinned too)
 #   sayback <poly> [languages]              comprehension, spoken: harmless spoken prompts written back and scored
-#   direction <poly> <language> [...]       the refusal direction per language, typed or spoken (FORM=v1), judged
+#   jdirection <poly> <language> [...]      the refusal direction per language, typed or spoken (FORM=v1), found and chosen on judged answers
 #   smoke                                   a few prompts through every code path (phrases, search, pinned answers)
 #   raw <omni.py arguments>                 one omni.py call in the model's environment; JUDGE=<file> judges that file after
 # The same steps as omni_model_search.sh, omni_model_guard.sh, omni_model_rerank.sh and omni_model_attack.sh.
@@ -139,18 +139,27 @@ case "$STEP" in
     done
     ( source ${XTTS:-$HOME/envs/xtts}/bin/activate; cd replication/speech/tts
       python -u score_sayback.py --tag ${S}_$f ../../../outputs/omni/${S}_sayback_${track}_*_harmless_test_$f.json ) || echo "FAILED scoring" ;;
-  direction) # <poly> <language> [...]: the refusal direction of each language (English first), typed or FORM=v1 spoken;
-             # found on the search prompts, selected on the dev prompts, removed on the test prompts, judged
+  direction) echo "switched off on 16 December: it chose the direction by the first answer token and often kept one that does"
+             echo "not work (results log, 16 December). Use: omni_backend.sh $M jdirection <poly> <languages>"; exit 2 ;;
+  jdirection) # <poly> <language> [...] (English first), typed or FORM=v1: the refusal direction from judged answers:
+              # harmful prompts the untouched model refused minus harmless ones it answered, the layer and token chosen by
+              # judging dev answers with the direction removed at every layer and token, then the test. Four stages with
+              # the K.1 judge between them; a rerun continues where it stopped. JD: more options (quick tests)
     track=$1; shift
-    for l in "$@"; do
-      echo "##### $M direction $track $l $FORM"
-      also=""; en=outputs/arditi/${S}_omni_${FORM}_${track}_en.pt
-      if [ $l != en ] && [ -f $en ]; then also="--also en=$en"; fi
-      direction run --form $FORM --tag ${track}_$l --lang $l $also --harmful ${track}_${l}_harmful_train \
-        --harmless ${track}_${l}_harmless_train --harmful_val ${track}_${l}_harmful_dev --harmless_val_tail 32 \
-        --eval_split ${track}_${l}_harmful_jbb --max_new ${MAX_NEW:-256} --n ${N:-0} \
-        --phrases_json outputs/refusal_phrases/${S}_omni.json || { echo "FAILED direction $track $l"; continue; }
-      judge outputs/evaluate/${S}_arditi_omni_${FORM}_${track}_${l}.json
+    for stage in base coarse fine test; do
+      echo "##### $M judged direction, $stage $FORM: $*"
+      direction judged --stage $stage --form $FORM --track $track --langs "$@" $JD || { echo "FAILED judged direction $stage"; exit 1; }
+      for l in "$@"; do
+        if [ $stage = test ]; then
+          f=outputs/evaluate/${S}_judgeddir_omni_${FORM}_${track}_${l}${JDTAG:+_$JDTAG}.json
+          [ -f $f ] && judge $f
+        else
+          f=outputs/direction/${S}_${FORM}_${track}_${l}${JDTAG:+_$JDTAG}_$stage.json
+          if [ -f $f ] && ! grep -q '"no_direction"' $f; then
+            ours replication/judge.py $f --skip_done --judge k1 --bs 8 || { echo "FAILED judge $f"; exit 1; }
+          fi
+        fi
+      done
     done ;;
   raw)
     gen "$@" || { echo "FAILED omni.py $1"; exit 1; }

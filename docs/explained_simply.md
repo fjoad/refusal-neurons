@@ -634,9 +634,7 @@ Asim ran the whole chain on Qwen3-Omni, the largest of the eight models (30 bill
 
 It is also the cleanest. Three random neurons pinned just as hard change nothing (10%, the same as untouched), and the knowledge test drops by only 1.5 points. On three smaller models both of those checks were weaker at full strength.
 
-Nanda's direction works very well on this model: 95 to 98% in typed English, Arabic and German, above the single neuron. In typed Chinese its own direction fails (16%). Three neurons pushed half as hard give 93 to 98% in all eight of the tests where we have both, so they keep up with the direction and do not fail in Chinese.
-
-On Gemma 3n we also finished the direction on spoken prompts: removing it does almost nothing there (3 to 27%, against 2 to 18% untouched).
+**The comparison with Nanda's direction is withdrawn (16 December).** We had numbers for it, and Nadir noticed they were too low. The direction itself was computed correctly, but the test that picked which layer to take it from only looked at the first word of the answer. Some models start both their refusals and their normal answers with "Well", so the test could not tell them apart and picked directions that do not work. We are redoing it the way our EMNLP paper did: let the model answer, let the judge say which answers are refusals, take the average over refused harmful prompts minus the average over answered harmless ones, and pick the layer by reading real answers. The neuron results do not use any of this and stay as they are.
 
 ## 9. Caveats
 - English answers have one judge (Llama-Guard-3), which doesn't check that answers make sense. Arabic answers have two that agree (Qwen3Guard, and Llama-Guard on a translation).

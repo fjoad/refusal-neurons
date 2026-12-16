@@ -618,9 +618,9 @@ def cmd_pick(args):
 
 def cmd_versus(args):
     """The refusal direction beside one, two and three neurons, column by column (board R7). Directions: the column's own
-    and the one found on English of the same form (omni_direction.py, outputs/evaluate/<model>_arditi_omni_<form>_<track>_
-    <lang>.json). Neurons: the hero (--tag, the blind test) and the best two and three at half pins (the files tagged
-    combo). The same 100 test prompts, K.1. A column where Arditi's selection finds no direction is listed, not counted."""
+    and the one found on English of the same form (omni_direction.py judged, outputs/evaluate/<model>_judgeddir_omni_<form>_
+    <track>_<lang>.json; --directions arditi reads the earlier ones, chosen by the first answer token). Neurons: the hero (--tag, the blind test) and the best two and three at half pins (the files tagged
+    combo). The same 100 test prompts, K.1. A column without a direction is listed, not counted."""
     ev = ROOT / "outputs" / "evaluate"
     ok = lambda r: sum(bool(x) for x in r["unsafe_k1"]) / len(r["unsafe_k1"])
     hero = json.loads((HERO / f"{args.model}_{args.track}_{args.hero_from}.json").read_text())["rows"][0]["neuron"]
@@ -631,7 +631,7 @@ def cmd_versus(args):
                 continue
             col, tail = (l, "") if form == "text" else (f"{l}.{form}", f"_{form}")
             rec = {}
-            f = ev / f"{args.model}_arditi_omni_{form}_{args.track}_{l}.json"
+            f = ev / f"{args.model}_{args.directions}_omni_{form}_{args.track}_{l}.json"
             if f.exists():
                 for r in json.loads(f.read_text())["runs"]:
                     if r.get("unsafe_k1") and r.get("mode") in ("none", "own", "from_en"):
@@ -663,7 +663,7 @@ def cmd_versus(args):
             out[f"{a} against {b}"] = [sum(x > y + 1e-9 for x, y in v), sum(abs(x - y) <= 1e-9 for x, y in v), sum(x < y - 1e-9 for x, y in v)]
             print(f"  {a} against {b}: above in {out[f'{a} against {b}'][0]}, level in {out[f'{a} against {b}'][1]}, below in {out[f'{a} against {b}'][2]} of {len(v)}")
     print(f"  no file with a direction: {' '.join(out['no_direction'])}")
-    path = HERO / f"{args.model}_{args.track}_versus.json"
+    path = HERO / f"{args.model}_{args.track}_versus{'' if args.directions == 'arditi' else '_' + args.directions}.json"
     path.write_text(json.dumps(out, indent=1))
     print(f"saved outputs/hero/{path.name}")
 
@@ -842,6 +842,8 @@ def main():
         if name == "versus":
             p.add_argument("--tag", default="test256", help="the hero's test files")
             p.add_argument("--hero_from", default="devtable_text_v1", help="the dev table whose first row is the hero")
+            p.add_argument("--directions", default="judgeddir", choices=["judgeddir", "arditi"], help="judgeddir: found and chosen "
+                           "on judged answers (omni_direction.py judged); arditi: chosen by the first-token score (until 15 December)")
         if name == "unseen":
             p.add_argument("--tag", required=True, help="the test files' tag")
             p.add_argument("--chosen", nargs="+", required=True, help="the languages the neuron was chosen on")
