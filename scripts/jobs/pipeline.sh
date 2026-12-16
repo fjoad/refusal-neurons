@@ -127,8 +127,8 @@ hero)
   sub $c1:$c2:$c3 guard $CPU replication/omni_guard.py --model $S --neurons table:$DT --split harmful_jbb --forms text v1 v2 >/dev/null
   sub $c1:$c2:$c3:$tt:$mm:$sb weak $CPU replication/omni_weak.py --models $S:table:$DT --forms text v1 v2 --test_tag test256 --name ${S}_all >/dev/null
   # appendix: the refusal direction, typed and spoken, in four languages (English first: it is the reference)
-  sub "" direction $LONG --nice=600 $BS $M direction poly en ar de zh >/dev/null
-  FORM=v1 sub "${AFTER:-}" direction_v1 $LONG --nice=600 $BS $M direction poly en ar de zh >/dev/null
+  sub "" direction $LONG --nice=600 $BS $M jdirection poly en ar de zh >/dev/null
+  FORM=v1 sub "${AFTER:-}" direction_v1 $LONG --nice=600 $BS $M jdirection poly en ar de zh >/dev/null
   ;;
 five)
   # PLAN.md 5b, R1 to R3: the neuron chosen on five languages (one per writing system), typed and spoken, tested on all.

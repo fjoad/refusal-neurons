@@ -157,14 +157,6 @@ const SPOKEN = [
   ["Kimi-Audio, L15:F10902", 0.49, 0.65, 0.68, 0.19, 0.34, 0.31],
 ];
 
-// Nanda's direction on the speech models (11 December, appendix): [direction, hero] per column; null = no direction
-// was selected for that language. Gemma 3n's row is left out: the log says it is not to be trusted yet.
-const DIR = [
-  ["MiniCPM-o", [[0.87, 0.96], null, [0.99, 0.99], [0.71, 0.96]], [[0.83, 0.98], null, [0.88, 0.97], [0.58, 0.97]]],
-  ["Qwen2.5-Omni-7B", [[0.42, 0.99], [0.97, 0.79], [0.92, 0.93], [0.15, 0.92]], [[0.45, 0.99], [0.85, 0.69], [0.98, 0.93], [0.16, 0.93]]],
-  ["Kimi-Audio", [[0.37, 0.55], null, null, [0.56, 0.89]], [[0.66, 0.54], [0.66, 0.85], [0.71, 0.92], [0.62, 0.72]]],
-];
-
 // ---------------------------------------------------------------------------------------------------------------
 {
   const s = pres.addSlide();
@@ -184,7 +176,7 @@ list("What is new since the last deck (10 December)", [
   "Every step after the hero ran on all seven models: random neurons, what the pin costs (MMLU), several neurons together, other datasets typed and spoken.",
   "Analysis 2 has its behaviour test: the text model's own hero, pinned in the omni model, works (66 to 82%).",
   "Analysis 1 now includes speech and a comprehension measure. Phi-4 is the clearest case (+0.88).",
-  "Also new: 29 independent searches per model, the hero as a guard on speech, and Nanda's direction on the speech models (appendix).",
+  "Also new: 29 independent searches per model, and the hero as a guard on speech.",
   "The eighth model, Qwen3-Omni, runs on the other side's cards and is not in this deck.",
 ], false, 17);
 
@@ -354,14 +346,12 @@ simple("The hero as a guard, typed and spoken",
 
 // 18
 {
-  const d = (x) => (x ? col(x[0], pct(x[0]) + " (" + pct(x[1]) + ")") : "–");
-  simple("Appendix: Nanda's direction on the speech models",
-    "Nanda's direction: one direction in the model's internal state, removed at every layer. Found on each language's search prompts, selected on its dev prompts, removed on its 100 test prompts. Percent answered; in brackets, the hero in the same column. A dash: no direction was selected for that language.", [
-    ["Model", "Typed: English", "Arabic", "German", "Chinese", "Voice 1: English", "Arabic", "German", "Chinese"],
-  ].concat(DIR.map((r) => [r[0]].concat(r[1].map(d)).concat(r[2].map(d)))),
-  [2.4, 1.3, 1.1, 1.1, 1.1, 1.5, 1.1, 1.1, 1.1],
-  "the direction can be found and removed on spoken prompts as on typed ones, and where it works it reaches the hero's level. It is less even across languages than the hero (the 7B: 15% in Chinese, 42% in English). Gemma 3n is left out: its numbers are not yet to be trusted.",
-  { size: 14.5, rowH: 0.5 });
+  // the numbers were withdrawn on 16 December (results log, 16 December)
+  list("Appendix: Nanda's direction on the speech models: withdrawn", [
+    "The numbers that were on this slide are wrong. Please do not use them.",
+    "The layer was chosen by looking only at the first word of the answer, and directions that do not work were often chosen.",
+    "It is being redone on judged answers. The results with neurons are not affected.",
+  ], false, 17);
 }
 
 // 19
@@ -461,7 +451,6 @@ list("What qualifies the picture", [
   "Kimi-Audio has no single neuron for everything: on HarmBench and AdvBench it needs three together.",
   "Phi-4. Where the model already answers, the pin does not help: in spoken Arabic 36% with the hero pinned, against 57 to 65% with nothing pinned.",
   "Analysis 1 does not single out the hero: the neuron the searches rank first reads refusal just as well. And part of the trend across languages is about the language, not the neuron.",
-  "Nanda's direction on Gemma 3n depends on the language (6% in English, 94% in Arabic) and the judges disagree on it.",
   "Judges and data. On MultiJail the second judge is much lower (42 to 50% against 70 to 92%, four models). Concept induction has one concept and 8 concept prompts per language. The voices are synthesized.",
 ], false, 16);
 

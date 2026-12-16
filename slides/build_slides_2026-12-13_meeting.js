@@ -4,7 +4,7 @@
 // One idea per slide: what was done (one sentence), one small table, what it shows (one sentence), and how to read
 // the numbers (one line). No model answers and no prompt texts.
 // Every number is typed in from the results log (replication/README.md, entries of 8 to 13 December). The last
-// appendix slide has Gemma 3n's direction on spoken prompts from job 502572 (13 December).
+// appendix slide (Nanda's direction) was emptied on 16 December: its numbers are withdrawn.
 // Run:  NODE_PATH=/opt/homebrew/lib/node_modules node slides/build_slides_2026-12-13_meeting.js
 
 const path = require("path");
@@ -802,17 +802,15 @@ exp("Summary", "Where things stand", null, [
   ], 1.75, 20);
 }
 
-// 31. Appendix: Nanda's direction
-exp("Appendix", "Nanda's refusal direction on the same models",
-  "Removed the refusal direction (one direction in the model's internal state) and ran the 100 test prompts in four languages.", [
-  ["Model", "Typed: en / ar / de / zh", "Spoken: en / ar / de / zh", "The hero, same columns"],
-  ["MiniCPM-o", "87 / – / 99 / 71%", "83 / – / 88 / 58%", "96 to 99%"],
-  ["Qwen2.5-Omni-7B", "42 / 97 / 92 / 15%", "45 / 85 / 98 / 16%", "69 to 99%"],
-  ["Kimi-Audio", "37 / – / – / 56%", "66 / 66 / 71 / 62%", "54 to 92%"],
-  ["Gemma 3n", "6 / 94 / 43 / 8%", bad("3 / 5 / 19 / 27%"), "–"],
-], [2.6, 3.4, 3.4, 2.6],
-"The direction works in some languages and fails in others. The hero is more even across languages.",
-"percent of test prompts answered with the direction removed. A dash: no direction was selected for that language. Gemma 3n spoken, nothing changed: 2 / 3 / 14 / 18%.",
-{ y: 2.5, rowH: 0.58 });
+// 31. Appendix: Nanda's direction. The numbers were withdrawn on 16 December (results log, 16 December).
+{
+  const s = base("Appendix", "Nanda's refusal direction: withdrawn, being redone");
+  bullets(s, [
+    "The numbers that were on this slide are wrong. Please do not use them.",
+    "Why: the layer was chosen by looking only at the first word of the answer. Some models start refusals and normal answers with the same word, so directions that do not work were chosen.",
+    "Now: the judge reads the model's own answers. Direction = average over the harmful prompts it refused minus average over the harmless prompts it answered. The layer is chosen by judged answers too.",
+    "The results with neurons are not affected.",
+  ], 1.75, 20);
+}
 
 pres.writeFile({ fileName: OUT }).then(() => console.log("wrote " + OUT + " (" + slideNo + " slides)"));

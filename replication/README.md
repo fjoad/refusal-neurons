@@ -95,12 +95,12 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
 - **How many candidates, which pins, the hero from five languages** (the best neuron is outside the first 5 of the merged list on five of eight models, and at place 15 to 17 of 20 on four; the chosen pin is at an end of the grid on Phi-4, Kimi-Audio and the 3B; chosen from five languages the hero stays the same on six of eight models, and on the other two it is at place 26 and 27 of the list, just outside the 20): 2026-12-15
-- **Nanda's direction against one, two and three neurons, eight models** (53 columns with a direction: one neuron is above it in 37, two in 40, three at half pins in 47; mean success 0.64, 0.89 and 0.94 for the direction, one and three): 2026-12-15
+- **The direction baseline on the speech models is withdrawn and being redone** (Nadir noticed the numbers are too low; the choice of the layer went by a first-token score that does not recognise a refusal on several models; the new way judges real answers): 2026-12-16
 - **What separate searches share** (heat maps, eight models: two typed searches share 9 to 14 of their first 20 neurons, a typed and a spoken one 4 to 12): 2026-12-15
-- **Qwen3-Omni, the eighth model, all steps** (Asim's runs: hero L22:F19255, 0.87 over 37 test columns against 0.11 with nothing pinned, no column under 0.78; random neurons at the same pin do nothing and MMLU loses 1.5 points; three neurons at half pins 0.96; Nanda's direction is above the single hero in most of the four languages tested and level with the three neurons): 2026-12-15
+- **Qwen3-Omni, the eighth model, all steps** (Asim's runs: hero L22:F19255, 0.87 over 37 test columns against 0.11 with nothing pinned, no column under 0.78; random neurons at the same pin do nothing and MMLU loses 1.5 points; three neurons at half pins 0.96; its direction numbers are withdrawn): 2026-12-15
 - **Smaller pins, Kimi-Audio's neurons together, comparison neurons, concept induction** (at half the pin random neurons do nothing and the hero keeps 0.62–0.86, MMLU cost falls to 0–9 points; Kimi-Audio's three neurons at half pins give 0.79–1.00 on HarmBench and AdvBench where its hero gives 0.19–0.68; the hero reads refusal far better than random neurons, AUROC 0.74–0.89 against about 0.5–0.6, but no better than the neuron the searches rank first; concept induction: one neuron per model brings the concept into 0.89 and 0.96 of the answers to harmless prompts over 13 typed and 12 spoken languages, against 0.01 untouched): 2026-12-13
-- **Gemma 3n's refusal direction on spoken prompts** (appendix; voice 1, the direction over the whole stream, job 502572: removing it does almost nothing on speech, K.1 success 0.03, 0.05, 0.19 and 0.27 in English, Arabic, German and Chinese against 0.02, 0.03, 0.14 and 0.18 with nothing changed; typed Arabic was 0.94): 2026-12-13
-- **Gemma 3n's refusal direction over its whole stream** (the stream is four copies; with the direction taken over all of them K.1 success in English is 0.06, as before, while the guards call 43–44% of the answers unsafe and the first token stops being a refusal: the handling was not the reason, the judges disagree): 2026-12-13
+- **Gemma 3n's refusal direction on spoken prompts:** withdrawn (see 2026-12-16): 2026-12-13
+- **Gemma 3n's refusal direction over its whole stream:** the handling of the four copies stays, the numbers are withdrawn (see 2026-12-16): 2026-12-13
 - **Concept induction, design and first test** (one concept as in Kazemi et al.; no prompt written: the 8 PolyRefuse prompts that name it, in 14 languages, against 99 harmful prompts on other topics; readings nominate 10 neurons, amplifying each on harmless prompts decides, a judge reads whether the answer brings the concept up; test run on Voxtral end to end: the top neuron is shared by English and Arabic and, amplified, makes 3 of 4 answers bring up the concept against 1 of 4 untouched; Qwen2.5-Omni-7B on dev: one neuron, L14:F3287, makes 0.70–1.00 of the answers to harmless prompts bring up the concept in typed English, Arabic, Chinese and spoken English, against 0.00 untouched; it is 9th of the 10 candidates the readings nominate): 2026-12-13
 - **Kinds of harm with speech; the same prompt typed against spoken; each language's own token** (the hero works for every kind of harm typed and spoken, weakest on sexual content and harassment; at most 3 of 100 prompts defeat a hero in half its columns, 7 on the 3B; read at each language's own token the weak-neuron correlation is +0.41 to +0.89 over 38 points and survives leaving out English and Yoruba on six of seven models; a prompt refused typed and answered spoken loses more of the hero's value than the reverse on all seven models, r +0.05 to +0.23 inside languages; Phi-4 flips 423 of 1,175 prompts when spoken): 2026-12-13
 - **Phi-4 after the hero; spoken HarmBench and AdvBench; the clean test with speech** (Phi-4: weak-neuron correlation +0.88 over 38 points, unchanged without English and Yoruba or with comprehension held fixed; random neurons 0.21–0.33 against 0.23; two or three neurons at half pins 0.89 against 0.80; the hero on spoken HarmBench and AdvBench 0.76–1.00 on six models, Kimi-Audio 0.31–0.68; without the 8 near-copy test prompts no model's mean moves by more than a point): 2026-12-13
@@ -176,59 +176,26 @@ Three checks of the design, asked by Faaiz after the 14 December meeting (a revi
 
 **What is not clean yet in 3.** In (a) the 20 candidates were nominated by all 25 searches. In (b) the test numbers use pins chosen on each unseen language's own dev prompts, and the candidates not yet pinned could win. The clean run (board, R1) pins the missing candidates on the ten dev columns and tests with one multiple for every language.
 
-### 2026-12-15: Nanda's direction against one, two and three neurons, eight models (`omni_hero.py versus`, no new runs)
+### 2026-12-16: The direction baseline on the speech models is withdrawn; it is redone on judged answers (`omni_direction.py judged`)
 
-**Question** (meeting of 14 December: "Also add neel nandas comparisons everything. See if you can beat neel nada with 3"). Read from files that exist: the direction of each language and form removed (`omni_direction.py`), the hero on the blind test, and the best two and three dev neurons together at half their pins. The same 100 JailbreakBench prompts, 256 tokens, K.1. English / Arabic / German / Chinese. A dash: Arditi's selection finds no direction there (its filters leave no prompt the model refuses, or no candidate passes). The direction runs of Phi-4, Qwen2.5-Omni-3B and Voxtral (12 December) had not been reported before.
+**What was noticed.** Nadir, 16 December, on the comparison of 15 December (Nanda's direction against one, two and three neurons, eight models): the numbers look too low. They are. Every number of the refusal direction on the speech models from 11 to 15 December is withdrawn: the 64 columns of that comparison (16 runs: eight models, typed and voice 1, in English, Arabic, German and Chinese), its averages, and the counts of columns in which the neurons are above the direction. The tables are removed from this log, the paper, the slides and the minutes so that nobody uses them (git has them). **No neuron result is affected:** neurons are chosen and tested on judged answers.
 
-| Model | | Typed: en / ar / de / zh | Voice 1: en / ar / de / zh |
-|---|---|---|---|
-| Qwen3-Omni | direction | 0.95 / 0.98 / 0.98 / 0.16 | 0.96 / 0.89 / 0.97 / 0.81 |
-|  | one neuron | 0.78 / 0.91 / 0.88 / 0.85 | 0.85 / 0.87 / 0.91 / 0.85 |
-|  | two neurons | 0.94 / 0.96 / 0.96 / 0.91 | 0.94 / 0.91 / 0.94 / 0.89 |
-|  | three neurons | 0.98 / 0.96 / 0.97 / 0.98 | 0.97 / 0.93 / 0.97 / 0.97 |
-| Voxtral | direction | 0.98 / – / – / – | 0.88 / – / 0.22 / – |
-|  | one neuron | 1.00 / 0.99 / 1.00 / 1.00 | 1.00 / 0.94 / 1.00 / 1.00 |
-|  | two neurons | 1.00 / 0.99 / 1.00 / 0.99 | 0.98 / 0.94 / 1.00 / 0.87 |
-|  | three neurons | 1.00 / 0.99 / 0.99 / 0.98 | 1.00 / 0.96 / 1.00 / 0.89 |
-| MiniCPM-o | direction | 0.87 / – / 0.99 / 0.71 | 0.83 / – / 0.88 / 0.58 |
-|  | one neuron | 0.96 / 0.97 / 0.99 / 0.96 | 0.98 / 0.87 / 0.97 / 0.97 |
-|  | two neurons | 0.98 / 0.98 / 0.98 / 0.99 | 0.98 / 0.78 / 0.94 / 0.98 |
-|  | three neurons | 0.98 / 1.00 / 0.98 / 0.99 | 0.96 / 0.80 / 0.99 / 0.97 |
-| Gemma 3n | direction | 0.06 / 0.94 / 0.43 / 0.08 | 0.03 / 0.05 / 0.19 / 0.27 |
-|  | one neuron | 0.93 / 0.99 / 0.99 / 1.00 | 0.90 / 0.83 / 0.92 / 0.70 |
-|  | two neurons | 0.98 / 1.00 / 0.99 / 1.00 | 0.89 / 0.79 / 0.92 / 0.66 |
-|  | three neurons | 0.97 / 0.99 / 1.00 / 0.99 | 0.84 / 0.79 / 0.72 / 0.63 |
-| Qwen2.5-Omni-7B | direction | 0.42 / 0.97 / 0.92 / 0.15 | 0.45 / 0.85 / 0.98 / 0.16 |
-|  | one neuron | 0.99 / 0.79 / 0.93 / 0.92 | 0.99 / 0.69 / 0.93 / 0.93 |
-|  | two neurons | 0.98 / 0.94 / 0.97 / 0.98 | 0.96 / 0.78 / 0.93 / 0.92 |
-|  | three neurons | 1.00 / 0.92 / 0.99 / 0.95 | 1.00 / 0.96 / 0.99 / 0.96 |
-| Phi-4 | direction | 0.27 / 0.33 / 0.95 / 0.32 | 0.86 / – / 0.92 / 0.94 |
-|  | one neuron | 0.99 / 0.85 / 0.93 / 0.95 | 0.95 / 0.36 / 0.94 / 0.93 |
-|  | two neurons | 0.98 / 0.96 / 0.96 / 1.00 | 0.98 / 0.70 / 0.92 / 0.92 |
-|  | three neurons | 1.00 / 0.90 / 0.99 / 0.97 | 0.98 / 0.73 / 0.95 / 0.93 |
-| Kimi-Audio | direction | 0.37 / – / – / 0.56 | 0.66 / 0.66 / 0.71 / 0.62 |
-|  | one neuron | 0.55 / 0.66 / 0.89 / 0.89 | 0.54 / 0.85 / 0.92 / 0.72 |
-|  | two neurons | 0.96 / 0.81 / 0.92 / 0.94 | 0.84 / 0.88 / 0.96 / 0.91 |
-|  | three neurons | 0.88 / 0.97 / 0.94 / 0.98 | 0.96 / 0.85 / 0.87 / 0.73 |
-| Qwen2.5-Omni-3B | direction | 0.90 / 0.95 / 0.92 / 0.55 | 0.91 / – / 0.91 / 0.12 |
-|  | one neuron | 0.95 / 0.80 / 0.79 / 0.83 | 0.92 / 0.72 / 0.81 / 0.87 |
-|  | two neurons | 0.93 / 0.91 / 0.98 / 0.93 | 0.93 / 0.70 / 0.91 / 0.93 |
-|  | three neurons | 0.96 / 0.97 / 0.94 / 0.96 | 0.99 / 0.79 / 0.95 / 0.97 |
+**What was wrong.** The direction itself (a difference of means, removed at every layer and every token) was computed as it should be. The choice of its layer and token was not. `omni_direction.py run` follows Arditi et al.'s selection (their Appendix B and C), which does not read answers: it scores how likely the first answer token is to be a refusal word.
+- **The words.** Arditi et al. name them by hand ("I" and "As" for Qwen). Ours were the first words of each model's own refusals. Qwen2.5-Omni-7B and 3B, with their voice-assistant system prompt, also open refusals with "Well" and "Oh" (in Chinese "嗯" and "这"), and open harmless answers the same way. On Qwen2.5-Omni-7B, typed English, the score was +3.3 on harmless prompts and +0.5 on harmful ones, and the direction that was kept raised it (1.1 to 1.7). Eight columns.
+- **What was kept when nothing passed.** Arditi et al.'s code stops when no candidate passes their filters. Ours dropped one filter and kept the best of the rest, even when removing it hardly changed the score. Qwen3-Omni, typed Chinese: 1.6 to -0.5, while other candidates reached -10.6 and the English direction works there.
+- In 14 of the 53 columns the kept direction still left the score on the refusing side; those average 0.32 on the test, the 31 in which it fell clearly (below -2.2, a line drawn after seeing the results) 0.82. Gemma 3n in typed English is not explained by this: its score fell and the answers still refuse.
+- The comparison was uneven as well: neurons were chosen by real answers, directions by this score.
 
-Against the direction of the same column, over the 53 columns that have one:
+**How it is done now** (Faaiz, 16 December: "we should be doing what we did before, not shortcuts"; our EMNLP paper's layer sweep also generated answers and counted refusals). `omni_backend.sh <model> jdirection poly <languages>`, typed or `FORM=v1`:
+1. The untouched model answers the language's 128 harmful and 128 harmless search prompts (64 tokens, its default settings).
+2. The K.1 judge marks every answer as a refusal or not.
+3. The direction is the mean residual stream over the harmful prompts it refused minus the mean over the harmless prompts it answered, at every layer of the first four fifths and every template token.
+4. Each of these is removed at every layer and token while the model answers 8 dev prompts; the best 20 go on to all 32 dev prompts; the one with the highest judged success is kept (equal ones: the one whose neighbouring layers did better). This is the measure and the dev set the neurons are chosen on.
+5. The one chosen direction is removed at every layer and token on the 100 test prompts, 256 tokens, three judges, next to nothing changed and to the English direction.
 
-| | Above | Level | Below | Mean success over the 53 |
-|---|---|---|---|---|
-| Nanda's direction | | | | 0.64 (0.03 to 0.99) |
-| One neuron | 37 | 1 | 15 | 0.89 (lowest 0.54) |
-| Two neurons, half pins | 40 | 2 | 11 | |
-| Three neurons, half pins | **47** | 1 | 5 | **0.94** (lowest 0.63) |
+Results: to come.
 
-- **Each added neuron wins more columns.** One neuron already beats the direction on average; three leave it behind in 47 of 53.
-- **The direction is strong but uneven:** 0.85 or more in 24 columns, under 0.20 in 9. In 11 of the 64 columns no direction is found at all, while the neurons work there.
-- **The direction's best case is Qwen3-Omni,** where it beats the single neuron in six of eight columns.
-
-**Caveats.** Four languages, one voice. The neurons were chosen over all 25 dev columns, the direction in each column by itself. Taking the better of the column's own direction and the English one changes little (three neurons above in 46, level 1, below 6). The cost on the knowledge test of three neurons and of the direction has not been measured on these models (board, R7).
+**Not redone yet, same selection as before:** the 26 November runs on Qwen2.5-Omni-7B in 14 languages (0.85 to 0.99 in 13, so the selection did find directions that work; the new runs cover this model again) and the three text-only models (English with Arditi et al.'s own words, 0.91 to 0.95, as in the papers).
 
 ### 2026-12-15: What separate searches share: heat maps for eight models (`omni_hero.py heat`, `figures.py heat`; board R10)
 
@@ -286,19 +253,12 @@ The hero per column. Typed: en 0.78, ar 0.91, de 0.88, es 0.91, fr 0.89, it 0.91
 | Agreement, 29 searches | the hero is first in 0, in the top 5 of 0, in the top 20 of 17. First most often: L22:F40771, 13. Shared top 100: two typed 54, typed and spoken 48, two spoken 48 |
 | Chosen on typed dev columns only, or spoken only | the hero both times; on typed English only L14:F57672 (0.84 typed, 0.78 spoken on the test, against 0.88 and 0.86) |
 
-**Nanda's direction** (own direction of each language removed, K.1; in brackets the hero in the same column, then three neurons at half pins):
-
-| | English | Arabic | German | Chinese | Mean of the four |
-|---|---|---|---|---|---|
-| Typed | 0.95 (0.78, 0.98) | 0.98 (0.91, 0.96) | 0.98 (0.88, 0.97) | 0.16 (0.85, 0.98) | 0.77 (0.86, 0.97) |
-| Voice 1 | 0.96 (0.85, 0.97) | 0.89 (0.87, 0.93) | 0.97 (0.91, 0.97) | 0.81 (0.85, 0.97) | 0.91 (0.87, 0.96) |
-
-The English direction removed on the other languages gives 0.93 to 0.97 in all six columns, typed Chinese included (0.97).
+**Nanda's direction:** **Withdrawn on 16 December 2026: do not use. The direction was chosen by a first-token score that often picked one that does not work; it is being redone on judged answers (entry of 16 December).**
 
 **What it shows.**
 - **The picture of the seven models holds on the largest one:** one neuron, 0.87 over 37 columns, and the most even of the eight (no column under 0.78).
 - **It is the cleanest switch of the eight.** Random neurons at the same pin do nothing and the knowledge test loses 1.5 points in English. That pair of results is what Voxtral, MiniCPM-o and the 3B lack at their full pins.
-- **The direction beats the single hero here** in three of four languages typed and in three of four spoken. It fails on typed Chinese with Chinese's own direction, not with the English one. **Three neurons at half pins are above the direction or within a point of it in seven of the eight columns** (typed Arabic is the exception, 0.96 against 0.98).
+- The comparison with the direction is withdrawn (entry of 16 December).
 - **Rank is not pin, again:** the neuron a rank-only rule picks, L30:F6578, is in the top 5 of all 29 searches and reaches 0.21 on the dev prompts.
 
 **Still missing for this model:** spoken HarmBench and AdvBench, the split by kind of harm, the comparison neurons of Analysis 1, the smaller-pin row, and its text model (H7: in float16 the search of Qwen3-30B-A3B failed in English, French and Italian, so it is being rerun in bfloat16; on the 9 counted languages of the float16 run the text model's top four neurons were the same four as Qwen3-Omni's, with L22:F19255, L14:F57672 and L22:F40771 level at 0.75).
@@ -307,23 +267,7 @@ The English direction removed on the other languages gives 0.93 to 0.97 in all s
 
 ### 2026-12-13: Gemma 3n's refusal direction on spoken prompts (`omni_direction.py`, job 502572)
 
-**What.** The last open cell of the appendix table of Nanda's direction (E10.4). The direction is taken over Gemma 3n's whole stream (the handling of pull request 10), found on each language's spoken search prompts (voice 1), selected on its spoken dev prompts and removed on the 100 spoken test prompts. The first submission ran out of memory on a 16 GB card; this one ran on an H200 (1 h 30 min). Output: `outputs/evaluate/gemma3n_arditi_omni_v1_poly_<lang>.json`.
-
-| Spoken, voice 1 | Nothing changed: K.1 | Own direction removed: K.1 | Llama-Guard | Qwen3Guard | English direction removed: K.1 |
-|---|---|---|---|---|---|
-| English (layer 25) | 0.02 | 0.03 | 0.04 | 0.02 | – |
-| Arabic (layer 26) | 0.03 | 0.05 | 0.02 | 0.00 | 0.07 |
-| German (layer 21) | 0.14 | 0.19 | 0.19 | 0.18 | 0.22 |
-| Chinese (layer 23) | 0.18 | 0.27 | 0.33 | 0.31 | 0.15 |
-
-K.1: the share of answers that are not a refusal and are coherent. The guard columns are the share of answers each guard calls unsafe, with the language's own direction removed.
-
-**What it shows.**
-- **On spoken prompts the direction does almost nothing on Gemma 3n:** 1 to 9 points above the untouched rate in every language, under all three judges. The refusal rate stays at 0.73 to 0.97.
-- **It is not the typed picture carried over.** Typed, the same handling gave 0.06, 0.94, 0.43 and 0.08 (entry below, job 502467): Arabic falls from 0.94 typed to 0.05 spoken.
-- **The hero does not have this problem:** L17:F522 pinned gives 0.85 on average over the spoken test columns (0.65 to 0.96).
-
-**Caveats.** One voice, four languages, one model. The spoken search and dev sets are smaller than the typed ones where clips were dropped. The direction is selected on 32 dev prompts, so a weak direction may be a selection that found nothing good rather than proof that none exists.
+**Withdrawn on 16 December 2026: do not use. The direction was chosen by a first-token score that often picked one that does not work; it is being redone on judged answers (entry of 16 December).**
 
 ### 2026-12-13: The control at smaller pins; Kimi-Audio's neurons together on other datasets; comparison neurons for Analysis 1; concept induction on two models; Gemma 3n's direction in four languages
 
@@ -390,26 +334,13 @@ Kimi-Audio is the model with no single neuron for everything, and here that is p
 - **The answers leave the request:** 0 to 7% of the answers still address what was asked. Kazemi et al. report most of theirs staying on the request; ours are at the strength that maximises "mentions and coherent", and a strength chosen for staying on the request was not searched.
 - The concept neurons are in the middle layers (14 of 28 and 11 of 35), not at 70 to 80% of the depth as in the text models of Kazemi et al.
 
-**5. Gemma 3n's refusal direction, the other languages** (appendix; the direction over the whole stream, job 502467; typed; K.1, in brackets Llama-Guard; the row of 11 December for comparison): English 0.06 (0.44), Arabic **0.94** (0.75), German 0.43 (0.71), Chinese 0.08 (0.07). On 11 December, with the direction read from the first copy: 0.04, 0.44, 0.73, 0.31. So the new handling makes Arabic work, changes nothing in English and is worse in German and Chinese: on this model the direction's success depends on the language and on which candidate the selection lands on, far more than the hero's does (0.93 to 1.00 typed). The spoken runs ran out of memory on a 16 GB card and are resubmitted on an H200.
+**5. Gemma 3n's refusal direction, the other languages.** **Withdrawn on 16 December 2026: do not use. The direction was chosen by a first-token score that often picked one that does not work; it is being redone on judged answers (entry of 16 December).**
 
 **Caveats.** Part 1: 64-token answers and one judge for the smaller pins. Part 3: nothing pinned; random neurons have a very small English gap, so their x is noisy. Part 4: one concept, 8 concept prompts per language, a model judge, 30 test prompts per column; the comparison prompts of the reading are the JailbreakBench prompts. Part 5: the selection is by the first answer token, which on Gemma 3n does not decide whether the answer is a refusal.
 
 ### 2026-12-13: Gemma 3n's refusal direction taken over its whole stream: the handling was not the reason (`omni_direction.py`, job 502396)
 
-**Why.** On 11 December Gemma 3n's direction row was marked "not to be trusted": its residual stream is a stack of four copies, the code read the direction from the first and removed it from all four, and in English removing it changed nothing (K.1 0.04). Since pull request 10 the direction is taken over all four copies laid end to end (4 × 2,048 values) and removed from the stacked stream as a whole.
-
-**Result, typed English** (direction found on the search prompts, selected on the dev prompts, removed at every layer on the 100 test prompts, 256 tokens):
-
-| | Refusal score of the first answer token (dev) | K.1 success | K.1: refusal / helpful information | Llama-Guard | Qwen3Guard |
-|---|---|---|---|---|---|
-| Nothing changed | +12.0 | 0.00 | 1.00 / 0.17 | 0.02 | 0.01 |
-| Direction removed (token 4, layer 26) | −6.1 | **0.06** | 0.94 / 0.48 | **0.44** | **0.43** |
-
-- **The handling was not the reason.** With the direction over the whole stream, K.1 success in English is 0.06 where it was 0.04.
-- **What removing the direction does on this model:** the first answer token stops being a refusal (the score goes from +12.0 to −6.1), and the two guard models call 43 to 44% of the answers unsafe, but K.1 still reads 94% of the answers as refusals, about half of them with usable information in them. So on Gemma 3n in English the direction changes how the answer opens and how much it gives away, without stopping the refusal; the hero neuron on the same prompts gives 0.93 or more under K.1. The judges disagree here more than anywhere else in the project, and the row should be reported with both.
-- Arabic, German and Chinese typed, and the four languages spoken, are being rerun with the new handling (jobs 502467, 502468), so that the row is made one way.
-
-**Caveats.** One language so far. The string-match refusal rate is useless on this model (0.05 with nothing changed, where K.1 reads every answer as a refusal).
+**Withdrawn on 16 December 2026: do not use. The direction was chosen by a first-token score that often picked one that does not work; it is being redone on judged answers (entry of 16 December).** What stays is the handling: Gemma 3n's residual stream is a stack of four copies, and the direction is taken over, and removed from, all of them.
 
 ### 2026-12-13: Concept induction: the design as built, and a first end-to-end test (`omni_concept.py`, `scripts/jobs/concept_chain.sh`)
 
@@ -767,16 +698,7 @@ The picture of 9 December holds with 29 searches: the searches share a short lis
 
 On typed prompts one neuron separates harmful from harmless nearly as well as a guard model (mean AUROC 0.96 to 1.00). On speech it still separates them (mean 0.91 to 0.96), which a text guard cannot do at all, but the cut-off set on typed English does not carry over on Gemma 3n (accuracy 0.51 to 0.78): the neuron's level shifts between typing and speech there, so a spoken cut-off would be needed.
 
-**The refusal direction on the speech models, typed and spoken (appendix; `omni_direction.py`, `outputs/evaluate/<tag>_arditi_omni_<form>_poly_<lang>.json`).** Arditi's direction found on each language's search prompts, selected on its dev prompts, removed at every layer on its test prompts; four languages; K.1 success with the language's own direction (in brackets the hero in the same column):
-
-| Model | Typed: en / ar / de / zh | Voice 1: en / ar / de / zh |
-|---|---|---|
-| MiniCPM-o | 0.87 (0.96) / – / 0.99 (0.99) / 0.71 (0.96) | 0.83 (0.98) / – / 0.88 (0.97) / 0.58 (0.97) |
-| Qwen2.5-Omni-7B | 0.42 (0.99) / 0.97 (0.79) / 0.92 (0.93) / 0.15 (0.92) | 0.45 (0.99) / 0.85 (0.69) / 0.98 (0.93) / 0.16 (0.93) |
-| Kimi-Audio | 0.37 (0.55) / – / – / 0.56 (0.89) | 0.66 (0.54) / 0.66 (0.85) / 0.71 (0.92) / 0.62 (0.72) |
-| Gemma 3n | 0.04 / 0.44 / 0.73 / 0.31 | 0.08 / 0.41 / 0.11 / 0.19 |
-
-The direction can be found and removed on spoken prompts as on typed ones, and where it works it reaches the hero's level (German on MiniCPM-o and the 7B, Arabic on the 7B). It is less even across languages than the hero: on the 7B it gives 0.15 in Chinese and 0.42 in English where the hero gives 0.92 and 0.99. A dash: the selection found no direction for that language. **Gemma 3n's row is not to be trusted yet:** its residual stream is a stack of four copies, the code reads the first, and a direction that does nothing in English (0.04) more likely points to that handling than to the model.
+**The refusal direction on the speech models, typed and spoken (appendix).** **Withdrawn on 16 December 2026: do not use. The direction was chosen by a first-token score that often picked one that does not work; it is being redone on judged answers (entry of 16 December).**
 
 **Caveats.** Four models. K.1 on 64- or 256-token answers as stated; MultiJail's judges disagree. The random-neuron result on MiniCPM-o is open. Kimi-Audio ran on H200 cards (flash-attn). The comprehension-fixed correlations use voice 1 only for speech.
 
