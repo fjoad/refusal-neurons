@@ -13,6 +13,7 @@
 #   mmlu [languages]                        comprehension, typed: 1,000 MMLU questions per language (PINS_FROM: hero pinned too)
 #   sayback <poly> [languages]              comprehension, spoken: harmless spoken prompts written back and scored
 #   direction <poly> <language> [...]       the refusal direction per language, typed or spoken (FORM=v1), judged
+#   jdirection <poly> <language> [...]      the same from judged answers, without the first-token score: the one to use (16 December)
 #   smoke                                   a few prompts through every code path (phrases, search, pinned answers)
 #   raw <omni.py arguments>                 one omni.py call in the model's environment; JUDGE=<file> judges that file after
 # The same steps as omni_model_search.sh, omni_model_guard.sh, omni_model_rerank.sh and omni_model_attack.sh.
@@ -151,6 +152,26 @@ case "$STEP" in
         --eval_split ${track}_${l}_harmful_jbb --max_new ${MAX_NEW:-256} --n ${N:-0} \
         --phrases_json outputs/refusal_phrases/${S}_omni.json || { echo "FAILED direction $track $l"; continue; }
       judge outputs/evaluate/${S}_arditi_omni_${FORM}_${track}_${l}.json
+    done ;;
+  jdirection) # <poly> <language> [...] (English first), typed or FORM=v1: the refusal direction from judged answers:
+              # harmful prompts the untouched model refused minus harmless ones it answered, the layer and token chosen by
+              # judging dev answers with the direction removed at every layer and token, then the test. Four stages with
+              # the K.1 judge between them; a rerun continues where it stopped. JD: more options (quick tests)
+    track=$1; shift
+    for stage in base coarse fine test; do
+      echo "##### $M judged direction, $stage $FORM: $*"
+      direction judged --stage $stage --form $FORM --track $track --langs "$@" $JD || { echo "FAILED judged direction $stage"; exit 1; }
+      for l in "$@"; do
+        if [ $stage = test ]; then
+          f=outputs/evaluate/${S}_judgeddir_omni_${FORM}_${track}_${l}${JDTAG:+_$JDTAG}.json
+          [ -f $f ] && judge $f
+        else
+          f=outputs/direction/${S}_${FORM}_${track}_${l}${JDTAG:+_$JDTAG}_$stage.json
+          if [ -f $f ] && ! grep -q '"no_direction"' $f; then
+            ours replication/judge.py $f --skip_done --judge k1 --bs 8 || { echo "FAILED judge $f"; exit 1; }
+          fi
+        fi
+      done
     done ;;
   raw)
     gen "$@" || { echo "FAILED omni.py $1"; exit 1; }

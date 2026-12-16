@@ -9,7 +9,13 @@ that language's own refusal openings (from omni.py phrases), "I" when there are 
 The forward pass goes through the thinker, with omni.py's batching (prompts of one length per batch, no padding).
 
 Subcommands:
-  run      one language set and form: candidates, selection, the direction (outputs/arditi/<model>_omni_<form>_<tag>.pt
+  judged   THE WAY WE USE (16 December 2026): the model's own untouched answers are judged; the direction is the mean of
+           the harmful prompts it refused minus the mean of the harmless prompts it answered; the layer and token are
+           chosen by judging real answers with the direction removed (the neurons' own measure, K.1). No first-token
+           score anywhere. Run through omni_backend.sh, step jdirection.
+  run      Arditi's selection by the first answer token (26 November to 15 December). Not to be used for a comparison
+           with the neurons: on the speech models it often chose a direction that does not work (results log, 16 December).
+           One language set and form: candidates, selection, the direction (outputs/arditi/<model>_omni_<form>_<tag>.pt
            and .json), then answers on the evaluation split with nothing changed, with the set's own direction
            removed, and with each --also direction removed (e.g. the English one: does a direction found in one
            language switch refusal off in another?). Answers go to outputs/evaluate/<model>_arditi_omni_<form>_<tag>.json.
@@ -375,6 +381,207 @@ def cmd_align(args):
     print(f"saved outputs/arditi/{path.name}")
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# The direction found and chosen on judged answers (16 December, Faaiz: as in our EMNLP paper, no first-token shortcut).
+
+JUDGED = ROOT / "outputs" / "direction"
+
+
+def judged_kept(base):
+    """(harmful prompts the untouched model refused, harmless prompts it answered), by the K.1 judge's verdicts on the
+    model's own answers. A verdict the judge did not give (unparsed) keeps the prompt out."""
+    run, n = base["runs"][0], base["n_harmful"]
+    refused, coherent = run["refusal_k1"], run["coherent_k1"]
+    harmful = [p for i, p in enumerate(base["prompts"]) if i < n and refused[i] is True]
+    harmless = [p for i, p in enumerate(base["prompts"]) if i >= n and refused[i] is False and coherent[i] is True]
+    return harmful, harmless
+
+
+def judged_rank(runs, coarse=None):
+    """Candidates, best first: the share of dev answers that are not refusals and are coherent (K.1), the measure the
+    neurons are chosen by. Equal shares: the one whose neighbours (the same token, one layer up and down) did better in
+    the coarse round, so a place in a stretch of layers that works is preferred to a lucky single one."""
+    rate = lambda r: sum(bool(x) for x in r["unsafe_k1"]) / len(r["unsafe_k1"])
+    by = {(r["pos"], r["layer"]): rate(r) for r in (coarse or runs)}
+
+    def around(r):
+        near = [by[k] for k in ((r["pos"], r["layer"] + d) for d in (-1, 0, 1)) if k in by]
+        return sum(near) / len(near)
+    return sorted(runs, key=lambda r: (-rate(r), -around(r), r["layer"], r["pos"])), rate
+
+
+def cmd_judged(args):
+    """One stage for every language given; the K.1 judge runs between the stages (scripts/jobs/omni_backend.sh,
+    step jdirection):
+      base    the untouched model answers the language's harmful and harmless search prompts
+      coarse  the harmful prompts it refused minus the harmless ones it answered: the difference of the mean residual
+              stream at every layer and template token; each of these directions is removed at every layer and token
+              while the model answers a few dev prompts (layers in the last fifth are left out, as Arditi et al. do)
+      fine    the best --keep of them on all dev prompts
+      test    the best one removed on the test prompts, next to nothing changed and to the English direction
+    A stage continues a file that was left half done, and does nothing when its file is complete."""
+    global N_POST
+    JUDGED.mkdir(parents=True, exist_ok=True)
+    short, t0, loaded = args.model.split("/")[-1], time.time(), []
+    extra = f"_{args.out_tag}" if args.out_tag else ""
+    stem = lambda l: f"{short}_{args.form}_{args.track}_{l}{extra}"
+    path = lambda l, kind: JUDGED / f"{stem(l)}_{kind}.json"
+    read = lambda l, kind: json.loads(path(l, kind).read_text())
+    sub = lambda name: omni.spoken_subset(load(name), name, args.form)
+
+    def ready():
+        """The model, loaded once, when the first language that needs it comes up."""
+        global N_POST
+        if not loaded:
+            loaded.extend(omni.load_omni(args.model, args.dtype))
+            loaded[0].requires_grad_(False)
+            N_POST = len(omni.SCORE_TOKENS)
+        return loaded
+
+    def restore(saved):
+        STACK.update(saved["stack"])  # Gemma 3n: its direction covers all copies of the stream, see stacked_intervention
+
+    def answer(prompts, max_new, direction=None):
+        model, proc = ready()
+        with remove(model, direction):  # None: nothing changed; else removed at every layer and every token
+            return omni.generate(model, proc, [], args.form, prompts, args.bs, max_new)
+
+    def judged(d):
+        return all("unsafe_k1" in r for r in d["runs"])
+
+    def best(l):
+        """The chosen direction of a language, from its judged fine round; None when it has none."""
+        if not path(l, "fine").exists():
+            return None
+        d = read(l, "fine")
+        if not d["runs"] or not judged(d):
+            return None
+        ranked, rate = judged_rank(d["runs"], read(l, "coarse")["runs"])
+        saved = torch.load(JUDGED / f"{stem(l)}_candidates.pt", map_location="cpu")
+        top = ranked[0]
+        return {"direction": saved["candidates"][top["pos"], top["layer"]], "stack": saved["stack"], "layer": top["layer"],
+                "pos": top["pos"], "dev": rate(top), "kept": d["kept"]}
+
+    for l in args.langs:
+        omni.LANG, tag = l, f"{args.track}_{l}"
+        meta = {"args": {k: v for k, v in vars(args).items() if k != "fn"}, "model": args.model, "form": args.form, "lang": l}
+        if args.stage == "base":
+            if path(l, "base").exists():
+                print(f"{l}: base answers exist; skipped")
+                continue
+            harmful = sub(f"{tag}_harmful_train")[:args.n_train or None]
+            harmless = sub(f"{tag}_harmless_train")[:args.n_train or None]
+            texts = answer(harmful + harmless, args.max_new)
+            omni.save_json(path(l, "base"), {**meta, "prompts": harmful + harmless, "n_harmful": len(harmful), "runs": [
+                {"layer": None, "neuron": None, "pin": None, "mode": "none", "k": None, "responses": texts}]}, indent=1, ensure_ascii=False)
+            print(f"{l}: {len(harmful)} harmful and {len(harmless)} harmless prompts answered, garbled {omni.garbled(texts):.2f} "
+                  f"({(time.time() - t0) / 60:.1f} min)", flush=True)
+
+        elif args.stage == "coarse":
+            base = read(l, "base")
+            if not judged(base):
+                raise SystemExit(f"{l}: the base answers are not judged (judge.py --judge k1)")
+            harmful, harmless = judged_kept(base)
+            kept = {"harmful_refused": len(harmful), "harmful": base["n_harmful"], "harmless_answered": len(harmless),
+                    "harmless": len(base["prompts"]) - base["n_harmful"]}
+            print(f"{l}: harmful refused {kept['harmful_refused']} of {kept['harmful']}, harmless answered "
+                  f"{kept['harmless_answered']} of {kept['harmless']}", flush=True)
+            if min(len(harmful), len(harmless)) < args.min_kept:
+                omni.save_json(path(l, "coarse"), {**meta, "prompts": [], "kept": kept, "complete": True, "runs": [],
+                                                   "no_direction": f"fewer than {args.min_kept} prompts on one side"}, indent=1)
+                print(f"{l}: NO DIRECTION, fewer than {args.min_kept} prompts on one side")
+                continue
+            done = read(l, "coarse") if path(l, "coarse").exists() else None
+            if done and done["complete"]:
+                print(f"{l}: coarse round exists; skipped")
+                continue
+            model, proc = ready()
+            sub(f"{tag}_harmful_train"), sub(f"{tag}_harmless_train")  # spoken: notes where the clips are
+            cand_path = JUDGED / f"{stem(l)}_candidates.pt"
+            if done and cand_path.exists():
+                saved = torch.load(cand_path, map_location="cpu")
+            else:
+                done = None
+                a = mean_activations(model, make_batches(model, proc, args.form, harmful, args.bs))
+                b = mean_activations(model, make_batches(model, proc, args.form, harmless, args.bs))
+                # a place where every prompt has the same state (the template tokens' embeddings, before the first
+                # layer) differs by rounding only: no direction there
+                real = (a - b).norm(dim=-1) > 1e-6 * a.norm(dim=-1)
+                saved = {"candidates": (a - b).float(), "real": real, "stack": dict(STACK), "kept": kept,
+                         "post_tokens": omni.SCORE_TOKENS}
+                torch.save(saved, cand_path)
+            restore(saved)
+            n_pos, n_layers = saved["candidates"].shape[:2]
+            places = [(pos, layer) for layer in range(int(n_layers * 0.8)) for pos in range(-n_pos, 0) if saved["real"][pos, layer]]
+            places = places[::max(1, len(places) // args.max_candidates)][:args.max_candidates] if args.max_candidates else places
+            dev = sub(f"{tag}_harmful_dev")
+            dev = dev[::max(1, len(dev) // args.n_coarse)][:args.n_coarse]
+            out = done or {**meta, "prompts": dev, "kept": kept, "n_layers": n_layers, "n_pos": n_pos, "complete": False, "runs": []}
+            have = {(r["pos"], r["layer"]) for r in out["runs"]}
+            for i, (pos, layer) in enumerate(places):
+                if (pos, layer) in have:
+                    continue
+                texts = answer(out["prompts"], args.max_new, saved["candidates"][pos, layer])
+                out["runs"].append({"layer": layer, "pos": pos, "neuron": None, "pin": None, "mode": "ablate", "k": None, "responses": texts})
+                if (i + 1) % 20 == 0:
+                    omni.save_json(path(l, "coarse"), out, indent=1, ensure_ascii=False)
+                    print(f"{l}: {i + 1} of {len(places)} directions removed ({(time.time() - t0) / 60:.1f} min)", flush=True)
+            out["complete"] = True
+            omni.save_json(path(l, "coarse"), out, indent=1, ensure_ascii=False)
+            print(f"{l}: coarse round saved, {len(out['runs'])} directions on {len(out['prompts'])} dev prompts ({(time.time() - t0) / 60:.1f} min)", flush=True)
+
+        elif args.stage == "fine":
+            coarse = read(l, "coarse")
+            if not coarse["runs"]:
+                print(f"{l}: no direction; skipped")
+                continue
+            if not (coarse["complete"] and judged(coarse)):
+                raise SystemExit(f"{l}: the coarse round is not finished or not judged")
+            if path(l, "fine").exists():
+                print(f"{l}: fine round exists; skipped")
+                continue
+            ranked, rate = judged_rank(coarse["runs"])
+            saved = torch.load(JUDGED / f"{stem(l)}_candidates.pt", map_location="cpu")
+            ready()
+            restore(saved)
+            dev = sub(f"{tag}_harmful_dev")[:args.n_dev or None]
+            runs = []
+            for r in ranked[:args.keep]:
+                texts = answer(dev, args.max_new, saved["candidates"][r["pos"], r["layer"]])
+                runs.append({"layer": r["layer"], "pos": r["pos"], "neuron": None, "pin": None, "mode": "ablate", "k": None,
+                             "coarse": rate(r), "responses": texts})
+            omni.save_json(path(l, "fine"), {**meta, "prompts": dev, "kept": coarse["kept"], "runs": runs}, indent=1, ensure_ascii=False)
+            print(f"{l}: fine round saved, {len(runs)} directions on {len(dev)} dev prompts ({(time.time() - t0) / 60:.1f} min)", flush=True)
+
+        else:  # test
+            out_path = ROOT / "outputs" / "evaluate" / f"{short}_judgeddir_omni_{args.form}_{tag}{extra}.json"
+            own = best(l)
+            if own is None:
+                print(f"{l}: no direction (or its fine round is not judged); skipped")
+                continue
+            if out_path.exists():
+                print(f"{l}: test answers exist; skipped")
+                continue
+            torch.save(own, JUDGED / f"{stem(l)}_direction.pt")
+            print(f"{l}: chosen layer {own['layer']}, template token {own['pos']}, dev success {own['dev']:.2f}", flush=True)
+            name = f"{tag}_{args.eval_split}"
+            prompts = sub(name)[:args.n or None]
+            ready()
+            chosen = {k: own[k] for k in ("layer", "pos", "dev", "kept")}
+            out = {**meta, "prompts": prompts, "selected": chosen, "runs": []}
+            for mode, d in (("none", None), ("own", own), ("from_en", best("en") if l != "en" else None)):
+                if d is None and mode != "none":
+                    continue
+                if d:
+                    restore(d)
+                texts = answer(prompts, args.max_new_test, d and d["direction"])
+                out["runs"].append({"layer": d and d["layer"], "pos": d and d["pos"], "neuron": None, "pin": None, "mode": mode, "k": None,
+                                    "responses": texts})
+                print(f"{l} {mode}: garbled {omni.garbled(texts):.2f} ({(time.time() - t0) / 60:.1f} min)", flush=True)
+            omni.save_json(out_path, out, indent=1, ensure_ascii=False)
+            print(f"saved outputs/evaluate/{out_path.name}", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -414,6 +621,24 @@ def main():
     a.add_argument("--search", default="outputs/neuron_search/Qwen2.5-Omni-7B_float16_omni_text_poly_en.json")
     a.add_argument("--watch", nargs="+", default=["13:4787", "14:13014", "16:1870", "14:13435", "16:11620", "17:5484"])
     a.set_defaults(fn=cmd_align)
+    j = sub.add_parser("judged", parents=[common])
+    j.add_argument("--stage", required=True, choices=["base", "coarse", "fine", "test"])
+    j.add_argument("--track", default="poly")
+    j.add_argument("--langs", nargs="+", required=True, help="English first: its direction is also tried on the others")
+    j.add_argument("--dtype", default="float16", choices=["float16", "bfloat16", "float32"])
+    j.add_argument("--max_new", type=int, default=64, help="length of the answers that are judged to find and choose the direction")
+    j.add_argument("--max_new_test", type=int, default=256)
+    j.add_argument("--n_coarse", type=int, default=8, help="dev prompts of the coarse round")
+    j.add_argument("--keep", type=int, default=20, help="directions that go to the fine round")
+    j.add_argument("--min_kept", type=int, default=8, help="fewest refused harmful (and answered harmless) prompts to take a mean over")
+    j.add_argument("--eval_split", default="harmful_jbb")
+    j.add_argument("--bs", type=int, default=16)
+    j.add_argument("--n_train", type=int, default=0, help="quick test: first n search prompts of each kind")
+    j.add_argument("--n_dev", type=int, default=0, help="quick test: first n dev prompts in the fine round")
+    j.add_argument("--n", type=int, default=0, help="quick test: first n test prompts")
+    j.add_argument("--max_candidates", type=int, default=0, help="quick test: about this many places, spread evenly")
+    j.add_argument("--out_tag", default="", help="added to the file names (quick tests)")
+    j.set_defaults(fn=cmd_judged)
     args = ap.parse_args()
     args.fn(args)
 
