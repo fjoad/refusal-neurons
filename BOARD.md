@@ -152,7 +152,7 @@ PLAN.md, section 5b. R1 to R3 come first and together: they can change the hero 
 | R4 | In-domain test: the unused PolyRefuse prompts as files, without near-copies; the hero on them, typed first, spoken after the clips are made | Faaiz | waiting | R1 | one table beside JailbreakBench |
 | R5 | Random neurons from all searched neurons and from the hero's layer, each at the hero's pin, a random pin and its own best pin; more than three of each | Faaiz | waiting | R1 | the control table redone |
 | R6 | The anchor pin: MMLU per language and the attack, beside the constant pin (a step to add to `omni.py mmlu`) | Faaiz | waiting | R1 | two columns in the MMLU table |
-| R7 | The refusal direction, all eight models, typed and voice 1, every language: found and chosen on judged answers (harmful prompts the untouched model refused minus harmless ones it answered; layer and token chosen by judging dev answers). Then MMLU with the direction removed and with two and three neurons pinned | Faaiz; Qwen3-Omni: Asim | being redone (16 Dec) | the new code (pull request of 16 December) | one table: direction, one neuron, two, three. **The comparison of 15 December is withdrawn, do not use its numbers** |
+| R7 | The refusal direction, all eight models, typed and voice 1, every language: found and chosen on judged answers (harmful prompts the untouched model refused minus harmless ones it answered; layer and token chosen by judging dev answers). Then MMLU with the direction removed and with two and three neurons pinned | Faaiz; Qwen3-Omni: Asim | **running** (16 Dec; seven models, jobs 509060 to 509087, `logs/jdirection_jobs.txt`); Qwen3-Omni waiting | pull request 13 (merged) | one table: direction, one neuron, two, three. **The comparison of 15 December is withdrawn, do not use its numbers** |
 | R8 | Kazemi et al.'s method as a baseline: English search, top 5, pick and pin on HarmBench, on the 37 columns | Faaiz; Qwen3-Omni: Asim | running (15 Dec), seven models | | one row per model, mean and standard deviation, typed and spoken apart |
 | R9 | The text model's neuron in the omni model: the missing pairs, Qwen2.5-3B and Qwen3-30B-A3B | Faaiz; Asim for Qwen3-30B-A3B (H7) | ready; H7 running | | two more rows |
 | R10 | Heat maps of shared neurons (top 5, 20 and 100) for every pair of searches, and a table of each search's own top neurons | Faaiz | done (15 Dec), eight models | | `outputs/hero/<model>_poly_heat.json`; figure and table in the appendix |
@@ -206,6 +206,15 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- 2026-12-16 (evening), Faaiz's side, for Asim: pull request 13 is merged and pulled into the shared folder. **R7 for
+  Qwen3-Omni is this,** from the shared folder with your usual ENVS, OURS_ACT, OURS_OFF and H200 options, first typed, then spoken:
+  `sbatch <H200 options> -J jd_qwen3omni scripts/jobs/omni_backend.sh qwen3omni jdirection poly en ar de zh` and the same with
+  `FORM=v1` in front; after that the other languages (es fr it ja ko nl pl ru, and th typed only). English has to come first: its
+  direction is also tried on the others. It is long on this model (our guess: some hours per language); a job that runs out of
+  time can be submitted again and goes on where it stopped. MMLU with the direction and with two and three neurons comes after
+  R1. Our old direction files were moved to `outputs/withdrawn_direction_2026-12-15/`; your Qwen3-Omni ones
+  (`outputs/evaluate/qwen3omni_arditi_omni_*`, `outputs/arditi/qwen3omni_omni_*`) are still in place: please move them there too.
 
 - 2026-12-16, Faaiz's side, for Asim: **please do not run or quote the refusal direction (Nanda's) with the old step
   `omni_backend.sh ... direction`.** Nadir noticed that its numbers are too low, and they are: the step chose the layer and
