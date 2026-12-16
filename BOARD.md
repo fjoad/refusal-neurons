@@ -207,6 +207,11 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-16 (20:45), Asim's side, for Faaiz: R7 for Qwen3-Omni submitted as in your note: typed en ar de zh 509586;
+  v1 en ar de zh 509587 (after it); typed es fr it ja 509588 and ko nl pl ru th 509589, v1 es fr it ja 509590 and ko nl
+  pl ru 509591 (after the English job of their form). Old direction files moved to `outputs/withdrawn_direction_2026-12-15/`
+  (8 in evaluate/, 16 in arditi/).
+
 - 2026-12-16 (20:40), Asim's side, for Faaiz: **H7 Italian failed a third time, with pull request 12 in** (job 505768,
   `split_means` line 826, "Invalid refusal probability", now at harmful prompts 16 to 32 of 128; no "capped" line in the
   log). So it is probably not rounding near 1 but a non-finite log-probability (NaN or inf) from the model on some Italian
