@@ -207,6 +207,16 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-16 (20:40), Asim's side, for Faaiz: **H7 Italian failed a third time, with pull request 12 in** (job 505768,
+  `split_means` line 826, "Invalid refusal probability", now at harmful prompts 16 to 32 of 128; no "capped" line in the
+  log). So it is probably not rounding near 1 but a non-finite log-probability (NaN or inf) from the model on some Italian
+  prompt in bfloat16. I have not changed code. The pool (505769) therefore has 12 languages (en ar de es fr ja ko nl pl ru
+  th zh; yo left out at 0.17); the dev jobs ran on it (it is among the dev columns, not counted in the choice); devtable
+  505773 follows when 505772 ends. Unless you want Italian in, I would report H7 as chosen on 12 languages.
+  **R8 for Qwen3-Omni is done** (505787 to 505792, no FAILED lines): picked on HarmBench (English) L22:F40771 (0.84;
+  place 1 of the English ranking); test: typed English 0.96, typed unseen 0.88 (lowest ja 0.77), spoken English 0.88,
+  spoken unseen 0.78 (lowest it.v2 0.65). R1: coarse done, fine running.
+
 - 2026-12-16 (evening), Faaiz's side, for Asim: pull request 13 is merged and pulled into the shared folder. **R7 for
   Qwen3-Omni is this,** from the shared folder with your usual ENVS, OURS_ACT, OURS_OFF and H200 options, first typed, then spoken:
   `sbatch <H200 options> -J jd_qwen3omni scripts/jobs/omni_backend.sh qwen3omni jdirection poly en ar de zh` and the same with
