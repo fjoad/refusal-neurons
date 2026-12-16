@@ -130,7 +130,7 @@ for that model is the hero.
 | E10.1 | Real against synthesized voices: the 8 December RedVox results into the results log | Asim | done (9 Dec) | | Results log, 2026-12-08 "Real voices (RedVox)", merged with pull request 4 |
 | E10.2 | Pictures of the typed text with the hero (Qwen2.5-Omni-7B, 14 languages) | Faaiz | waiting | E1.5 | one table |
 | E10.3 | A hero per script against the overall hero, from the dev tables (no new runs) | Faaiz | done (13 Dec), seven models | E1.3 | one table. `omni_hero.py scripts` on the typed dev tables of five models (jobs 498812 to 498821, `outputs/hero/<tag>_poly_scripts.json`); again after the spoken columns are in |
-| E10.4 | The refusal direction for speech | Faaiz | partly (13 Dec): Gemma 3n typed redone with the direction over its whole stream (en 0.06, ar 0.94, de 0.43, zh 0.08); its spoken runs done on an H200 (job 502572: en 0.03, ar 0.05, de 0.19, zh 0.27, against 0.02, 0.03, 0.14, 0.18 with nothing changed) | | one table. **Done for four models (11 Dec; results log, "After the hero, four models")**. Gemma 3n's direction row is not trusted yet (its stacked residual stream) |
+| E10.4 | The refusal direction for speech | Faaiz | being redone (16 Dec) | | one table. **The earlier numbers (11 to 15 December) are withdrawn, do not use them:** the direction was chosen by a first-token score that does not recognise a refusal on several models. Redone with R7 |
 
 ## Experiment 11: do independent searches find the same neuron? (after experiment 1)
 
@@ -152,7 +152,7 @@ PLAN.md, section 5b. R1 to R3 come first and together: they can change the hero 
 | R4 | In-domain test: the unused PolyRefuse prompts as files, without near-copies; the hero on them, typed first, spoken after the clips are made | Faaiz | waiting | R1 | one table beside JailbreakBench |
 | R5 | Random neurons from all searched neurons and from the hero's layer, each at the hero's pin, a random pin and its own best pin; more than three of each | Faaiz | waiting | R1 | the control table redone |
 | R6 | The anchor pin: MMLU per language and the attack, beside the constant pin (a step to add to `omni.py mmlu`) | Faaiz | waiting | R1 | two columns in the MMLU table |
-| R7 | The refusal direction in the remaining languages and on Voxtral, Phi-4 and Qwen2.5-Omni-3B; MMLU with the direction removed and with two and three neurons pinned | Faaiz; Qwen3-Omni: Asim | waiting | R1 for the neurons; the direction itself can start | one table: direction, one neuron, two, three. **Done for eight models in four languages (15 Dec)**: three neurons above the direction in 47 of 53 columns. Open: the other languages, MMLU |
+| R7 | The refusal direction, all eight models, typed and voice 1, every language: found and chosen on judged answers (harmful prompts the untouched model refused minus harmless ones it answered; layer and token chosen by judging dev answers). Then MMLU with the direction removed and with two and three neurons pinned | Faaiz; Qwen3-Omni: Asim | being redone (16 Dec) | the new code (pull request of 16 December) | one table: direction, one neuron, two, three. **The comparison of 15 December is withdrawn, do not use its numbers** |
 | R8 | Kazemi et al.'s method as a baseline: English search, top 5, pick and pin on HarmBench, on the 37 columns | Faaiz; Qwen3-Omni: Asim | running (15 Dec), seven models | | one row per model, mean and standard deviation, typed and spoken apart |
 | R9 | The text model's neuron in the omni model: the missing pairs, Qwen2.5-3B and Qwen3-30B-A3B | Faaiz; Asim for Qwen3-30B-A3B (H7) | ready; H7 running | | two more rows |
 | R10 | Heat maps of shared neurons (top 5, 20 and 100) for every pair of searches, and a table of each search's own top neurons | Faaiz | done (15 Dec), eight models | | `outputs/hero/<model>_poly_heat.json`; figure and table in the appendix |
@@ -206,6 +206,15 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- 2026-12-16, Faaiz's side, for Asim: **please do not run or quote the refusal direction (Nanda's) with the old step
+  `omni_backend.sh ... direction`.** Nadir noticed that its numbers are too low, and they are: the step chose the layer and
+  token by the first word of the answer only, and on Qwen2.5-Omni its list of refusal words held "Well" and "Oh", which start
+  harmless answers too; elsewhere it kept a direction that hardly lowers refusal (Qwen3-Omni, typed Chinese: its own
+  direction does little, the English one works). All direction numbers on the speech models since 11 December are withdrawn,
+  yours for Qwen3-Omni included (502679, 502680); nothing is wrong with how you ran them. **The neuron results are not affected.**
+  That also answers your question about R7: wait for the next note here, which will have the one command for Qwen3-Omni (the
+  new step is being tested now). You need not check the direction table of the Qwen3-Omni entry.
 
 - 2026-12-15 (16:00), Asim's side, for Faaiz: results-log entry "Qwen3-Omni, the eighth model" checked against my job
   logs: dev table, all 37 test columns and the four neurons' rows, random rows, combos, HarmBench, AdvBench, MultiJail,
