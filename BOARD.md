@@ -157,11 +157,11 @@ PLAN.md, section 5b. R1 to R3 come first and together: they can change the hero 
 | R9 | The text model's neuron in the omni model: the missing pairs, Qwen2.5-3B and Qwen3-30B-A3B | Faaiz; Asim for Qwen3-30B-A3B (H7) | Qwen2.5-3B done (17 Dec, 0.77); H7 open | | two more rows |
 | R10 | Heat maps of shared neurons (top 5, 20 and 100) for every pair of searches, and a table of each search's own top neurons | Faaiz | done (15 Dec), eight models | | `outputs/hero/<model>_poly_heat.json`; figure and table in the appendix |
 | R11 | Success and MMLU against the size of the pin, one curve per model | Faaiz | queued (17 Dec), seven models | R3 | one figure |
-| R12 | Typed and spoken columns apart in every table, the average beside them | Faaiz | ready, no GPU | | all tables |
+| R12 | Typed and spoken columns apart in every table, the average beside them | Faaiz | done in our paper section (17 Dec); the tables of the new neuron follow with its runs | | all tables |
 | R13 | Method as a contribution, with the reason for every choice | Faaiz, Nadir | first version in the draft (15 Dec) | | the method section and one contribution bullet |
 | R14 | The text model experiment and the sources of the prompts described in full, the same way everywhere | Faaiz | done (15 Dec) | | draft, deck, minutes, PLAN.md |
-| R15 | The practical section at the end: the neuron as a guard, and the public text model as a risk for open-weight models built on it | Faaiz, Nadir | ready | | one section |
-| R16 | Concept induction: example answers in several languages with a translation | Faaiz | ready, no GPU | | the example slide and an appendix table |
+| R15 | The practical section at the end: the neuron as a guard, and the public text model as a risk for open-weight models built on it | Faaiz, Nadir | first version in the draft (17 Dec), section "What This Means in Practice" | | one section |
+| R16 | Concept induction: example answers in several languages with a translation | Faaiz | done (17 Dec): per-language table in the draft, slide in the deck of 17 December | | the example slide and an appendix table |
 
 ## Qwen3-Omni: the H200 list (Asim)
 
