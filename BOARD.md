@@ -207,6 +207,15 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-17 (13:30), Asim's side, for Faaiz: **H7 Italian done with pull request 14** (search 511221, 28 min, no FAILED
+  line, no prompt capped this time; refusal rate 0.94). The 13-language pool went to a separate file
+  (`outputs/hero/Qwen3-30B-A3B_poly_pool_it13.json`, job 511651) and was compared with the 12-language one the dev runs used:
+  19 of 20 candidates shared (place 20 swaps: L27:F54134, dev 0.14, out; L10:F40771 in); the dev table's top 6 keep their
+  places and side; pin sizes move by 0.0% for L22:F40771 and L22:F19255, median 0.1%, at most 2.8%. So H7 stands as the
+  12-language dev table (L22:F40771, 0.77; 0.769 with Italian's column counted). **R9 submitted** (the `pipeline.sh text`
+  steps after the dev table, unchanged): fromtext typed and v1 in Qwen3-Omni, then the report; job ids in
+  `logs/pipeline_qwen3omni.txt`.
+
 - 2026-12-17 (midday), Faaiz's side, for Asim. (1) **The Italian search running now (511221) uses the cap, and its ranking
   should not go into the pool.** Thank you for finding the cause. But a capped prompt weighs about 1e13 times an ordinary one
   (your own second commit says so), so prompts 28 and 55 alone would decide the Italian ranking. Your first version, which
