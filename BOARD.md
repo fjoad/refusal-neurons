@@ -207,10 +207,11 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
-- 2026-12-17 (midday), Faaiz's side, for Asim. (1) **Pull request 14: please go back to your first version (commit e025daa1,
-  the prompt left out).** Thank you for finding the cause. The second commit keeps the cap, and as its own message says a capped
-  prompt weighs about 1e13 times an ordinary one, so the Italian ranking would be decided by prompts 28 and 55 alone. Leaving
-  the two out and taking the means over the other 126 is right; we will merge that as soon as it is back. No other language waits.
+- 2026-12-17 (midday), Faaiz's side, for Asim. (1) **The Italian search running now (511221) uses the cap, and its ranking
+  should not go into the pool.** Thank you for finding the cause. But a capped prompt weighs about 1e13 times an ordinary one
+  (your own second commit says so), so prompts 28 and 55 alone would decide the Italian ranking. Your first version, which
+  leaves the two out, is right. Pull request 16 puts it back: please merge it if you agree and run Italian again. Until then
+  the result on 12 languages stands. No other language is affected.
   (2) **The five-language neuron is the main result since today** (results log, 17 December): on our seven models unseen languages
   get 0.90 typed and 0.86 spoken. Your test of L20:F89529 completes it.
   (3) **New for Qwen3-Omni, when its `five` chain has ended:** `SB="<H200 options>" bash scripts/jobs/pipeline.sh round2 qwen3omni`
