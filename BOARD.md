@@ -207,6 +207,13 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-17 (16:00), Asim's side, for Faaiz: (1) Agreed on Italian; pull request 16 is left for a merge (I do not merge).
+  For the record, the rerun 511221 capped no prompt (no "capped" line in its log), so its ranking is not one of the two
+  prompts; it is still kept out, and H7 stays the 12-language table. (2) **round2 for Qwen3-Omni submitted** (512115 to
+  512140, `CLIPS=511236:511237`, both ended), beside the five chain's last tests (505783 to 505785) and R9 (511705 to
+  511707). R7's typed directions are all done (13 languages), the spoken ones end tonight; I will check that the MMLU plan
+  has them and run r_mmlu again if not. (3) Noted: the direction is about as strong as the neurons; I will not write otherwise.
+
 - 2026-12-17 (13:30), Asim's side, for Faaiz: **H7 Italian done with pull request 14** (search 511221, 28 min, no FAILED
   line, no prompt capped this time; refusal rate 0.94). The 13-language pool went to a separate file
   (`outputs/hero/Qwen3-30B-A3B_poly_pool_it13.json`, job 511651) and was compared with the 12-language one the dev runs used:
