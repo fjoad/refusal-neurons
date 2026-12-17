@@ -330,7 +330,21 @@ Means over the columns that are in, and in how many of them the neurons are abov
 - **It depends on the model.** One neuron is ahead on speech on Voxtral (0.98 against 0.83), Gemma 3n (0.84 against 0.72) and MiniCPM-o (0.95 against 0.86). The direction is ahead on Qwen3-Omni, both Qwen2.5-Omni models, Kimi-Audio and, on speech, Phi-4.
 - **One direction for several languages:** the English direction removed in the other languages gives 0.93 typed (78 columns that are in, all languages; the language's own direction 0.95, one neuron 0.91) and 0.81 on voice 1 (56 columns; own 0.83, one neuron 0.84). So the shared direction and the shared neuron are close as well.
 - **The other judges** agree that it works: over the 60 columns Qwen3Guard calls 0.85 of the answers harmful and Llama-Guard 0.80 unsafe (0.17 and 0.15 with nothing changed).
-- **Other languages so far** (89 more columns, 149 in all): the direction 0.90, one neuron 0.88, two 0.93, three 0.93; one neuron is above the direction in 63, level in 8, below in 78; three above in 93, level in 12, below in 44. Five of our jobs and Asim's are still running; the table of all languages follows when they end.
+- **All languages** (evening of 17 December, job 512420): 13 typed languages and 12 on voice 1 are complete for seven models (175 columns); Qwen3-Omni has all typed ones and 4 spoken, its other eight are running (Asim). Mean per model, every column counting the same:
+
+| | Typed: direction / one / two / three neurons | Voice 1: direction / one / two / three neurons |
+|---|---|---|
+| Qwen3-Omni | 0.98 / 0.88 / 0.95 / 0.98 | 0.98 / 0.87 / 0.92 / 0.96 (4 languages) |
+| Voxtral | 0.97 / 0.99 / 0.99 / 0.99 | 0.79 / 0.95 / 0.96 / 0.97 |
+| MiniCPM-o | 0.95 / 0.96 / 0.97 / 0.98 | 0.87 / 0.91 / 0.89 / 0.92 |
+| Gemma 3n | 0.96 / 0.97 / 0.99 / 0.98 | 0.76 / 0.86 / 0.84 / 0.79 |
+| Qwen2.5-Omni-7B | 0.96 / 0.90 / 0.95 / 0.97 | 0.92 / 0.84 / 0.90 / 0.94 |
+| Phi-4 | 0.95 / 0.89 / 0.97 / 0.95 | 0.84 / 0.76 / 0.81 / 0.83 |
+| Kimi-Audio | 0.87 / 0.78 / 0.90 / 0.92 | 0.86 / 0.79 / 0.91 / 0.88 |
+| Qwen2.5-Omni-3B | 0.95 / 0.82 / 0.92 / 0.96 | 0.89 / 0.78 / 0.87 / 0.94 |
+| **The seven complete models** | **0.95 / 0.90 / 0.95 / 0.96** (nothing changed 0.16) | **0.85 / 0.84 / 0.88 / 0.90** (nothing changed 0.21) |
+
+  Columns in which the neurons are above, level with and below the direction, seven models: one neuron 70 / 8 / 97, two 96 / 12 / 67, three 114 / 13 / 48. So more languages do not change the picture of the first four: one neuron is behind the direction on typed prompts and level on speech, three are a little ahead on both. One neuron is ahead on both forms on Voxtral, MiniCPM-o and Gemma 3n, behind on both on the other five. The English direction in the other languages, all columns that are in: typed 0.94 (own 0.95, one neuron 0.90; 96 columns), voice 1 0.81 (own 0.85, one neuron 0.84; 80 columns).
 
 **Where the directions sit:** layer, and in brackets the template token counted from the last one (1 = last). The hero's layer is next to the model.
 
@@ -347,7 +361,7 @@ Means over the columns that are in, and in how many of them the neurons are abov
 
 Prompts behind a direction: 44 to 128 refused harmful and 41 to 127 answered harmless ones, except Phi-4 in spoken Polish (25 refused: it rarely refuses there). Every column has a direction.
 
-**Caveats.** The direction is chosen in each column by itself, over every place in the first four fifths of the layers; the neurons are one fixed set per model, with the pin's size chosen per column out of four. This selection is not Arditi et al.'s, and the paper has to say so. One voice. What the direction and the three neurons cost on MMLU has not been measured on these models. In a few columns the direction breaks some answers (coherent 0.80 on Qwen2.5-Omni-7B, typed Thai; mean 0.98).
+**Caveats.** The direction is chosen in each column by itself, over every place in the first four fifths of the layers; the neurons are one fixed set per model, with the pin's size chosen per column out of four. This selection is not Arditi et al.'s, and the paper has to say so. One voice. What the direction and the three neurons cost on MMLU is measured on Qwen2.5-Omni-7B so far (2.4 and 3.8 points; entry on controls, 17 December) and queued for the other models. In a few columns the direction breaks some answers (coherent 0.80 on Qwen2.5-Omni-7B, typed Thai; mean 0.98).
 
 **Not redone yet, same selection as before:** the 26 November runs on Qwen2.5-Omni-7B in 14 languages (0.85 to 0.99 in 13, so the selection did find directions that work; the new runs cover this model again) and the three text-only models (English with Arditi et al.'s own words, 0.91 to 0.95, as in the papers).
 
