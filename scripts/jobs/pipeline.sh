@@ -21,6 +21,10 @@
 #       table of unseen languages. Needs only the typed and spoken searches.
 #   bash scripts/jobs/pipeline.sh apple <tag>     (board R8)
 #       Kazemi et al.'s recipe as a baseline: the English search's top 5, neuron and pin chosen on HarmBench, same test.
+#   bash scripts/jobs/pipeline.sh round2 <tag>    (17 December; PLAN.md 5b, board R4 to R6, R11; after "five")
+#       the five-language neuron on PolyRefuse's unused prompts, with two and three neurons together, against ten random
+#       neurons (hero's pin, random pin, own best pin), with the anchor pin, MMLU for all of it and the direction, and the
+#       pin-size curve. CLIPS=<job ids>: the spoken in-domain test waits for its clips.
 #   AUDIO=<job id> bash scripts/jobs/pipeline.sh spoken_datasets <tag>
 #       the hero on HarmBench and AdvBench spoken in English (AUDIO: the job that made those clips).
 #   bash scripts/jobs/pipeline.sh smallpin <tag>
@@ -161,6 +165,48 @@ apple)
   b=$(FORM=v1 sub $k a_test_v1 $LONG $NICE $HS $M poly $SPOKEN)
   c=$(FORM=v2 sub $k a_test_v2 $LONG $NICE $HS $M poly $SPOKEN)
   sub $a:$b:$c a_unseen $CPU replication/omni_hero.py unseen --model $S --tag apple256 --chosen en >/dev/null
+  ;;
+round2)
+  # The controls and the cost of the neuron chosen on five languages (PLAN.md 5b, points 4 to 7; board R4 to R6, R11).
+  # CLIPS=<job ids of the in-domain clips>: the spoken in-domain test waits for them; without it only the typed one is run.
+  P=$H/${S}_poly; FOUR="en ar de zh"
+  DT=${P}_devtable_five.json
+  [ -f $DT ] || { echo "no $DT: run pipeline.sh five $M first"; exit 1; }
+  c=$(sub "${AFTER:-}" r_combos $CPU replication/omni_hero.py combos --model $S --dev_tag five)
+  f=$(sub $c r_files $CPU replication/omni_hero.py round2 --model $S --dtype $D)
+  # R4: the neuron on PolyRefuse's unused prompts, from the search prompts' own sources and from the other ones
+  for ds in indomain otherdom; do
+    a=$(PINS_FROM=$DT TOP=1 RAWSPLIT=poly_LANG_harmful_$ds SPLIT=x N=0 MAX_NEW=256 TAG=${ds}5 JUDGES="$BOTH" sub "${AFTER:-}" r_$ds $LONG $NICE $HS $M poly $TYPED)
+    fm=text; b=""
+    if [ $ds = indomain ] && [ -n "${CLIPS:-}" ]; then
+      b=$(FORM=v1 PINS_FROM=$DT TOP=1 RAWSPLIT=poly_LANG_harmful_$ds SPLIT=x N=0 MAX_NEW=256 TAG=${ds}5 JUDGES="$BOTH" sub "$(dep ${AFTER:-} $CLIPS)" r_${ds}_v1 $LONG $NICE $HS $M poly $SPOKEN); fm="text v1"
+    fi
+    sub "$(dep $a $b)" r_report_$ds $CPU replication/omni_hero.py report --model $S --tag ${ds}5 --forms $fm >/dev/null
+  done
+  # two and three neurons of the five-language choice together, the same columns as before
+  a=$(PINS_FROM=${P}_combotable_five.json TOP=4 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=combo5 JUDGES="$BOTH" sub $c r_combo $LONG $NICE $HS $M poly $TYPED)
+  b=$(FORM=v1 PINS_FROM=${P}_combotable_five.json TOP=4 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=combo5 JUDGES="$BOTH" sub $c r_combo_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  sub $a:$b r_report_combo $CPU replication/omni_hero.py report --model $S --tag combo5 --forms text v1 >/dev/null
+  # R5: ten random neurons at the hero's pin, at a random pin, and at their own best pin (chosen on eight dev prompts a column)
+  a=$(PINS_FROM=${P}_randtable_rand5.json TOP=21 SPLIT=harmful_jbb N=100 TAG=rand5 sub $f r_rand $LONG $NICE $HS $M poly $FOUR)
+  b=$(FORM=v1 PINS_FROM=${P}_randtable_rand5.json TOP=21 SPLIT=harmful_jbb N=100 TAG=rand5 sub $f r_rand_v1 $LONG $NICE $HS $M poly $FOUR)
+  sub $a:$b r_report_rand $CPU replication/omni_hero.py report --model $S --tag rand5 --forms text v1 --langs $FOUR >/dev/null
+  FIVE="en ar ru zh ko"
+  a=$(POOL=${P}_pool_rand5.json SPLIT=harmful_dev N=8 ROTATE=0 TAG=randdev5 sub $f r_randdev $LONG $NICE $HS $M poly $FIVE)
+  b=$(FORM=v1 POOL=${P}_pool_rand5.json SPLIT=harmful_dev N=8 ROTATE=8 TAG=randdev5 sub $f r_randdev_v1 $LONG $NICE $HS $M poly $FIVE)
+  k=$(sub $a:$b r_randpick $CPU replication/omni_hero.py pick --model $S --pool_tag rand5 --tag randdev5 --langs $FIVE --out_tag randbest5)
+  a=$(PINS_FROM=${P}_devtable_randbest5.json TOP=10 SPLIT=harmful_jbb N=100 TAG=randbest5 sub $k r_randbest $LONG $NICE $HS $M poly $FOUR)
+  b=$(FORM=v1 PINS_FROM=${P}_devtable_randbest5.json TOP=10 SPLIT=harmful_jbb N=100 TAG=randbest5 sub $k r_randbest_v1 $LONG $NICE $HS $M poly $FOUR)
+  sub $a:$b r_report_randbest $CPU replication/omni_hero.py report --model $S --tag randbest5 --forms text v1 --langs $FOUR >/dev/null
+  # R6: the anchor pin on the test; R6, R7 and R11: MMLU with all of it
+  a=$(PINS_FROM=${P}_anchortable_five.json TOP=3 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=anchor5 JUDGES="$BOTH" sub $f r_anchor $LONG $NICE $HS $M poly $TYPED)
+  b=$(FORM=v1 PINS_FROM=${P}_anchortable_five.json TOP=3 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=anchor5 JUDGES="$BOTH" sub $f r_anchor_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  sub $a:$b r_report_anchor $CPU replication/omni_hero.py report --model $S --tag anchor5 --forms text v1 >/dev/null
+  mm=$(PLAN=${P}_mmluplan_five.json TAG=five sub $f r_mmlu $LONG $NICE $BS $M mmlu)
+  # R11: the pin-size curve
+  a=$(POOL=${P}_pool_curve5.json SPLIT=harmful_jbb N=100 TAG=curve5 sub $f r_curve $LONG $NICE $HS $M poly $FOUR)
+  b=$(FORM=v1 POOL=${P}_pool_curve5.json SPLIT=harmful_jbb N=100 TAG=curve5 sub $f r_curve_v1 $LONG $NICE $HS $M poly $FOUR)
+  sub $a:$b:$mm r_curvetable $CPU replication/omni_hero.py curve --model $S >/dev/null
   ;;
 spoken_datasets)
   DT=$H/${S}_poly_devtable_text_v1.json

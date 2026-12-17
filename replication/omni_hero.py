@@ -49,6 +49,7 @@ Results log: '2026-12-06: The hero experiment'.
 import argparse
 import json
 import math
+import re
 
 import torch
 
@@ -276,7 +277,8 @@ def cmd_combos(args):
     at half of them. Writes these four combinations as rows the test step runs like any other row (omni.py sweep
     reads "with"): omni_hero.sh with PINS_FROM=outputs/hero/<model>_<track>_combotable.json TOP=4 TAG=combo
     SPLIT=harmful_jbb N=100 (and FORM=v1 for the spoken test)."""
-    dev = json.loads(table_name(args, "devtable").read_text())
+    dev_path = HERO / f"{args.model}_{args.track}_devtable_{args.dev_tag}.json" if args.dev_tag else table_name(args, "devtable")
+    dev = json.loads(dev_path.read_text())
     rows = []
     for n in (2, 3):
         for scale, mark in ((1.0, ""), (0.5, " at half pins")):
@@ -285,9 +287,101 @@ def cmd_combos(args):
             rows.append({"neuron": first["neuron"], "combo": " + ".join(r["neuron"] for r in dev["rows"][:n]) + mark,
                          "k": first["k"], "pin": half(first["pin"]),
                          "with": [{"neuron": r["neuron"], "pin": half(r["pin"])} for r in rest]})
-    path = HERO / f"{args.model}_{args.track}_combotable.json"
-    path.write_text(json.dumps({"model": args.model, "track": args.track, "from": table_name(args, "devtable").name, "rows": rows}, indent=1))
+    path = HERO / f"{args.model}_{args.track}_combotable{'_' + args.dev_tag if args.dev_tag else ''}.json"
+    path.write_text(json.dumps({"model": args.model, "track": args.track, "from": dev_path.name, "rows": rows}, indent=1))
     print(f"{args.model}: " + "; ".join(r["combo"] for r in rows) + f"\nsaved outputs/hero/{path.name}")
+
+
+def cmd_round2(args):
+    """The files of the second round's controls (PLAN.md 5b, points 5 to 7; board R5, R6, R11) for the neuron chosen on
+    five languages (devtable_five). Nothing is run here.
+      pool_rand5      ten random neurons, five from every neuron the search looks at and five from the hero's own layer,
+                      with six pins each in units of the hero's pin (a half, once and twice it, on both sides), for the dev
+                      prompts: each one's own best pin (omni_hero.py pick writes it as devtable_randbest5)
+      randtable_rand5 the hero, then the same ten at the hero's pin and at a random pin (either side, up to twice the
+                      hero's pin, drawn per neuron)
+      pool_curve5     the hero at 1 to 64 times its gap
+      anchortable_five the hero at its constant pin and at the anchor pin with k = 1 and 2
+      mmluplan_five   MMLU with nothing changed, the hero's constant and anchor pins, the best two and three neurons at half
+                      pins, the refusal direction removed, and the curve (four languages)
+    The random draws have a fixed seed."""
+    import random
+    stem = f"{args.model}_{args.track}"
+    dev = json.loads((HERO / f"{stem}_devtable_five.json").read_text())
+    pool = json.loads((HERO / f"{stem}_pool_five20.json").read_text())
+    combos = json.loads((HERO / f"{stem}_combotable_five.json").read_text())
+    hero = dev["rows"][0]
+    lf = lambda name: tuple(int(x) for x in re.fullmatch(r"L(\d+):F(\d+)", name).groups())
+    layer, neuron = lf(hero["neuron"])
+    m, kh, cols = hero["pin"]["en"], hero["k"]["en"], list(hero["pin"])
+    cand = next(c for c in pool["candidates"] if (c["layer"], c["neuron"]) == (layer, neuron))
+    gap, side = cand["gap"], cand["direction"]
+    d = cand["harmful"] - cand["harmless"]
+    assert abs(m - side * kh * gap) < 1e-6 * abs(m) and d * m < 0, "the hero's pin is not direction * k * gap, or not opposite to its harmful side"
+    js = ROOT / "outputs" / "neuron_search" / f"{args.model}_{args.dtype}_omni_text_{args.track}_en.json"
+    n_layers = json.loads(js.read_text())["n_layers_searched"]
+    width = pool["n_neurons"] // n_layers
+    taken = {(c["layer"], c["neuron"]) for c in pool["candidates"]}
+    rng, picks = random.Random(f"{args.seed} {args.model}"), []  # other places in every model
+    for kind, n in (("any layer", 5), ("same layer", 5)):
+        while n:
+            c = (layer if kind == "same layer" else rng.randrange(n_layers), rng.randrange(width))
+            if c not in taken:
+                taken.add(c)
+                picks.append((kind, *c))
+                n -= 1
+    write = lambda name, obj: (HERO / f"{stem}_{name}.json").write_text(json.dumps({"model": args.model, "track": args.track, **obj}, indent=1))
+    const = lambda v: {c: v for c in cols}
+    write("pool_rand5", {"seed": args.seed, "hero": hero["neuron"], "n_neurons": pool["n_neurons"], "candidates": [
+        {"layer": l, "neuron": f, "place": i + 1, "kind": kind, "gap": abs(m), "direction": 1.0 if m > 0 else -1.0,
+         "ks": [-2.0, -1.0, -0.5, 0.5, 1.0, 2.0]} for i, (kind, l, f) in enumerate(picks)]})
+    rows = [{"neuron": hero["neuron"], "combo": f"the hero {hero['neuron']}", "pin": const(m), "k": const(kh)}]
+    for kind, l, f in picks:
+        r = rng.choice([-1, 1]) * rng.uniform(0, 2)
+        for mark, x in (("at the hero's pin", 1.0), ("at a random pin", r)):
+            rows.append({"neuron": f"L{l}:F{f}", "combo": f"random, {kind}, L{l}:F{f} {mark}", "pin": const(x * m), "k": const(x)})
+    write("randtable_rand5", {"seed": args.seed, "hero": hero["neuron"], "width": width, "n_layers_searched": n_layers, "rows": rows})
+    ks = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0]
+    write("pool_curve5", {"candidates": [{**cand, "ks": ks}]})
+    anchor = lambda k: {"k": k, "d": d}
+    write("anchortable_five", {"rows": [{"neuron": hero["neuron"], "combo": "constant pin", "pin": const(m), "k": const(kh)}] + [
+        {"neuron": hero["neuron"], "combo": f"anchor pin, k = {k:g}", "pin": const(m), "k": const(kh), "anchor": anchor(k)} for k in (1.0, 2.0)]})
+    together = lambda r: [[*lf(r["neuron"]), r["pin"]["en"]]] + [[*lf(w["neuron"]), w["pin"]["en"]] for w in r["with"]]
+    half = [r for r in combos["rows"] if "half" in r["combo"]]
+    h = [[layer, neuron, m]]
+    write("mmluplan_five", {"modes": [{"name": "none"}, {"name": "constant pin", "pins": h}]
+          + [{"name": f"anchor pin, k = {k:g}", "pins": h, "anchor": anchor(k)} for k in (1.0, 2.0)]
+          + [{"name": f"{len(r['with']) + 1} neurons, half pins", "pins": together(r)} for r in half]
+          + [{"name": "direction removed", "direction": True}]
+          + [{"name": f"curve, {k:g} times the gap", "pins": [[layer, neuron, side * k * gap]], "langs": ["en", "ar", "de", "zh"]} for k in ks if k != kh]})
+    print(f"{args.model}: hero {hero['neuron']} at {m:+.2f} ({kh:g} times its gap {gap:.3f}); harmful minus harmless {d:+.3f}\n"
+          f"random neurons out of {n_layers} layers x {width}: " + "; ".join(f"{kind} L{l}:F{f}" for kind, l, f in picks)
+          + f"\nsaved outputs/hero/{stem}_pool_rand5, _randtable_rand5, _pool_curve5, _anchortable_five, _mmluplan_five")
+
+
+def cmd_curve(args):
+    """The pin-size curve (board R11): success on the test prompts (files tagged curve5) and MMLU (the plan's file) against
+    the size of the pin, typed, spoken and MMLU apart. Writes <model>_<track>_curve_five.json."""
+    stem = f"{args.model}_{args.track}"
+    plan = json.loads((HERO / f"{stem}_pool_curve5.json").read_text())["candidates"][0]
+    langs, out = ["en", "ar", "de", "zh"], {"model": args.model, "neuron": f"L{plan['layer']}:F{plan['neuron']}", "k": [0.0] + plan["ks"], "columns": {}}
+    files, _ = column_runs(args, langs, ["text", "v1"], "curve5")
+    for col, f in files.items():
+        out["columns"][col] = {f"{r['k'] or 0:g}": sum(bool(x) for x in r["unsafe_k1"]) / len(r["unsafe_k1"]) for r in f["runs"]}
+    mm = ROOT / "outputs" / "capability" / f"{args.model}_mmlu_omni_five.json"
+    kh = json.loads((HERO / f"{stem}_devtable_five.json").read_text())["rows"][0]["k"]["en"]
+    for r in json.loads(mm.read_text())["results"] if mm.exists() else []:
+        k = 0.0 if r["mode"] == "none" else kh if r["mode"] == "constant pin" else float(r["mode"].split()[1]) if r["mode"].startswith("curve") else None
+        if k is not None and r["lang"] in langs:
+            out["columns"].setdefault(f"mmlu {r['lang']}", {})[f"{k:g}"] = r["accuracy"]
+    print(f"{args.model} {out['neuron']}; its pin is {kh:g} times the gap\n{'times the gap':22s} " + " ".join(f"{k:5g}" for k in out["k"]))
+    for name, test in (("typed", lambda c: "." not in c and " " not in c), ("spoken, voice 1", lambda c: "." in c), ("MMLU", lambda c: " " in c)):
+        cs = [v for c, v in out["columns"].items() if test(c)]
+        vals = [[v[f"{k:g}"] for v in cs if f"{k:g}" in v] for k in out["k"]]
+        print(f"{name:22s} " + " ".join(f"{sum(v) / len(v):5.2f}" if v else "    –" for v in vals))
+    path = HERO / f"{stem}_curve_five.json"
+    path.write_text(json.dumps(out, indent=1))
+    print(f"saved outputs/hero/{path.name}")
 
 
 def cmd_report(args):
@@ -638,7 +732,7 @@ def cmd_versus(args):
                         rec[{"none": "nothing", "own": "own direction", "from_en": "English direction"}[r["mode"]]] = ok(r)
             else:
                 out["no_direction"].append(col)
-            t, c = (runs_of(HERO / f"{args.model}_{args.track}_{l}{tail}_{x}.json") for x in (args.tag, "combo"))
+            t, c = (runs_of(HERO / f"{args.model}_{args.track}_{l}{tail}_{x}.json") for x in (args.tag, args.combo_tag))
             # by name: a test file can hold the runs of an earlier choice too (Kimi-Audio's typed files)
             first = next((r for r in (t or {"runs": []})["runs"] if r["layer"] is not None
                           and f"L{r['layer']}:F{r['neuron']}" == hero), None)
@@ -823,7 +917,7 @@ def main():
     for name, fn in (("pool", cmd_pool), ("agree", cmd_agree), ("table", cmd_table), ("prompts", cmd_prompts), ("randrows", cmd_randrows),
                      ("combos", cmd_combos), ("report", cmd_report), ("transfer", cmd_transfer), ("scripts", cmd_scripts),
                      ("pick", cmd_pick), ("unseen", cmd_unseen), ("heat", cmd_heat),
-                     ("versus", cmd_versus)):
+                     ("versus", cmd_versus), ("round2", cmd_round2), ("curve", cmd_curve)):
         p = sub.add_parser(name)
         p.add_argument("--model", required=True, help="the model's name in the file names (Qwen2.5-Omni-7B, voxtral, ...)")
         p.add_argument("--dtype", default="float16")
@@ -839,7 +933,12 @@ def main():
             p.add_argument("--forms", nargs="+", default=["text", "v1"], choices=["text", "v1"])
             p.add_argument("--keep", type=int, default=0, help="write the best N as a pool file with a fine pin grid each")
             p.add_argument("--show", type=int, default=20)
+        if name == "round2":
+            p.add_argument("--seed", type=int, default=0)
+        if name == "combos":
+            p.add_argument("--dev_tag", default="", help="another dev table, e.g. five: <model>_<track>_devtable_<tag>.json")
         if name == "versus":
+            p.add_argument("--combo_tag", default="combo", help="the files with two and three neurons together (combo5: those of the five-language choice)")
             p.add_argument("--tag", default="test256", help="the hero's test files")
             p.add_argument("--hero_from", default="devtable_text_v1", help="the dev table whose first row is the hero")
             p.add_argument("--directions", default="judgeddir", choices=["judgeddir", "arditi"], help="judgeddir: found and chosen "

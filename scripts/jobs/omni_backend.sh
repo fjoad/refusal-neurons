@@ -130,8 +130,9 @@ case "$STEP" in
       gen search --lang $4 --tag ds_$1 --forms text --harmful $2 --harmless $3 --n 128 \
         --phrases_json outputs/refusal_phrases/${S}_omni.json --phrases_key poly_$4_harmful_train || echo "FAILED search $1"
     done ;;
-  mmlu)      # [languages]: comprehension, typed. PINS_FROM=<dev table>: also with the hero pinned. TAG as usual
-    gen mmlu ${*:+--langs $*} ${PINS_FROM:+--pins_from $PINS_FROM} ${TAG:+--tag $TAG} || { echo "FAILED mmlu"; exit 1; } ;;
+  mmlu)      # [languages]: comprehension, typed. PINS_FROM=<dev table>: also with the hero pinned. PLAN=<file of
+             # omni_hero.py round2>: every mode of that file (anchor pin, several neurons, direction removed, curve). TAG as usual
+    gen mmlu ${*:+--langs $*} ${PINS_FROM:+--pins_from $PINS_FROM} ${PLAN:+--plan $PLAN} ${N:+--n $N} ${TAG:+--tag $TAG} || { echo "FAILED mmlu"; exit 1; } ;;
   sayback)   # <poly> [languages]: comprehension, spoken: the model writes back harmless spoken prompts; then scored
     track=$1; shift; f=$FORM; [ $f = text ] && f=v1
     for l in ${*:-en ar de es fr it ja ko nl pl ru zh}; do
