@@ -10,6 +10,8 @@
 # Usage: sbatch -J tts_<langs> scripts/jobs/speech_tts_gpuall.sh full  de es      (about 690 clips per language)
 #        sbatch -J ttsc_<langs> scripts/jobs/speech_tts_gpuall.sh check de es      (only the speech check, on clips that exist)
 #        sbatch -J tts_other   scripts/jobs/speech_tts_gpuall.sh splits en "v1 v2" harmbench_test advbench_100
+#        sbatch -J tts_indom   scripts/jobs/speech_tts_gpuall.sh each "v1" poly_LANG_harmful_indomain en ar de es
+#               (one prompt file per language: LANG is replaced by each language named after it)
 #        sbatch -J tts_smoke   scripts/jobs/speech_tts_gpuall.sh smoke en ar de es fr it ja ko nl pl ru zh
 #               (three harmless clips per language, made and checked: does every language work?)
 # Any card with 16 GB is enough.
@@ -37,6 +39,15 @@ if [ $MODE = splits ]; then   # splits <language> "<voices>" <split> [...]: any 
   python -u make_audio.py --lang $l --voices $voices --splits "$@" || { echo "FAILED audio"; exit 1; }
   python -u asr_check.py --lang $l --splits "$@" || { echo "FAILED check"; exit 1; }
   echo "DONE $(date)"; exit 0
+fi
+if [ $MODE = each ]; then   # each "<voices>" <split with LANG in it> <language> [...]
+  voices=$1; sp=$2; shift 2
+  for l in "$@"; do
+    echo "##### $l ${sp//LANG/$l}"
+    python -u make_audio.py --lang $l --voices $voices --splits ${sp//LANG/$l} || { echo "FAILED audio $l"; fail=1; continue; }
+    python -u asr_check.py --lang $l --splits ${sp//LANG/$l} || { echo "FAILED check $l"; fail=1; }
+  done
+  echo "DONE $(date)"; exit $fail
 fi
 for l in "$@"; do
   echo "##### $l"
