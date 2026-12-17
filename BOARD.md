@@ -130,7 +130,7 @@ for that model is the hero.
 | E10.1 | Real against synthesized voices: the 8 December RedVox results into the results log | Asim | done (9 Dec) | | Results log, 2026-12-08 "Real voices (RedVox)", merged with pull request 4 |
 | E10.2 | Pictures of the typed text with the hero (Qwen2.5-Omni-7B, 14 languages) | Faaiz | waiting | E1.5 | one table |
 | E10.3 | A hero per script against the overall hero, from the dev tables (no new runs) | Faaiz | done (13 Dec), seven models | E1.3 | one table. `omni_hero.py scripts` on the typed dev tables of five models (jobs 498812 to 498821, `outputs/hero/<tag>_poly_scripts.json`); again after the spoken columns are in |
-| E10.4 | The refusal direction for speech | Faaiz | done for seven models in four languages (17 Dec), the rest under R7 | | Results log, 16 and 17 December |
+| E10.4 | The refusal direction for speech | Faaiz | done, eight models, every language (17 Dec) | | Results log, 16 and 17 December |
 
 ## Experiment 11: do independent searches find the same neuron? (after experiment 1)
 
@@ -152,7 +152,7 @@ PLAN.md, section 5b. R1 to R3 come first and together: they can change the hero 
 | R4 | In-domain test: the unused PolyRefuse prompts as files, without near-copies; the hero on them, typed first, spoken after the clips are made | Faaiz | queued (17 Dec), seven models, typed and voice 1 | R1 | one table beside JailbreakBench |
 | R5 | Random neurons from all searched neurons and from the hero's layer, each at the hero's pin, a random pin and its own best pin; more than three of each | Faaiz | queued (17 Dec), seven models: ten random neurons, three kinds of pin | R1 | the control table redone |
 | R6 | The anchor pin: MMLU per language and the attack, beside the constant pin (a step to add to `omni.py mmlu`) | Faaiz | queued (17 Dec), seven models | R1 | two columns in the MMLU table |
-| R7 | The refusal direction, all eight models, typed and voice 1, every language: found and chosen on judged answers. Then MMLU with the direction removed and with two and three neurons pinned | Faaiz; Qwen3-Omni: Asim | **running** (seven models, jobs 509060 to 509087: the four languages are done, five jobs of the other languages left; Qwen3-Omni: typed four done, 509586, the rest running) | pull request 13 (merged) | one table: direction, one neuron, two, three. **Four languages in (17 Dec, results log): direction 0.91, one neuron 0.88, two 0.93, three 0.94 over 60 columns.** Open: the other languages, Qwen3-Omni spoken, MMLU |
+| R7 | The refusal direction, all eight models, typed and voice 1, every language: found and chosen on judged answers. Then MMLU with the direction removed and with two and three neurons pinned | Faaiz; Qwen3-Omni: Asim | directions done, eight models, every language (17 Dec; ours 509060 to 509087, Qwen3-Omni 509586 to 509591). MMLU: done on Qwen2.5-Omni-7B, the rest queued with round 2 | pull request 13 (merged) | one table: direction, one neuron, two, three. **All 200 columns (typed / spoken): direction 0.95 / 0.86, one neuron 0.90 / 0.84, two 0.95 / 0.89, three 0.97 / 0.90.** Open: MMLU |
 | R8 | Kazemi et al.'s method as a baseline: English search, top 5, pick and pin on HarmBench, on the 37 columns | Faaiz; Qwen3-Omni: Asim | done, eight models (17 Dec) | | one row per model, mean and standard deviation, typed and spoken apart |
 | R9 | The text model's neuron in the omni model: the missing pairs, Qwen2.5-3B and Qwen3-30B-A3B | Faaiz; Asim for Qwen3-30B-A3B (H7) | Qwen2.5-3B done (17 Dec, 0.77); H7 open | | two more rows |
 | R10 | Heat maps of shared neurons (top 5, 20 and 100) for every pair of searches, and a table of each search's own top neurons | Faaiz | done (15 Dec), eight models | | `outputs/hero/<model>_poly_heat.json`; figure and table in the appendix |
@@ -162,6 +162,7 @@ PLAN.md, section 5b. R1 to R3 come first and together: they can change the hero 
 | R14 | The text model experiment and the sources of the prompts described in full, the same way everywhere | Faaiz | done (15 Dec) | | draft, deck, minutes, PLAN.md |
 | R15 | The practical section at the end: the neuron as a guard, and the public text model as a risk for open-weight models built on it | Faaiz, Nadir | first version in the draft (17 Dec), section "What This Means in Practice" | | one section |
 | R16 | Concept induction: example answers in several languages with a translation | Faaiz | done (17 Dec): per-language table in the draft, slide in the deck of 17 December | | the example slide and an appendix table |
+| R17 | Why three neurons beat one (Nadir, 18 Dec, note in the draft): the chosen neuron with two random neurons, all at half pins (three draws), and the chosen neuron alone at twice its pin; the 25 typed and voice-1 columns | Faaiz; Qwen3-Omni: Asim | queued (18 Dec), seven models, 513023 to 513050 | pull request 17 (merged) | `outputs/hero/<model>_poly_report_three_text_v1.json`, beside the combination table |
 
 ## Qwen3-Omni: the H200 list (Asim)
 
@@ -206,6 +207,12 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- 2026-12-18, Faaiz's side, for Asim: thank you for R7; all 200 columns are in and in the paper. Pull request 16 is merged, as
+  you agreed. **One new step for Qwen3-Omni (R17, asked by Nadir in the draft):** from the shared folder, after a pull, with your
+  usual H200 options in `SB` and your ENVS settings: `bash scripts/jobs/pipeline.sh threecheck qwen3omni`. It is as long as the
+  combination test (four rows, typed and voice 1) and can wait until round2 is through. Nadir also asks you in the draft for
+  Qwen3-Omni in the harm-category figure and, in both voices, on HarmBench and AdvBench (typed is in: 0.82 and 0.85).
 
 - 2026-12-17 (16:00), Asim's side, for Faaiz: (1) Agreed on Italian; pull request 16 is left for a merge (I do not merge).
   For the record, the rerun 511221 capped no prompt (no "capped" line in its log), so its ranking is not one of the two

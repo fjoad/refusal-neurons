@@ -193,6 +193,9 @@ the appendix. Tasks and owners: BOARD.md, "Round 2". Points marked *proposed* ar
 9. **Text and speech are always shown apart;** the average may stand beside them.
 10. **The independent searches in the appendix:** what each finds, and a heat map of what every pair shares.
 11. **Every choice in the method gets its reason in the paper,** also where the reason is cost or convention.
+12. **Why three neurons beat one** (Nadir, 18 December, in the draft): the chosen neuron with two random neurons in place of the
+    second and third, all at half pins, and the chosen neuron alone at twice its pin, on the same test columns. If neither
+    reaches the three neurons, the gain comes from the other neurons.
 
 ## 6. The shared space
 

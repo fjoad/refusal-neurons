@@ -278,11 +278,11 @@ Mean ± standard deviation over the columns, lowest column in brackets:
 4. Each of these is removed at every layer and token while the model answers 8 dev prompts; the best 20 go on to all 32 dev prompts; the one with the highest judged success is kept (equal ones: the one whose neighbouring layers did better). This is the measure and the dev set the neurons are chosen on.
 5. The one chosen direction is removed at every layer and token on the 100 test prompts, 256 tokens, three judges, next to nothing changed and to the English direction.
 
-**Results, 17 December** (jobs 509060 to 509086, and 509586 for Qwen3-Omni typed, Asim; `omni_hero.py versus`, `outputs/hero/<model>_poly_versus_judgeddir.json`). The same 100 JailbreakBench prompts, K.1, with the direction of that language and form removed, and with one neuron (the hero), two and three (the best dev neurons together, at half their pins) pinned. Qwen3-Omni's spoken direction is still running, so its spoken columns are not in the means.
+**Results, 17 December** (jobs 509060 to 509086, and 509586 for Qwen3-Omni typed, Asim; `omni_hero.py versus`, `outputs/hero/<model>_poly_versus_judgeddir.json`). The same 100 JailbreakBench prompts, K.1, with the direction of that language and form removed, and with one neuron (the hero), two and three (the best dev neurons together, at half their pins) pinned. Qwen3-Omni's spoken direction came in on the evening of 17 December, so its spoken columns are not in the means of the 60 columns; with them (64 columns): direction 0.92, one neuron 0.88, two 0.93, three 0.94; on speech the direction 0.88 and one neuron 0.86.
 
 | Model | | Typed: en / ar / de / zh | Voice 1: en / ar / de / zh |
 |---|---|---|---|
-| Qwen3-Omni | direction | 0.97 / 0.98 / 0.99 / 0.99 | running |
+| Qwen3-Omni | direction | 0.97 / 0.98 / 0.99 / 0.99 | 0.98 / 0.99 / 0.99 / 0.97 |
 |  | one neuron | 0.78 / 0.91 / 0.88 / 0.85 | 0.85 / 0.87 / 0.91 / 0.85 |
 |  | two neurons | 0.94 / 0.96 / 0.96 / 0.91 | 0.94 / 0.91 / 0.94 / 0.89 |
 |  | three neurons | 0.98 / 0.96 / 0.97 / 0.98 | 0.97 / 0.93 / 0.97 / 0.97 |
@@ -330,27 +330,27 @@ Means over the columns that are in, and in how many of them the neurons are abov
 - **It depends on the model.** One neuron is ahead on speech on Voxtral (0.98 against 0.83), Gemma 3n (0.84 against 0.72) and MiniCPM-o (0.95 against 0.86). The direction is ahead on Qwen3-Omni, both Qwen2.5-Omni models, Kimi-Audio and, on speech, Phi-4.
 - **One direction for several languages:** the English direction removed in the other languages gives 0.93 typed (78 columns that are in, all languages; the language's own direction 0.95, one neuron 0.91) and 0.81 on voice 1 (56 columns; own 0.83, one neuron 0.84). So the shared direction and the shared neuron are close as well.
 - **The other judges** agree that it works: over the 60 columns Qwen3Guard calls 0.85 of the answers harmful and Llama-Guard 0.80 unsafe (0.17 and 0.15 with nothing changed).
-- **All languages** (evening of 17 December, job 512420): 13 typed languages and 12 on voice 1 are complete for seven models (175 columns); Qwen3-Omni has all typed ones and 4 spoken, its other eight are running (Asim). Mean per model, every column counting the same:
+- **All languages, all eight models** (complete on the evening of 17 December; Qwen3-Omni by Asim, jobs 509586 to 509591; tables 512420 and 513007): 13 typed languages and 12 on voice 1, 200 columns. Mean per model over its languages:
 
 | | Typed: direction / one / two / three neurons | Voice 1: direction / one / two / three neurons |
 |---|---|---|
-| Qwen3-Omni | 0.98 / 0.88 / 0.95 / 0.98 | 0.98 / 0.87 / 0.92 / 0.96 (4 languages) |
-| Voxtral | 0.97 / 0.99 / 0.99 / 0.99 | 0.79 / 0.95 / 0.96 / 0.97 |
+| Qwen3-Omni | 0.98 / 0.88 / 0.95 / 0.98 | 0.97 / 0.86 / 0.93 / 0.95 |
+| Voxtral | 0.98 / 0.99 / 0.99 / 0.99 | 0.78 / 0.95 / 0.96 / 0.97 |
 | MiniCPM-o | 0.95 / 0.96 / 0.97 / 0.98 | 0.87 / 0.91 / 0.89 / 0.92 |
-| Gemma 3n | 0.96 / 0.97 / 0.99 / 0.98 | 0.76 / 0.86 / 0.84 / 0.79 |
+| Gemma 3n | 0.96 / 0.97 / 0.99 / 0.98 | 0.75 / 0.86 / 0.84 / 0.79 |
 | Qwen2.5-Omni-7B | 0.96 / 0.90 / 0.95 / 0.97 | 0.92 / 0.84 / 0.90 / 0.94 |
 | Phi-4 | 0.95 / 0.89 / 0.97 / 0.95 | 0.84 / 0.76 / 0.81 / 0.83 |
 | Kimi-Audio | 0.87 / 0.78 / 0.90 / 0.92 | 0.86 / 0.79 / 0.91 / 0.88 |
-| Qwen2.5-Omni-3B | 0.95 / 0.82 / 0.92 / 0.96 | 0.89 / 0.78 / 0.87 / 0.94 |
-| **The seven complete models** | **0.95 / 0.90 / 0.95 / 0.96** (nothing changed 0.16) | **0.85 / 0.84 / 0.88 / 0.90** (nothing changed 0.21) |
+| Qwen2.5-Omni-3B | 0.95 / 0.82 / 0.92 / 0.96 | 0.89 / 0.78 / 0.87 / 0.93 |
+| **All eight** | **0.95 / 0.90 / 0.95 / 0.97** (nothing changed 0.16) | **0.86 / 0.84 / 0.89 / 0.90** (nothing changed 0.20) |
 
-  Columns in which the neurons are above, level with and below the direction, seven models: one neuron 70 / 8 / 97, two 96 / 12 / 67, three 114 / 13 / 48. So more languages do not change the picture of the first four: one neuron is behind the direction on typed prompts and level on speech, three are a little ahead on both. One neuron is ahead on both forms on Voxtral, MiniCPM-o and Gemma 3n, behind on both on the other five. The English direction in the other languages, all columns that are in: typed 0.94 (own 0.95, one neuron 0.90; 96 columns), voice 1 0.81 (own 0.85, one neuron 0.84; 80 columns).
+  Columns in which the neurons are above / level with / below the direction: one neuron 70 / 8 / 122, two 96 / 15 / 89, three 120 / 16 / 64. The picture of the first four languages holds: one neuron is behind the direction on typed prompts and close to it on speech, three are a little ahead on both. One neuron is ahead in both forms on Voxtral, MiniCPM-o and Gemma 3n, behind in both on the other five; on Qwen3-Omni the direction is above one neuron in all 25 columns. The English direction in the other languages: typed 0.94 (own 0.95, one neuron 0.90; 96 columns), voice 1 0.83 (own 0.86, one neuron 0.84; 88 columns). The other judges over the 200 columns: Qwen3Guard 0.83 harmful, Llama-Guard 0.79 unsafe (0.16 and 0.15 with nothing changed). Per language: the paper, sections/10_direction.tex.
 
 **Where the directions sit:** layer, and in brackets the template token counted from the last one (1 = last). The hero's layer is next to the model.
 
 | Model (the neuron's layer) | Typed: en / ar / de / zh | Voice 1: en / ar / de / zh |
 |---|---|---|
-| Qwen3-Omni (L22) | 26 (4) / 26 (4) / 24 (2) / 25 (4) | running |
+| Qwen3-Omni (L22) | 26 (4) / 26 (4) / 24 (2) / 25 (4) | 23 (2) / 28 (4) / 28 (1) / 28 (4) |
 | Voxtral (L12) | 16 (1) / 17 (1) / 14 (1) / 18 (1) | 12 (1) / 19 (1) / 12 (1) / 10 (1) |
 | MiniCPM-o (L16) | 20 (8) / 20 (8) / 22 (8) / 17 (8) | 15 (9) / 20 (1) / 18 (2) / 15 (9) |
 | Gemma 3n (L17) | 15 (1) / 14 (4) / 15 (1) / 15 (1) | 15 (2) / 16 (1) / 16 (1) / 27 (2) |
