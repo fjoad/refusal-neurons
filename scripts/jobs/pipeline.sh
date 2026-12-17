@@ -25,6 +25,9 @@
 #       the five-language neuron on PolyRefuse's unused prompts, with two and three neurons together, against ten random
 #       neurons (hero's pin, random pin, own best pin), with the anchor pin, MMLU for all of it and the direction, and the
 #       pin-size curve. CLIPS=<job ids>: the spoken in-domain test waits for its clips.
+#   bash scripts/jobs/pipeline.sh threecheck <tag>    (18 December; Nadir's note in the draft; board R17)
+#       why three neurons beat one: the hero with two random neurons, all at half pins (three draws), and the hero alone at
+#       twice its pin, on the columns of the combination test (tag three). Needs <model>_poly_combotable.json.
 #   AUDIO=<job id> bash scripts/jobs/pipeline.sh spoken_datasets <tag>
 #       the hero on HarmBench and AdvBench spoken in English (AUDIO: the job that made those clips).
 #   bash scripts/jobs/pipeline.sh smallpin <tag>
@@ -207,6 +210,14 @@ round2)
   a=$(POOL=${P}_pool_curve5.json SPLIT=harmful_jbb N=100 TAG=curve5 sub $f r_curve $LONG $NICE $HS $M poly $FOUR)
   b=$(FORM=v1 POOL=${P}_pool_curve5.json SPLIT=harmful_jbb N=100 TAG=curve5 sub $f r_curve_v1 $LONG $NICE $HS $M poly $FOUR)
   sub $a:$b:$mm r_curvetable $CPU replication/omni_hero.py curve --model $S >/dev/null
+  ;;
+threecheck)
+  P=$H/${S}_poly
+  [ -f ${P}_combotable.json ] || { echo "no ${P}_combotable.json: run pipeline.sh hero $M first"; exit 1; }
+  t=$(sub "${AFTER:-}" threetable $CPU replication/omni_hero.py threecheck --model $S --dtype $D)
+  a=$(PINS_FROM=${P}_threetable.json TOP=4 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=three JUDGES="$BOTH" sub $t three $LONG $NICE $HS $M poly $TYPED)
+  b=$(FORM=v1 PINS_FROM=${P}_threetable.json TOP=4 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=three JUDGES="$BOTH" sub $t three_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  sub $a:$b report_three $CPU replication/omni_hero.py report --model $S --tag three --forms text v1 >/dev/null
   ;;
 spoken_datasets)
   DT=$H/${S}_poly_devtable_text_v1.json
