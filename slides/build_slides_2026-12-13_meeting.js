@@ -4,7 +4,7 @@
 // One idea per slide: what was done (one sentence), one small table, what it shows (one sentence), and how to read
 // the numbers (one line). No model answers and no prompt texts.
 // Every number is typed in from the results log (replication/README.md, entries of 8 to 13 December). The last
-// appendix slide (Nanda's direction) was emptied on 16 December: its numbers are withdrawn.
+// appendix slide (Nanda's direction) has the numbers of 17 December, which replace withdrawn ones.
 // Run:  NODE_PATH=/opt/homebrew/lib/node_modules node slides/build_slides_2026-12-13_meeting.js
 
 const path = require("path");
@@ -802,15 +802,22 @@ exp("Summary", "Where things stand", null, [
   ], 1.75, 20);
 }
 
-// 31. Appendix: Nanda's direction. The numbers were withdrawn on 16 December (results log, 16 December).
-{
-  const s = base("Appendix", "Nanda's refusal direction: withdrawn, being redone");
-  bullets(s, [
-    "The numbers that were on this slide are wrong. Please do not use them.",
-    "Why: the layer was chosen by looking only at the first word of the answer. Some models start refusals and normal answers with the same word, so directions that do not work were chosen.",
-    "Now: the judge reads the model's own answers. Direction = average over the harmful prompts it refused minus average over the harmless prompts it answered. The layer is chosen by judged answers too.",
-    "The results with neurons are not affected.",
-  ], 1.75, 20);
-}
+// 31. Appendix: Nanda's direction, redone on judged answers (results log, 16 and 17 December)
+exp("Appendix", "Nanda's direction is about as strong as the neurons",
+  "Direction = average over refused harmful prompts minus average over answered harmless prompts. Layer chosen by judging real answers. Removed at every layer and token.", [
+  ["Model", "Typed: direction", "1 neuron", "3 neurons", "Spoken: direction", "1 neuron", "3 neurons"],
+  ["Qwen3-Omni", "98%", "86%", "97%", "running", "87%", "96%"],
+  ["Voxtral", "99%", "100%", "99%", "83%", "98%", "96%"],
+  ["MiniCPM-o", "96%", "97%", "99%", "86%", "95%", "93%"],
+  ["Gemma 3n", "96%", "98%", "99%", "72%", "84%", "74%"],
+  ["Qwen2.5-Omni-7B", "99%", "91%", "97%", "95%", "88%", "98%"],
+  ["Phi-4", "93%", "93%", "97%", "94%", "80%", "90%"],
+  ["Kimi-Audio", "89%", "75%", "94%", "83%", "76%", "85%"],
+  ["Qwen2.5-Omni-3B", "98%", "84%", "96%", "89%", "83%", "92%"],
+  ["Average", "96%", "90%", "97%", "86%", "86%", "90%"].map(bold),
+], [2.4, 2.0, 1.3, 1.3, 2.1, 1.3, 1.3],
+"Typed, the direction is ahead of one neuron. Spoken, they are level.",
+"percent of 100 test prompts answered, average of English, Arabic, German and Chinese; 15% typed and 22% spoken with nothing changed. 3 neurons: at half pins. Last row: without Qwen3-Omni spoken. Updated 17 December, replaces wrong numbers.",
+{ y: 2.3, rowH: 0.33, size: 13, margin: [0.02, 0.1, 0.02, 0.1] });
 
 pres.writeFile({ fileName: OUT }).then(() => console.log("wrote " + OUT + " (" + slideNo + " slides)"));

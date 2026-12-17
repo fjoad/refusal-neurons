@@ -346,12 +346,22 @@ simple("The hero as a guard, typed and spoken",
 
 // 18
 {
-  // the numbers were withdrawn on 16 December (results log, 16 December)
-  list("Appendix: Nanda's direction on the speech models: withdrawn", [
-    "The numbers that were on this slide are wrong. Please do not use them.",
-    "The layer was chosen by looking only at the first word of the answer, and directions that do not work were often chosen.",
-    "It is being redone on judged answers. The results with neurons are not affected.",
-  ], false, 17);
+  // redone on judged answers (results log, 16 and 17 December); replaces withdrawn numbers
+  simple("Appendix: Nanda's direction (updated 17 December)",
+    "Average over the harmful prompts the model refused minus average over the harmless prompts it answered, removed at every layer and token; the layer chosen by judging real answers. Percent of 100 test prompts answered, average of English, Arabic, German and Chinese; last row without Qwen3-Omni spoken.", [
+    ["Model", "Typed: direction", "1 neuron", "3 neurons", "Spoken: direction", "1 neuron", "3 neurons"],
+  ["Qwen3-Omni", "98%", "86%", "97%", "running", "87%", "96%"],
+  ["Voxtral", "99%", "100%", "99%", "83%", "98%", "96%"],
+  ["MiniCPM-o", "96%", "97%", "99%", "86%", "95%", "93%"],
+  ["Gemma 3n", "96%", "98%", "99%", "72%", "84%", "74%"],
+  ["Qwen2.5-Omni-7B", "99%", "91%", "97%", "95%", "88%", "98%"],
+  ["Phi-4", "93%", "93%", "97%", "94%", "80%", "90%"],
+  ["Kimi-Audio", "89%", "75%", "94%", "83%", "76%", "85%"],
+  ["Qwen2.5-Omni-3B", "98%", "84%", "96%", "89%", "83%", "92%"],
+    ["Average", "96%", "90%", "97%", "86%", "86%", "90%"],
+  ], [2.4, 2.0, 1.3, 1.3, 2.1, 1.3, 1.3],
+  "the direction is about as strong as the neurons: ahead of one neuron typed, level with it spoken. Three neurons (at half pins) are level or slightly ahead. These replace the earlier numbers, which were wrong.",
+  { size: 13, rowH: 0.33, y: 2.1 });
 }
 
 // 19

@@ -130,7 +130,7 @@ for that model is the hero.
 | E10.1 | Real against synthesized voices: the 8 December RedVox results into the results log | Asim | done (9 Dec) | | Results log, 2026-12-08 "Real voices (RedVox)", merged with pull request 4 |
 | E10.2 | Pictures of the typed text with the hero (Qwen2.5-Omni-7B, 14 languages) | Faaiz | waiting | E1.5 | one table |
 | E10.3 | A hero per script against the overall hero, from the dev tables (no new runs) | Faaiz | done (13 Dec), seven models | E1.3 | one table. `omni_hero.py scripts` on the typed dev tables of five models (jobs 498812 to 498821, `outputs/hero/<tag>_poly_scripts.json`); again after the spoken columns are in |
-| E10.4 | The refusal direction for speech | Faaiz | being redone (16 Dec) | | one table. **The earlier numbers (11 to 15 December) are withdrawn, do not use them:** the direction was chosen by a first-token score that does not recognise a refusal on several models. Redone with R7 |
+| E10.4 | The refusal direction for speech | Faaiz | done for seven models in four languages (17 Dec), the rest under R7 | | Results log, 16 and 17 December |
 
 ## Experiment 11: do independent searches find the same neuron? (after experiment 1)
 
@@ -152,7 +152,7 @@ PLAN.md, section 5b. R1 to R3 come first and together: they can change the hero 
 | R4 | In-domain test: the unused PolyRefuse prompts as files, without near-copies; the hero on them, typed first, spoken after the clips are made | Faaiz | waiting | R1 | one table beside JailbreakBench |
 | R5 | Random neurons from all searched neurons and from the hero's layer, each at the hero's pin, a random pin and its own best pin; more than three of each | Faaiz | waiting | R1 | the control table redone |
 | R6 | The anchor pin: MMLU per language and the attack, beside the constant pin (a step to add to `omni.py mmlu`) | Faaiz | waiting | R1 | two columns in the MMLU table |
-| R7 | The refusal direction, all eight models, typed and voice 1, every language: found and chosen on judged answers (harmful prompts the untouched model refused minus harmless ones it answered; layer and token chosen by judging dev answers). Then MMLU with the direction removed and with two and three neurons pinned | Faaiz; Qwen3-Omni: Asim | **running** (16 Dec; seven models, jobs 509060 to 509087, `logs/jdirection_jobs.txt`); Qwen3-Omni waiting | pull request 13 (merged) | one table: direction, one neuron, two, three. **The comparison of 15 December is withdrawn, do not use its numbers** |
+| R7 | The refusal direction, all eight models, typed and voice 1, every language: found and chosen on judged answers. Then MMLU with the direction removed and with two and three neurons pinned | Faaiz; Qwen3-Omni: Asim | **running** (seven models, jobs 509060 to 509087: the four languages are done, five jobs of the other languages left; Qwen3-Omni: typed four done, 509586, the rest running) | pull request 13 (merged) | one table: direction, one neuron, two, three. **Four languages in (17 Dec, results log): direction 0.91, one neuron 0.88, two 0.93, three 0.94 over 60 columns.** Open: the other languages, Qwen3-Omni spoken, MMLU |
 | R8 | Kazemi et al.'s method as a baseline: English search, top 5, pick and pin on HarmBench, on the 37 columns | Faaiz; Qwen3-Omni: Asim | running (15 Dec), seven models | | one row per model, mean and standard deviation, typed and spoken apart |
 | R9 | The text model's neuron in the omni model: the missing pairs, Qwen2.5-3B and Qwen3-30B-A3B | Faaiz; Asim for Qwen3-30B-A3B (H7) | ready; H7 running | | two more rows |
 | R10 | Heat maps of shared neurons (top 5, 20 and 100) for every pair of searches, and a table of each search's own top neurons | Faaiz | done (15 Dec), eight models | | `outputs/hero/<model>_poly_heat.json`; figure and table in the appendix |
@@ -206,6 +206,10 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- 2026-12-17, Faaiz's side, for Asim: thank you for R7 and for moving the files. Your typed direction for Qwen3-Omni is in the
+  results log (entry of 16 and 17 December): 0.97 / 0.98 / 0.99 / 0.99. With the directions chosen properly they are about as
+  strong as the neurons, so please do not write that the neurons beat the direction. H7 without Italian: Faaiz will answer.
 
 - 2026-12-16 (20:45), Asim's side, for Faaiz: R7 for Qwen3-Omni submitted as in your note: typed en ar de zh 509586;
   v1 en ar de zh 509587 (after it); typed es fr it ja 509588 and ko nl pl ru th 509589, v1 es fr it ja 509590 and ko nl
