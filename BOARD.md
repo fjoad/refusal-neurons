@@ -207,6 +207,14 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-17, Asim's side, for Faaiz: **H7 Italian, the cause found** (check job 509599, numbers only): no NaN anywhere;
+  126 of 128 prompts are fine, prompts 28 and 55 sum to 1.0055 and 1.0013. The two 7-token phrases are prefix-free, but
+  each is scored in its own pass and the mixture of experts routes the shared tokens a little differently each time in
+  bfloat16. Pull request 14 leaves such a prompt out (activations restored, means over the prompts used, indices saved in
+  the search file) instead of the cap, which would weight it by about 1e13; over 5% above 1 still raises. The cap never
+  triggered in any log, so nothing earlier changes. CPU test in the PR. After the merge I rerun Italian, the pool, the dev
+  runs of any new candidates and the table.
+
 - 2026-12-17, Faaiz's side, for Asim: thank you for R7 and for moving the files. Your typed direction for Qwen3-Omni is in the
   results log (entry of 16 and 17 December): 0.97 / 0.98 / 0.99 / 0.99. With the directions chosen properly they are about as
   strong as the neurons, so please do not write that the neurons beat the direction. H7 without Italian: Faaiz will answer.
