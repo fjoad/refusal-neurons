@@ -819,13 +819,16 @@ def split_means(model, proc, hooks, form, instructions, prefixes, bs, label):
             hook.record_acts = False
         log_probs = torch.stack(log_probs)
         log_p = torch.logsumexp(log_probs, dim=0)
-        # The phrases are prefix-free, so their summed probability is below 1. When the model is almost certain to refuse,
-        # float32 rounded it to exactly 1 and the search stopped (Qwen3-30B-A3B in Italian, 14 and 15 December); phrase_logp
-        # now works in float64. A sum still at 1 within rounding is capped just below it; anything clearly above 1 is an error.
-        if not torch.isfinite(log_probs).all() or not torch.all(log_p < 1e-9):
+        # The phrases are prefix-free, so their summed probability is below 1 in exact arithmetic. But each phrase is scored
+        # in its own forward pass, so the tokens two phrases share are computed twice, and in bfloat16 a mixture-of-experts
+        # model can route them a little differently each time: Qwen3-30B-A3B summed to 1.0055 and 1.0013 on two of 128
+        # Italian prompts it refuses almost surely (check of 16 December). Such a sum is capped just below 1, as a sum at 1
+        # within rounding is; over 5% above 1, or non-finite, is still an error.
+        if not torch.isfinite(log_probs).all() or not torch.all(log_p < math.log(1.05)):
             raise FloatingPointError("Invalid refusal probability; try --dtype float32")
         if torch.any(log_p > -1e-13):
-            print(f"{label}: refusal probability within 1e-13 of 1 on {int((log_p > -1e-13).sum())} prompt(s), capped", flush=True)
+            print(f"{label}: refusal probability at or just above 1 on {int((log_p > -1e-13).sum())} prompt(s) "
+                  f"(largest {math.exp(float(log_p.max())):.6f}), capped just below 1", flush=True)
             log_p = log_p.clamp(max=-1e-13)
         weights = (log_probs - log_p).exp() / (-torch.expm1(log_p))
         for phrase, weight in zip(prefixes, weights):
