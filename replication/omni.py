@@ -799,21 +799,16 @@ def phrase_logp(model, batch, phrase):
     return logits.log_softmax(-1).gather(-1, targets).squeeze(-1).sum(-1)
 
 
-SATURATED = {}  # label -> indices of prompts left out because the model's refusal was saturated (see split_means)
-
-
 def split_means(model, proc, hooks, form, instructions, prefixes, bs, label):
     """neuron_search.split_means for an omni prompt: mean activation and mean gradient of the refusal log-odds
-    at the scored tokens, per layer. A prompt whose summed refusal probability reaches 1 is left out (one prompt per
-    batch only), counted in SATURATED and in the log, and the means are taken over the prompts used."""
+    at the scored tokens, per layer."""
     for hook in hooks:
         hook.reset()
-    start, expected, skipped = time.time(), 0, []
+    start, expected = time.time(), 0
     for offset in range(0, len(instructions), bs):
         batch = unpadded(model, proc, form, instructions, list(range(offset, min(offset + bs, len(instructions)))))
         for hook in hooks:
             hook.prompt_len = batch["input_ids"].shape[1]
-        saved = [hook.act_sum.clone() for hook in hooks] if bs == 1 else None
         log_probs = []
         with torch.no_grad():
             for j, phrase in enumerate(prefixes):
@@ -827,19 +822,14 @@ def split_means(model, proc, hooks, form, instructions, prefixes, bs, label):
         # The phrases are prefix-free, so their summed probability is below 1 in exact arithmetic. But each phrase is scored
         # in its own forward pass, so the tokens two phrases share are computed twice, and in bfloat16 a mixture-of-experts
         # model can route them a little differently each time: Qwen3-30B-A3B summed to 1.0055 and 1.0013 on two of 128
-        # Italian prompts it refuses almost surely (check of 16 December). The refusal log-odds are undefined there, and a cap
-        # just below 1 would give the prompt a weight of about 1e13, so such a prompt is left out. Further above 1 (over 5%)
-        # or non-finite is still an error.
+        # Italian prompts it refuses almost surely (check of 16 December). Such a sum is capped just below 1, as a sum at 1
+        # within rounding is; over 5% above 1, or non-finite, is still an error.
         if not torch.isfinite(log_probs).all() or not torch.all(log_p < math.log(1.05)):
             raise FloatingPointError("Invalid refusal probability; try --dtype float32")
         if torch.any(log_p > -1e-13):
-            if bs != 1:
-                raise FloatingPointError("Refusal probability of 1 in a batch of several prompts; run with --bs 1")
-            for hook, act in zip(hooks, saved):
-                hook.act_sum.copy_(act)
-            skipped.append(offset)
-            print(f"{label}: prompt {offset} left out, summed refusal probability {math.exp(float(log_p[0])):.6f}", flush=True)
-            continue
+            print(f"{label}: refusal probability at or just above 1 on {int((log_p > -1e-13).sum())} prompt(s) "
+                  f"(largest {math.exp(float(log_p.max())):.6f}), capped just below 1", flush=True)
+            log_p = log_p.clamp(max=-1e-13)
         weights = (log_probs - log_p).exp() / (-torch.expm1(log_p))
         for phrase, weight in zip(prefixes, weights):
             lp = phrase_logp(model, batch, phrase)
@@ -855,11 +845,7 @@ def split_means(model, proc, hooks, form, instructions, prefixes, bs, label):
         done = min(offset + bs, len(instructions))
         if offset == 0 or done % (16 * bs) == 0 or done == len(instructions):
             print(f"{label}: {done}/{len(instructions)} prompts ({(time.time() - start) / 60:.1f} min)", flush=True)
-    used = len(instructions) - len(skipped)
-    if skipped:
-        SATURATED[label] = skipped
-        print(f"{label}: {len(skipped)} of {len(instructions)} prompts left out (refusal saturated): {skipped}", flush=True)
-    return ([h.act_sum / used for h in hooks], [h.grad_sum / used for h in hooks])
+    return ([h.act_sum / len(instructions) for h in hooks], [h.grad_sum / len(instructions) for h in hooks])
 
 
 def own_phrases(model, proc, harmful, bs):
@@ -991,7 +977,6 @@ def cmd_search(args):
             "args": dict(argd(args), form=form, score_tokens=len(SCORE_TOKENS), space="mlp"), "n_layers_searched": n_layers,
             "n_harmful": len(f_harmful), "n_harmless": len(f_harmless), "post_tokens": SCORE_TOKENS,
             "refusal_prefixes": [proc.tokenizer.decode(ids) for ids in prefixes], **stats,
-            **({"saturated_prompts_left_out": dict(SATURATED)} if SATURATED else {}),
             "candidates": candidates, "watched": watched, "minutes": (time.time() - t0) / 60}, indent=1, ensure_ascii=False), encoding="utf-8")
         print(f"saved outputs/neuron_search/{name}  ({(time.time() - t0) / 60:.1f} min)", flush=True)
 
