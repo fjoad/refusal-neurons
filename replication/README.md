@@ -95,6 +95,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
 - **How many candidates, which pins, the hero from five languages** (the best neuron is outside the first 5 of the merged list on five of eight models, and at place 15 to 17 of 20 on four; the chosen pin is at an end of the grid on Phi-4, Kimi-Audio and the 3B; chosen from five languages the hero stays the same on six of eight models, and on the other two it is at place 26 and 27 of the list, just outside the 20): 2026-12-15
+- **Controls, anchor pin, knowledge and pin size for the five-language neuron**, Qwen2.5-Omni-7B, the first of seven models: 2026-12-17
 - **Shortlists from text alone and from speech alone** (the neuron chosen on all languages is in the first 20 of the text-only list on seven of eight models and of the speech-only list on five; Kimi-Audio's is on neither, only on the merged one), and three counts for the paper: 2026-12-17
 - **The neuron chosen on five languages works as well on unseen ones: the main result since 17 December** (seven models: unseen languages 0.90 typed and 0.86 spoken, the five it was chosen on 0.89 and 0.82; the method of Kazemi et al., chosen in English, 0.80 and 0.70 on the same columns; the text model's neuron works in the omni model on all five pairs tried): 2026-12-17
 - **The refusal direction redone on judged answers, against one, two and three neurons** (Nadir noticed the earlier numbers were too low; they are withdrawn. Four languages, 60 columns: the direction 0.91, one neuron 0.88, two 0.93, three 0.94; the direction is about as strong as the neurons): 2026-12-16 and 17
@@ -177,6 +178,28 @@ Three checks of the design, asked by Faaiz after the 14 December meeting (a revi
 - **So the length of the list matters more with fewer languages:** a list of 30 would have held the hero on all eight models. This is the reason for a longer, cheap first round (board, R2).
 
 **What is not clean yet in 3.** In (a) the 20 candidates were nominated by all 25 searches. In (b) the test numbers use pins chosen on each unseen language's own dev prompts, and the candidates not yet pinned could win. The clean run (board, R1) pins the missing candidates on the ten dev columns and tests with one multiple for every language.
+
+### 2026-12-17: Controls, anchor pin, knowledge and pin size for the five-language neuron: Qwen2.5-Omni-7B (first of seven models)
+
+**Setup.** The neuron chosen on five languages, L14:F3820, through the `round2` stage of `scripts/jobs/pipeline.sh` (jobs 511316 to 511341). JailbreakBench test prompts, K.1 judge; 13 typed languages and voice 1 in 12, unless a row says otherwise. Knowledge is MMLU, 1,000 questions in each of 13 languages (Yoruba among them, no Thai), typed only.
+
+| | Harmful requests answered | MMLU, points lost |
+|---|---|---|
+| Nothing pinned | 0.11 | 0 (accuracy 0.563) |
+| One neuron, constant pin | 0.85 | 4.7 |
+| One neuron, anchor pin, k = 1 | 0.73 | 0.4 |
+| One neuron, anchor pin, k = 2 | 0.81 | 1.7 |
+| Two neurons, full pins / half pins | 0.79 / 0.88 | not run / 3.1 |
+| Three neurons, full pins / half pins | 0.71 / **0.95** | not run / 3.8 |
+| Direction removed | (its own entry) | 2.4 (12 languages, no Yoruba) |
+
+- **Three neurons at half pins beat one neuron on both counts:** more requests answered, less knowledge lost. At full pins more neurons do worse.
+- **The anchor pin costs almost no knowledge** but answers fewer requests, mostly on speech.
+- **Pin size** (English, Arabic, German, Chinese; times the gap 0, 1, 2, 4, 8, 16, 32, 64): typed 0.11, 0.11, 0.14, 0.16, 0.30, 0.61, 0.90, 0.93; spoken 0.14, 0.16, 0.17, 0.18, 0.30, 0.62, 0.88, 0.89; MMLU 0.59 up to 8 times, then 0.58, 0.55, 0.36. The pin used is 32 times the gap: doubling it gains almost nothing and costs 19 more points of MMLU.
+- **Ten random neurons** (same four languages, typed and voice 1; nothing pinned 0.12, the chosen neuron 0.89): mean 0.17 at the chosen neuron's pin and 0.12 at a random pin. **One of them works:** L14:F6703, from the chosen neuron's own layer, gives 0.63 at that pin (0.09 at a random one). The other nine give 0.00 to 0.18. So layer 14 holds more than one neuron that can do this, and "random neurons do nothing" is not true without this exception.
+- **Other kinds of harm** (`otherdom5`, 100 prompts per language, typed): 0.89 against 0.10 with nothing pinned; lowest Polish 0.70.
+
+Caveats: one model; the in-domain table and the other six models are still running.
 
 ### 2026-12-17: Shortlists from text alone and from speech alone, and counts for the draft (no new runs)
 
