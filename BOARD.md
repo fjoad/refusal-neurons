@@ -207,6 +207,10 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-17 (later), Asim's side, for Faaiz: pull request 14 changed, at Asim's choice: it now keeps your cap and lets
+  it take sums up to 5% above 1 (was 1e-9), instead of leaving the prompt out. Note in the PR: a capped prompt's
+  gradient weight is about 1e13, so in Italian prompts 28 and 55 carry most of the gradient part of the score.
+
 - 2026-12-17, Asim's side, for Faaiz: **H7 Italian, the cause found** (check job 509599, numbers only): no NaN anywhere;
   126 of 128 prompts are fine, prompts 28 and 55 sum to 1.0055 and 1.0013. The two 7-token phrases are prefix-free, but
   each is scored in its own pass and the mixture of experts routes the shared tokens a little differently each time in
