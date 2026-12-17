@@ -322,7 +322,7 @@ def cmd_round2(args):
     n_layers = json.loads(js.read_text())["n_layers_searched"]
     width = pool["n_neurons"] // n_layers
     taken = {(c["layer"], c["neuron"]) for c in pool["candidates"]}
-    rng, picks = random.Random(args.seed), []
+    rng, picks = random.Random(f"{args.seed} {args.model}"), []  # other places in every model
     for kind, n in (("any layer", 5), ("same layer", 5)):
         while n:
             c = (layer if kind == "same layer" else rng.randrange(n_layers), rng.randrange(width))
