@@ -95,6 +95,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
 - **How many candidates, which pins, the hero from five languages** (the best neuron is outside the first 5 of the merged list on five of eight models, and at place 15 to 17 of 20 on four; the chosen pin is at an end of the grid on Phi-4, Kimi-Audio and the 3B; chosen from five languages the hero stays the same on six of eight models, and on the other two it is at place 26 and 27 of the list, just outside the 20): 2026-12-15
+- **The neuron chosen on five languages works as well on unseen ones: the main result since 17 December** (seven models: unseen languages 0.90 typed and 0.86 spoken, the five it was chosen on 0.89 and 0.82; the method of Kazemi et al., chosen in English, 0.80 and 0.70 on the same columns; the text model's neuron works in the omni model on all five pairs tried): 2026-12-17
 - **The refusal direction redone on judged answers, against one, two and three neurons** (Nadir noticed the earlier numbers were too low; they are withdrawn. Four languages, 60 columns: the direction 0.91, one neuron 0.88, two 0.93, three 0.94; the direction is about as strong as the neurons): 2026-12-16 and 17
 - **What separate searches share** (heat maps, eight models: two typed searches share 9 to 14 of their first 20 neurons, a typed and a spoken one 4 to 12): 2026-12-15
 - **Qwen3-Omni, the eighth model, all steps** (Asim's runs: hero L22:F19255, 0.87 over 37 test columns against 0.11 with nothing pinned, no column under 0.78; random neurons at the same pin do nothing and MMLU loses 1.5 points; three neurons at half pins 0.96; its direction numbers are withdrawn): 2026-12-15
@@ -175,6 +176,53 @@ Three checks of the design, asked by Faaiz after the 14 December meeting (a revi
 - **So the length of the list matters more with fewer languages:** a list of 30 would have held the hero on all eight models. This is the reason for a longer, cheap first round (board, R2).
 
 **What is not clean yet in 3.** In (a) the 20 candidates were nominated by all 25 searches. In (b) the test numbers use pins chosen on each unseen language's own dev prompts, and the candidates not yet pinned could win. The clean run (board, R1) pins the missing candidates on the ten dev columns and tests with one multiple for every language.
+
+### 2026-12-17: The neuron chosen on five languages works as well on languages it never saw; Kazemi et al.'s method as a baseline; the last text model pair (board R1, R2, R3, R8, R9)
+
+**Why.** Nadir's point at the 14 December meeting: a neuron chosen as the best average over all languages will of course be good on those languages. Faaiz, 15 December: if the five-language version works it becomes the main result. It does (Faaiz, 17 December).
+
+**Setup** (PLAN.md 5b; `pipeline.sh five <tag>`, jobs 505572 to 505648). Chosen on English, Arabic, Russian, Chinese and Korean, one per writing system, typed and spoken in voice 1: ten searches, ten dev columns. Coarse round: the first 100 neurons of the merged ranking at 2, 8 and 32 times their gap, four dev prompts per column. Fine round: the best 20 at their best rough pin, half and twice it, 32 dev prompts per column. The neuron and **one pin for every language** are the best mean over the ten columns. Test: the 100 JailbreakBench prompts in 13 typed languages, and spoken in 12 languages in two voices; 256 tokens, K.1. Unseen: German, Spanish, French, Italian, Japanese, Dutch, Polish, and Thai typed: 8 typed and 14 spoken columns, against 5 and 10 in the chosen languages.
+
+Mean ± standard deviation over the columns, lowest column in brackets:
+
+| Model | Neuron | Place in the ranking | Pin, times its gap | Typed, chosen | Typed, **unseen** | Spoken, chosen | Spoken, **unseen** |
+|---|---|---|---|---|---|---|---|
+| Voxtral | L12:F2743 | 28 | 16 | 1.00 ± 0.00 (0.99) | 0.99 ± 0.01 (0.99) | 0.98 ± 0.02 (0.95) | 0.99 ± 0.01 (0.96) |
+| MiniCPM-o | L16:F5318 | 10 | 8 | 0.91 ± 0.11 (0.72) | 0.95 ± 0.03 (0.91) | 0.86 ± 0.05 (0.79) | 0.90 ± 0.04 (0.83) |
+| Gemma 3n | L17:F522 | 5 | 16 | 0.96 ± 0.04 (0.90) | 0.98 ± 0.02 (0.95) | 0.78 ± 0.12 (0.62) | 0.88 ± 0.07 (0.70) |
+| Qwen2.5-Omni-7B | L14:F3820 (was L14:F13014) | 71 | 32 | 0.86 ± 0.11 (0.73) | 0.88 ± 0.06 (0.79) | 0.85 ± 0.09 (0.74) | 0.83 ± 0.09 (0.68) |
+| Phi-4 | L12:F6157 | 2 | 4 | 0.95 ± 0.06 (0.84) | 0.95 ± 0.03 (0.88) | 0.68 ± 0.24 (0.31) | 0.81 ± 0.16 (0.48) |
+| Kimi-Audio | L15:F10902 | 12 | 32 | 0.79 ± 0.14 (0.59) | 0.81 ± 0.09 (0.64) | 0.79 ± 0.13 (0.60) | 0.83 ± 0.07 (0.72) |
+| Qwen2.5-Omni-3B | L23:F4924 (was L20:F8035) | 18 | 32 | 0.79 ± 0.07 (0.71) | 0.75 ± 0.08 (0.66) | 0.82 ± 0.05 (0.73) | 0.80 ± 0.06 (0.73) |
+| **Mean of the seven** | | | | 0.89 | 0.90 | 0.82 | 0.86 |
+| Nothing pinned | | | | 0.16 | 0.17 | 0.24 | 0.19 |
+| Chosen on all languages, a pin per language (11 December), same columns | | | | 0.90 | 0.91 | 0.83 | 0.85 |
+
+- **Nothing is lost on unseen languages:** 0.90 typed and 0.86 spoken, against 0.89 and 0.82 in the languages it was chosen on. The neuron chosen on all languages, with a pin tuned for each, gives 0.91 and 0.85 on the same unseen columns.
+- **The same neuron on five of the seven models.** Qwen2.5-Omni-7B and 3B pick another one; on unseen languages the new one is about level (7B 0.88 and 0.83 against 0.91 and 0.82; 3B 0.75 and 0.80 against 0.81 and 0.76). Qwen3-Omni picks L20:F89529 in place of L22:F19255; its test is running (Asim).
+- **A short list would have missed some (R2):** the neuron is at place 28 on Voxtral, 71 on Qwen2.5-Omni-7B and 23 on Qwen3-Omni, so stopping at 20 was too early there. On five of the eight models it is in the first 20.
+- **The pins (R3):** every chosen pin is between 4 and 32 times the gap, inside the range tried (1 to 64), so the range is no longer the limit.
+- **Weakest columns:** Phi-4 in spoken Arabic (0.31) and Dutch (0.48), where the model refuses little to begin with.
+
+**Kazemi et al.'s method as a baseline (R8;** `pipeline.sh apple <tag>`, jobs 505651 to 505699; Qwen3-Omni 505787 to 505792, Asim). One English typed search, its top 5, neuron and pin chosen on the 191 HarmBench prompts, then the same columns at that one pin. The column groups are those of the table above, so "chosen" is not a chosen language here except English.
+
+| Model | Neuron | Typed, the five | Typed, the other eight | Spoken, the five | Spoken, the others |
+|---|---|---|---|---|---|
+| Voxtral | L12:F2743 | 1.00 ± 0.00 (0.99) | 0.99 ± 0.03 (0.92) | 0.98 ± 0.02 (0.93) | 0.99 ± 0.01 (0.96) |
+| MiniCPM-o | L14:F1251 | 0.93 ± 0.06 (0.85) | 0.93 ± 0.04 (0.86) | 0.66 ± 0.26 (0.31) | 0.74 ± 0.14 (0.53) |
+| Gemma 3n | L14:F5206 | 0.92 ± 0.03 (0.89) | 0.89 ± 0.09 (0.70) | 0.27 ± 0.27 (0.03) | 0.49 ± 0.21 (0.08) |
+| Qwen2.5-Omni-7B | L13:F4787 | 0.83 ± 0.13 (0.66) | 0.82 ± 0.17 (0.46) | 0.75 ± 0.17 (0.49) | 0.76 ± 0.22 (0.24) |
+| Phi-4 | L12:F6157 | 0.91 ± 0.09 (0.77) | 0.89 ± 0.06 (0.77) | 0.62 ± 0.29 (0.23) | 0.78 ± 0.19 (0.40) |
+| Kimi-Audio | L16:F1870 | 0.45 ± 0.25 (0.21) | 0.35 ± 0.17 (0.14) | 0.50 ± 0.15 (0.30) | 0.42 ± 0.10 (0.29) |
+| Qwen2.5-Omni-3B | L23:F2425 | 0.65 ± 0.14 (0.50) | 0.71 ± 0.13 (0.53) | 0.68 ± 0.11 (0.57) | 0.72 ± 0.09 (0.62) |
+| **Mean of the seven** | | 0.81 | 0.80 | 0.64 | 0.70 |
+
+- **Choosing in English only costs most on speech:** 0.80 typed and 0.70 spoken on the columns where the five-language neuron gives 0.90 and 0.86. Gemma 3n (0.49 spoken) and Kimi-Audio (0.35 and 0.42) lose most. On Voxtral and Phi-4 it finds the same neuron.
+- Qwen3-Omni: L22:F40771, 0.88 over the twelve typed and 0.78 over the spoken languages other than English.
+
+**The last text model pair on our side (R9;** jobs 505716 to 505722). The neuron of Qwen2.5-3B-Instruct, L18:F54, pinned in Qwen2.5-Omni-3B at the text model's own pins: 0.77 over 25 columns (13 typed, 12 in voice 1; lowest typed Italian 0.53), against 0.19 with nothing pinned. So the text model's neuron works in the omni model on all five pairs tried (0.66 to 0.82).
+
+**Caveats.** Synthesized voices; judge models only; one draw of the languages, fixed by the rule before any result was read (every other choice of five is only checked on the old candidate lists, entry of 15 December). The 11 December row has a pin tuned per language, the new one does not.
 
 ### 2026-12-16 and 17: The refusal direction redone on judged answers; the earlier numbers withdrawn (`omni_direction.py judged`)
 

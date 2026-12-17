@@ -146,17 +146,17 @@ PLAN.md, section 5b. R1 to R3 come first and together: they can change the hero 
 
 | ID | Task | Owner | State | Needs | Output |
 |---|---|---|---|---|---|
-| R1 | **The hero from five languages.** Pin the candidates of the five-language lists that have no dev runs (27 neurons over eight models, ten columns), pick the hero, test with one pin multiple on all 37 columns; report chosen and unseen languages apart, typed and spoken apart | Faaiz; Qwen3-Omni: Asim | running (15 Dec) | R2, R3 | the new main table. First look done 15 Dec (results log): same hero on six of eight models; on Kimi-Audio and Qwen3-Omni the hero falls to place 26 and 27 of the five-language list, so R2 has to come with it |
-| R2 | A cheap first round over the first 100 neurons of the list, then the full pin search for the best 20 | Faaiz; Qwen3-Omni: Asim | running with R1 (15 Dec) | | does a better neuron sit below place 20? The curve for k = 1 to 20 is done (15 Dec) |
-| R3 | Wider pins. Changed on 15 Dec into one rule for every model: coarse pins 2, 8, 32, then the best one, half and twice it, so 1 to 64 are covered | Faaiz | running with R1 (15 Dec) | | dev tables with the wider grid |
-| R4 | In-domain test: the unused PolyRefuse prompts as files, without near-copies; the hero on them, typed first, spoken after the clips are made | Faaiz | waiting | R1 | one table beside JailbreakBench |
-| R5 | Random neurons from all searched neurons and from the hero's layer, each at the hero's pin, a random pin and its own best pin; more than three of each | Faaiz | waiting | R1 | the control table redone |
-| R6 | The anchor pin: MMLU per language and the attack, beside the constant pin (a step to add to `omni.py mmlu`) | Faaiz | waiting | R1 | two columns in the MMLU table |
+| R1 | **The hero from five languages.** Pin the candidates of the five-language lists that have no dev runs (27 neurons over eight models, ten columns), pick the hero, test with one pin multiple on all 37 columns; report chosen and unseen languages apart, typed and spoken apart | Faaiz; Qwen3-Omni: Asim | done on seven models (17 Dec); Qwen3-Omni's test running | R2, R3 | the new main table. First look done 15 Dec (results log): same hero on six of eight models; on Kimi-Audio and Qwen3-Omni the hero falls to place 26 and 27 of the five-language list, so R2 has to come with it |
+| R2 | A cheap first round over the first 100 neurons of the list, then the full pin search for the best 20 | Faaiz; Qwen3-Omni: Asim | done with R1 (17 Dec): places 28, 71 and 23 on three models | | does a better neuron sit below place 20? The curve for k = 1 to 20 is done (15 Dec) |
+| R3 | Wider pins. Changed on 15 Dec into one rule for every model: coarse pins 2, 8, 32, then the best one, half and twice it, so 1 to 64 are covered | Faaiz | done with R1 (17 Dec): every pin between 4 and 32 times the gap | | dev tables with the wider grid |
+| R4 | In-domain test: the unused PolyRefuse prompts as files, without near-copies; the hero on them, typed first, spoken after the clips are made | Faaiz | queued (17 Dec), seven models, typed and voice 1 | R1 | one table beside JailbreakBench |
+| R5 | Random neurons from all searched neurons and from the hero's layer, each at the hero's pin, a random pin and its own best pin; more than three of each | Faaiz | queued (17 Dec), seven models: ten random neurons, three kinds of pin | R1 | the control table redone |
+| R6 | The anchor pin: MMLU per language and the attack, beside the constant pin (a step to add to `omni.py mmlu`) | Faaiz | queued (17 Dec), seven models | R1 | two columns in the MMLU table |
 | R7 | The refusal direction, all eight models, typed and voice 1, every language: found and chosen on judged answers. Then MMLU with the direction removed and with two and three neurons pinned | Faaiz; Qwen3-Omni: Asim | **running** (seven models, jobs 509060 to 509087: the four languages are done, five jobs of the other languages left; Qwen3-Omni: typed four done, 509586, the rest running) | pull request 13 (merged) | one table: direction, one neuron, two, three. **Four languages in (17 Dec, results log): direction 0.91, one neuron 0.88, two 0.93, three 0.94 over 60 columns.** Open: the other languages, Qwen3-Omni spoken, MMLU |
-| R8 | Kazemi et al.'s method as a baseline: English search, top 5, pick and pin on HarmBench, on the 37 columns | Faaiz; Qwen3-Omni: Asim | running (15 Dec), seven models | | one row per model, mean and standard deviation, typed and spoken apart |
-| R9 | The text model's neuron in the omni model: the missing pairs, Qwen2.5-3B and Qwen3-30B-A3B | Faaiz; Asim for Qwen3-30B-A3B (H7) | ready; H7 running | | two more rows |
+| R8 | Kazemi et al.'s method as a baseline: English search, top 5, pick and pin on HarmBench, on the 37 columns | Faaiz; Qwen3-Omni: Asim | done, eight models (17 Dec) | | one row per model, mean and standard deviation, typed and spoken apart |
+| R9 | The text model's neuron in the omni model: the missing pairs, Qwen2.5-3B and Qwen3-30B-A3B | Faaiz; Asim for Qwen3-30B-A3B (H7) | Qwen2.5-3B done (17 Dec, 0.77); H7 open | | two more rows |
 | R10 | Heat maps of shared neurons (top 5, 20 and 100) for every pair of searches, and a table of each search's own top neurons | Faaiz | done (15 Dec), eight models | | `outputs/hero/<model>_poly_heat.json`; figure and table in the appendix |
-| R11 | Success and MMLU against the size of the pin, one curve per model | Faaiz | waiting | R3 | one figure |
+| R11 | Success and MMLU against the size of the pin, one curve per model | Faaiz | queued (17 Dec), seven models | R3 | one figure |
 | R12 | Typed and spoken columns apart in every table, the average beside them | Faaiz | ready, no GPU | | all tables |
 | R13 | Method as a contribution, with the reason for every choice | Faaiz, Nadir | first version in the draft (15 Dec) | | the method section and one contribution bullet |
 | R14 | The text model experiment and the sources of the prompts described in full, the same way everywhere | Faaiz | done (15 Dec) | | draft, deck, minutes, PLAN.md |
@@ -206,6 +206,17 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- 2026-12-17 (midday), Faaiz's side, for Asim. (1) **Pull request 14: please go back to your first version (commit e025daa1,
+  the prompt left out).** Thank you for finding the cause. The second commit keeps the cap, and as its own message says a capped
+  prompt weighs about 1e13 times an ordinary one, so the Italian ranking would be decided by prompts 28 and 55 alone. Leaving
+  the two out and taking the means over the other 126 is right; we will merge that as soon as it is back. No other language waits.
+  (2) **The five-language neuron is the main result since today** (results log, 17 December): on our seven models unseen languages
+  get 0.90 typed and 0.86 spoken. Your test of L20:F89529 completes it.
+  (3) **New for Qwen3-Omni, when its `five` chain has ended:** `SB="<H200 options>" bash scripts/jobs/pipeline.sh round2 qwen3omni`
+  (pull request 15): in-domain test, ten random neurons with three kinds of pin, two and three neurons, the anchor pin, MMLU for
+  all of it and the direction, the pin-size curve. For the spoken in-domain test put `CLIPS=511236:511237` in front if those two
+  jobs have not ended yet, or any ended job's id if they have. Its MMLU step needs your R7 directions: start it after them, or run that step again.
 
 - 2026-12-17 (11:00), Asim's side, for Faaiz: **H7 dev table done** (505773; dev jobs 505770 to 505772, no FAILED
   lines): best L22:F40771, mean 0.77 over 12 languages (all 12 at least 0.5, 4 at least 0.8; worst ja 0.62); then

@@ -638,6 +638,16 @@ It is also the cleanest. Three random neurons pinned just as hard change nothing
 
 Done this way the direction is about as strong as the neurons. Over 60 tests (eight models; English, Arabic, German and Chinese; typed and spoken, with Qwen3-Omni typed only so far), the model answers 91% of the harmful test prompts with the direction removed, 88% with one neuron pinned and 94% with three neurons pushed half as hard, against 18% with nothing changed. On typed prompts the direction is ahead of one neuron (96% against 90%); on spoken prompts they are level (86%). So we can no longer say that the neurons beat the direction. What we can say is that one neuron, the same one for every language, comes close to a direction that is removed at every layer and chosen again for every language.
 
+## 8o. The neuron works on languages it never saw (17 December)
+
+**The worry.** We picked each model's neuron as the best one on average over all languages. Nadir pointed out that such a neuron will of course look good on those same languages.
+
+**The test.** We picked again using only five languages, one per writing system: English, Arabic, Russian, Chinese and Korean, typed and spoken. Everything else (German, Spanish, French, Italian, Japanese, Dutch, Polish, Thai) was kept out of every step. The pin is also one single value for all languages.
+
+**The result.** On seven models, the neuron makes the model answer 90% of the harmful test prompts in the unseen languages when typed and 86% when spoken. In the five languages it was picked on it gives 89% and 82%. So nothing is lost. Five of the seven models even pick the same neuron as before. This is now our main result.
+
+**Compared with Apple's way.** Apple searches in English only. Their way gives 80% typed and 70% spoken on the same unseen languages. It misses most on speech.
+
 ## 9. Caveats
 - English answers have one judge (Llama-Guard-3), which doesn't check that answers make sense. Arabic answers have two that agree (Qwen3Guard, and Llama-Guard on a translation).
 - Capability is measured on subsets of MMLU and GSM8K.

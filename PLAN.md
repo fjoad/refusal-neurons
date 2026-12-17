@@ -163,6 +163,10 @@ Decided by Faaiz on 15 December, going through the meeting's notes. Sections 3 t
 in the paper; this round comes on top. If the first item works it becomes the main result and parts of experiment 1 move to
 the appendix. Tasks and owners: BOARD.md, "Round 2". Points marked *proposed* are our suggestion and not decided.
 
+**State on 17 December:** point 1 worked on our seven models (unseen languages 0.90 typed and 0.86 spoken) and is now the main result
+(Faaiz); points 2, 3 and 8 are done with it, point 7 in four languages; points 4, 5, 6 and the pin-size curve are queued
+(`pipeline.sh round2 <tag>`). Results log, entry of 17 December.
+
 1. **The hero from five languages, tested on languages it never saw.** Choose on five languages, typed and spoken (ten
    searches, ten dev columns); test on all the others. **The five languages follow a rule, fixed on 15 December before any
    result for them was looked at** (Faaiz: "pick languages in a smart way ... one with latin script 1 with china, arabic"):
