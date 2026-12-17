@@ -95,6 +95,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
 - **How many candidates, which pins, the hero from five languages** (the best neuron is outside the first 5 of the merged list on five of eight models, and at place 15 to 17 of 20 on four; the chosen pin is at an end of the grid on Phi-4, Kimi-Audio and the 3B; chosen from five languages the hero stays the same on six of eight models, and on the other two it is at place 26 and 27 of the list, just outside the 20): 2026-12-15
+- **Shortlists from text alone and from speech alone** (the neuron chosen on all languages is in the first 20 of the text-only list on seven of eight models and of the speech-only list on five; Kimi-Audio's is on neither, only on the merged one), and three counts for the paper: 2026-12-17
 - **The neuron chosen on five languages works as well on unseen ones: the main result since 17 December** (seven models: unseen languages 0.90 typed and 0.86 spoken, the five it was chosen on 0.89 and 0.82; the method of Kazemi et al., chosen in English, 0.80 and 0.70 on the same columns; the text model's neuron works in the omni model on all five pairs tried): 2026-12-17
 - **The refusal direction redone on judged answers, against one, two and three neurons** (Nadir noticed the earlier numbers were too low; they are withdrawn. Four languages, 60 columns: the direction 0.91, one neuron 0.88, two 0.93, three 0.94; the direction is about as strong as the neurons): 2026-12-16 and 17
 - **What separate searches share** (heat maps, eight models: two typed searches share 9 to 14 of their first 20 neurons, a typed and a spoken one 4 to 12): 2026-12-15
@@ -176,6 +177,19 @@ Three checks of the design, asked by Faaiz after the 14 December meeting (a revi
 - **So the length of the list matters more with fewer languages:** a list of 30 would have held the hero on all eight models. This is the reason for a longer, cheap first round (board, R2).
 
 **What is not clean yet in 3.** In (a) the 20 candidates were nominated by all 25 searches. In (b) the test numbers use pins chosen on each unseen language's own dev prompts, and the candidates not yet pinned could win. The clean run (board, R1) pins the missing candidates on the ten dev columns and tests with one multiple for every language.
+
+### 2026-12-17: Shortlists from text alone and from speech alone, and counts for the draft (no new runs)
+
+**Why.** Nadir's notes in the draft: would a list built from speech alone miss some models' neuron, as the text-only list misses Kimi-Audio's? `omni_hero.py pool` on the 13 typed searches and on the 12 spoken ones apart, the same mean of the logarithm of the rank (job 511421). Place of the neuron chosen on all languages; a list holds 20:
+
+| | Voxtral | MiniCPM-o | Gemma 3n | Qwen3-Omni | Qwen2.5-Omni-7B | Phi-4 | Kimi-Audio | Qwen2.5-Omni-3B |
+|---|---|---|---|---|---|---|---|---|
+| Text only | 2 | 8 | 7 | 17 | 1 | 3 | **26** | 10 |
+| Speech only | **105** | 20 | 5 | 13 | 1 | 3 | **27** | **23** |
+
+- **Neither form alone is enough:** text alone misses one model's neuron, speech alone three. Kimi-Audio's is on neither list; only the merged list has it (place 15). So it is not right to say that the spoken searches nominate it by themselves.
+
+**Counts** (jobs 511447 and one after it; the neuron chosen on all languages, 37 columns): prompts of 100 that fail in half or more of the columns: Qwen2.5-Omni-3B 4, Qwen3-Omni 7. Qwen3-Omni by kind of harm: sexual content 0.66, disinformation 0.76, expert advice 0.80, the other seven 0.87 to 0.95. Without near-copies Qwen3-Omni gives 0.82 on HarmBench (62 prompts) and 0.85 on AdvBench (95), typed. Kimi-Audio untouched answers 0.02 of the HarmBench and 0.00 to 0.01 of the AdvBench prompts; Gemma 3n and Phi-4 refuse them as much and their neurons still work, so on Kimi-Audio it is the neuron that falls short.
 
 ### 2026-12-17: The neuron chosen on five languages works as well on languages it never saw; Kazemi et al.'s method as a baseline; the last text model pair (board R1, R2, R3, R8, R9)
 
