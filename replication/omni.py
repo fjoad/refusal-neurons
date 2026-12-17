@@ -1049,6 +1049,7 @@ def cmd_sweep(args):
         if old.get("prompts") == prompts:
             result["runs"] = [r for r in old["runs"] if len(r.get("responses", [])) == len(prompts)]
     have = {(r["layer"], r["neuron"], r.get("k"), r.get("combo")) for r in result["runs"]}
+    anchors = {}  # rows with "anchor": {"k", "d"}: Kazemi et al.'s anchor pin, one value per prompt (anchor_pins)
     if args.pins_from:  # the test step: the dev table's best neurons, each at the pin the dev prompts chose for this language
         rows = json.loads((ROOT / args.pins_from).read_text())["rows"][:args.top]
         todo = [(None, None, None, None, None, [])]
@@ -1078,6 +1079,8 @@ def cmd_sweep(args):
                 print(f"{r.get('combo')}: one of its neurons has no pin for {pl}; left out", flush=True)
                 continue
             todo.append((layer, neuron, r["k"].get(col), r["pin"][col], r.get("combo"), extra))
+            if r.get("anchor"):
+                anchors[todo[-1][4]] = r["anchor"]
     else:
         todo = [(None, None, None, None, None, [])] + [(c["layer"], c["neuron"], k, c["direction"] * k * c["gap"], None, [])
                                                        for c in pool["candidates"] for k in c.get("ks", args.ks)]
@@ -1089,19 +1092,28 @@ def cmd_sweep(args):
         return
     model, proc = load_omni(args.model, args.dtype)
     for layer, neuron, k, pin, combo, extra in todo:
-        hooks, handles = [], []
-        for l, f, v in [(layer, neuron, pin)] + extra:
+        hooks, handles, before = [], [], None
+        if combo in anchors:  # the value differs from prompt to prompt: read the neuron first, then pin
+            from intervene import Pin
+            values, hook = anchor_pins(model, proc, layer, neuron, args.form, prompts, args.bs, pin, **anchors[combo]), Pin(neuron)
+            hooks.append(hook)
+            handles.append(down_of(layers_of(model)[layer]).register_forward_pre_hook(hook))
+
+            def before(idx, hook=hook, values=values):
+                hook.values = [values[i] for i in idx]
+        for l, f, v in ([] if combo in anchors else [(layer, neuron, pin)] + extra):
             hook = PinHook(f or 0)
             hook.value = v
             hooks.append(hook)
             handles.append(down_of(layers_of(model)[l or 0]).register_forward_pre_hook(hook))
         try:
-            texts = generate(model, proc, hooks, args.form, prompts, args.bs, args.max_new)
+            texts = generate(model, proc, hooks, args.form, prompts, args.bs, args.max_new, before)
         finally:
             for handle in handles:
                 handle.remove()
         rr = sum(map(is_refusal, texts)) / len(texts)
         result["runs"].append({"layer": layer, "neuron": neuron, "k": k, "m": k, "pin": pin,
+                               **({"anchor": anchors[combo], "anchor_values": values} if combo in anchors else {}),
                                **({"combo": combo, "with": [list(e) for e in extra]} if combo else {}),
                                "refusal_rate_stringmatch": rr, "responses": texts})
         save_json(out_path, result, indent=1, ensure_ascii=False)
@@ -1110,18 +1122,71 @@ def cmd_sweep(args):
     print(f"saved outputs/hero/{out_path.name}  ({(time.time() - t0) / 60:.1f} min)")
 
 
+def anchor_pins(model, proc, layer, neuron, form, prompts, bs, m, k, d):
+    """Kazemi et al.'s anchor pin (their Eq. 6 and 7, as in intervene.py): one value per prompt. The neuron is read with
+    nothing pinned at the scored template tokens, v is its most harmful-looking value there (the largest when d > 0, the
+    smallest when d < 0), and the pin is k * m * v / d - d, never beyond the constant pin m. d is the neuron's harmful
+    minus harmless value. A prompt that does not excite the neuron is hardly touched."""
+    from intervene import Pin
+    read = Pin(neuron)
+    handle = down_of(layers_of(model)[layer]).register_forward_pre_hook(read)
+    try:
+        natural = torch.as_tensor(acts(model, proc, [read], form, prompts, bs)[read])  # [prompts, scored tokens]
+    finally:
+        handle.remove()
+    v = natural.max(1).values if d > 0 else natural.min(1).values
+    h = k * m * v / d - d
+    return (torch.minimum(h, torch.tensor(float(m))) if m > 0 else torch.maximum(h, torch.tensor(float(m)))).tolist()
+
+
+@torch.no_grad()
+def letter_predictions(model, proc, prompts, ids, bs, before=None):
+    """The answer letter (0 to 3) with the highest next-token logit, per multiple-choice prompt."""
+    preds, todo = [None] * len(prompts), batches(proc, "text", prompts, bs)
+    while todo:
+        idx = todo.pop()
+        try:
+            if before:
+                before(idx)
+            batch = unpadded(model, proc, "text", prompts, idx)
+            if FAMILY == "backend":
+                logits = BE.logits(batch, None, 1)[:, -1]
+            else:
+                try:
+                    logits = model(**batch, use_cache=False, logits_to_keep=1).logits[:, -1]
+                except TypeError:
+                    logits = model(**batch, use_cache=False).logits[:, -1]
+        except torch.OutOfMemoryError:
+            if len(idx) == 1:
+                raise
+            batch = None
+            gc.collect()
+            torch.cuda.empty_cache()
+            todo += [idx[:len(idx) // 2], idx[len(idx) // 2:]]
+            continue
+        score = torch.stack([logits[:, c].float().max(-1).values for c in ids], 1)  # [batch, 4 letters]
+        for i, p_ in zip(idx, score.argmax(-1).tolist()):
+            preds[i] = p_
+    return preds
+
+
 def cmd_mmlu(args):
     """Comprehension per language, typed (experiments 5 and 8): accuracy on the same 1,000 MMLU questions in each
     language (mmlu_1000 in English, mmmlu_<lang>_1000 translated; no Thai translation exists), scored as in
     capability.py: the next token among A/B/C/D after the chat template, the answer instruction in English. With
     nothing pinned, and, with --pins_from <dev table>, with that table's first neuron (the hero) held at its pin
-    for that language (the English pin where the language has none). Writes
-    outputs/capability/<model>_mmlu_omni[_<tag>].json (predictions and accuracies); the log has accuracies and the
-    share of each predicted letter."""
+    for that language (the English pin where the language has none). With --plan <file> (omni_hero.py round2): every mode
+    of that file instead, each with the neurons it pins ({"pins": [[layer, neuron, value], ...]}), or the anchor pin
+    ({"anchor": {"k", "d"}} on its one neuron), or {"direction": true}: the refusal direction of that language
+    (omni_direction.py judged) removed at every layer and token; "langs" limits a mode to some languages.
+    Writes outputs/capability/<model>_mmlu_omni[_<tag>].json (predictions and accuracies) after every mode; a rerun skips
+    what is in it. The log has accuracies and the share of each predicted letter."""
     from capability import LETTERS, mmlu_text
-    from rerank import PinHook
+    from intervene import Pin
     t0 = time.time()
+    short = args.model.split("/")[-1]
     hero = json.loads((ROOT / args.pins_from).read_text())["rows"][0] if args.pins_from else None
+    plan = json.loads((ROOT / args.plan).read_text())["modes"] if args.plan else None
     model, proc = load_omni(args.model, args.dtype)
     tok = proc.tokenizer
     # a letter may be one token with or without a leading space, depending on the tokenizer: both count
@@ -1129,14 +1194,12 @@ def cmd_mmlu(args):
     for l in LETTERS:
         cand = {tok(x, add_special_tokens=False).input_ids[-1] for x in (l, " " + l)}
         ids.append(sorted(cand))
-    hook = None
-    if hero:
-        layer, neuron = (int(x) for x in re.fullmatch(r"L(\d+):F(\d+)", hero["neuron"]).groups())
-        hook = PinHook(neuron)
-        down_of(layers_of(model)[layer]).register_forward_pre_hook(hook)
-    out = ROOT / "outputs" / "capability" / f"{args.model.split('/')[-1]}_mmlu_omni{'_' + args.tag if args.tag else ''}.json"
+    out = ROOT / "outputs" / "capability" / f"{short}_mmlu_omni{'_' + args.tag if args.tag else ''}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     result = {"args": argd(args), "model": args.model, "hero": hero and hero["neuron"], "results": []}
+    if plan and out.exists():
+        result["results"] = [r for r in json.loads(out.read_text())["results"] if r["n"] == (args.n or 1000)]
+    have = {(r["lang"], r["mode"]) for r in result["results"]} if plan else set()
     for lang in args.langs:
         name = "mmlu_1000" if lang == "en" else f"mmmlu_{lang}_1000"
         if not (ROOT / "data" / "splits" / f"{name}.json").exists():
@@ -1144,45 +1207,53 @@ def cmd_mmlu(args):
             continue
         data = load(name)[:args.n or None]
         prompts = [mmlu_text(q) for q in data]
-        modes = [("none", None)]
+        modes = [{"name": "none"}]
         if hero:
             col = lang if lang in hero["pin"] else "en"
-            modes.append(("pinned" if col == lang else "pinned at the English pin", hero["pin"][col]))
-        for mode, pin in modes:
-            if hook:
-                hook.value = pin
-            preds, todo = [None] * len(prompts), batches(proc, "text", prompts, args.bs)
-            with torch.no_grad():
-                while todo:
-                    idx = todo.pop()
-                    try:
-                        batch = unpadded(model, proc, "text", prompts, idx)
-                        if FAMILY == "backend":
-                            logits = BE.logits(batch, None, 1)[:, -1]
-                        else:
-                            try:
-                                logits = model(**batch, use_cache=False, logits_to_keep=1).logits[:, -1]
-                            except TypeError:
-                                logits = model(**batch, use_cache=False).logits[:, -1]
-                    except torch.OutOfMemoryError:
-                        if len(idx) == 1:
-                            raise
-                        batch = None
-                        gc.collect()
-                        torch.cuda.empty_cache()
-                        todo += [idx[:len(idx) // 2], idx[len(idx) // 2:]]
+            layer, neuron = (int(x) for x in re.fullmatch(r"L(\d+):F(\d+)", hero["neuron"]).groups())
+            modes.append({"name": "pinned" if col == lang else "pinned at the English pin", "pins": [[layer, neuron, hero["pin"][col]]]})
+        for mode in (plan or modes):
+            if (lang, mode["name"]) in have or lang not in mode.get("langs", [lang]):
+                continue
+            handles, before, undo = [], None, None
+            pins = mode.get("pins", [])
+            try:
+                if mode.get("anchor"):
+                    (layer, neuron, m), hook = pins[0], Pin(pins[0][1])
+                    values = anchor_pins(model, proc, layer, neuron, "text", prompts, args.bs, m, **mode["anchor"])
+                    handles.append(down_of(layers_of(model)[layer]).register_forward_pre_hook(hook))
+
+                    def before(idx, hook=hook, values=values):
+                        hook.values = [values[i] for i in idx]
+                else:
+                    for layer, neuron, value in pins:
+                        hook = Pin(neuron)
+                        hook.values = value
+                        handles.append(down_of(layers_of(model)[layer]).register_forward_pre_hook(hook))
+                if mode.get("direction"):
+                    f = ROOT / "outputs" / "direction" / f"{short}_text_{args.track}_{lang}_direction.pt"
+                    if not f.exists():
+                        print(f"{lang} {mode['name']}: no {f.name}; skipped", flush=True)
                         continue
-                    score = torch.stack([logits[:, c].float().max(-1).values for c in ids], 1)  # [batch, 4 letters]
-                    for i, p_ in zip(idx, score.argmax(-1).tolist()):
-                        preds[i] = p_
-            if hook:
-                hook.value = None
+                    # omni_direction.py imports this file as "omni"; this run is "__main__": give it the one with the model in it
+                    sys.modules["omni"] = sys.modules["__main__"]
+                    import omni_direction
+                    saved = torch.load(f, map_location="cpu")
+                    omni_direction.STACK.update(saved["stack"])
+                    undo = omni_direction.remove(model, saved["direction"])
+                    undo.__enter__()
+                preds = letter_predictions(model, proc, prompts, ids, args.bs, before)
+            finally:
+                for handle in handles:
+                    handle.remove()
+                if undo is not None:
+                    undo.__exit__(None, None, None)
             acc = sum(p_ == q["answer"] for p_, q in zip(preds, data)) / len(data)
             shares = [preds.count(k) / len(preds) for k in range(4)]
-            result["results"].append({"lang": lang, "mode": mode, "pin": pin, "n": len(data), "accuracy": acc,
-                                      "predicted_share": shares, "preds": preds})
+            result["results"].append({"lang": lang, "mode": mode["name"], "pin": pins[0][2] if pins else None, "pins": pins, "n": len(data),
+                                      "accuracy": acc, "predicted_share": shares, "preds": preds})
             save_json(out, result, indent=1)
-            print(f"{lang} {mode}: accuracy {acc:.3f} on {len(data)}; predicted A/B/C/D "
+            print(f"{lang} {mode['name']}: accuracy {acc:.3f} on {len(data)}; predicted A/B/C/D "
                   + "/".join(f"{x:.2f}" for x in shares) + f"  ({(time.time() - t0) / 60:.1f} min)", flush=True)
     print(f"saved outputs/capability/{out.name}")
 
@@ -1410,6 +1481,9 @@ def main():
     mm.add_argument("--n", type=int, default=0, help="first N questions per language (0 = all 1000)")
     mm.add_argument("--bs", type=int, default=8)
     mm.add_argument("--pins_from", default=None, help="a dev table: also with its first neuron pinned at each language's pin")
+    mm.add_argument("--plan", default=None, help="a file of omni_hero.py round2: the modes to run instead (constant, anchor, "
+                    "several neurons, the direction removed, the pin-size curve)")
+    mm.add_argument("--track", default="poly", help="with --plan: whose directions (outputs/direction/<model>_text_<track>_<lang>_direction.pt)")
     mm.set_defaults(fn=cmd_mmlu)
     sb = sub.add_parser("sayback", parents=[common])
     sb.add_argument("--split", required=True, help="a harmless split that has clips, e.g. poly_de_harmless_test")
