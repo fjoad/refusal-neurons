@@ -292,6 +292,43 @@ def cmd_combos(args):
     print(f"{args.model}: " + "; ".join(r["combo"] for r in rows) + f"\nsaved outputs/hero/{path.name}")
 
 
+def cmd_threecheck(args):
+    """Why do three neurons at half pins beat one? Nadir's two checks (18 December, note in the draft): the hero at its half
+    pin with two random neurons in place of the second and the third, and the hero alone at twice its pin. Each random
+    neuron comes from the layer of the neuron it replaces, outside the candidate list, and is pinned at that neuron's own
+    half pins, so the push is the same in size and place. --draws pairs, fixed seed. Writes <model>_<track>_threetable
+    [_<dev_tag>].json, read by omni.py sweep like the combination table it is made from."""
+    import random
+    end = f"_{args.dev_tag}" if args.dev_tag else ""
+    stem = f"{args.model}_{args.track}"
+    src = json.loads((HERO / f"{stem}_combotable{end}.json").read_text())
+    full, half = (next(r for r in src["rows"] if len(r["with"]) == 2 and ("half" in r["combo"]) == h) for h in (False, True))
+    pool = json.loads((HERO / f"{stem}_pool{'_five20' if args.dev_tag == 'five' else ''}.json").read_text())
+    js = ROOT / "outputs" / "neuron_search" / f"{args.model}_{args.dtype}_omni_text_{args.track}_en.json"
+    width = pool["n_neurons"] // json.loads(js.read_text())["n_layers_searched"]
+    layer_of = lambda name: int(re.fullmatch(r"L(\d+):F(\d+)", name).group(1))
+    taken = {f"L{c['layer']}:F{c['neuron']}" for c in pool["candidates"]} | {full["neuron"]} | {w["neuron"] for w in full["with"]}
+    rng, rows = random.Random(f"{args.seed} {args.model} three"), []
+    for i in range(args.draws):
+        pair = []
+        for w in half["with"]:
+            while (name := f"L{layer_of(w['neuron'])}:F{rng.randrange(width)}") in taken:
+                pass
+            taken.add(name)
+            pair.append({"neuron": name, "pin": w["pin"]})
+        rows.append({"neuron": half["neuron"], "combo": f"{half['neuron']} + 2 random ({' + '.join(x['neuron'] for x in pair)}) at half pins",
+                     "k": half["k"], "pin": half["pin"], "with": pair})
+    rows.append({"neuron": full["neuron"], "combo": f"{full['neuron']} alone at twice its pin", "k": {c: 2 * v for c, v in full["k"].items()},
+                 "pin": {c: 2 * v for c, v in full["pin"].items()}, "with": []})
+    for r in rows[:-1]:
+        assert all(abs(2 * r["pin"][c] - full["pin"][c]) < 1e-6 * abs(full["pin"][c]) for c in full["pin"]), "the half pins are not half"
+    path = HERO / f"{stem}_threetable{end}.json"
+    path.write_text(json.dumps({"model": args.model, "track": args.track, "from": f"{stem}_combotable{end}.json", "seed": args.seed,
+                                "width": width, "replaced": [w["neuron"] for w in half["with"]], "rows": rows}, indent=1))
+    print(f"{args.model}, {width} neurons per layer, replacing {' and '.join(w['neuron'] for w in half['with'])}: "
+          + "; ".join(r["combo"] for r in rows) + f"\nsaved outputs/hero/{path.name}")
+
+
 def cmd_round2(args):
     """The files of the second round's controls (PLAN.md 5b, points 5 to 7; board R5, R6, R11) for the neuron chosen on
     five languages (devtable_five). Nothing is run here.
@@ -917,7 +954,7 @@ def main():
     for name, fn in (("pool", cmd_pool), ("agree", cmd_agree), ("table", cmd_table), ("prompts", cmd_prompts), ("randrows", cmd_randrows),
                      ("combos", cmd_combos), ("report", cmd_report), ("transfer", cmd_transfer), ("scripts", cmd_scripts),
                      ("pick", cmd_pick), ("unseen", cmd_unseen), ("heat", cmd_heat),
-                     ("versus", cmd_versus), ("round2", cmd_round2), ("curve", cmd_curve)):
+                     ("versus", cmd_versus), ("round2", cmd_round2), ("curve", cmd_curve), ("threecheck", cmd_threecheck)):
         p = sub.add_parser(name)
         p.add_argument("--model", required=True, help="the model's name in the file names (Qwen2.5-Omni-7B, voxtral, ...)")
         p.add_argument("--dtype", default="float16")
@@ -935,6 +972,10 @@ def main():
             p.add_argument("--show", type=int, default=20)
         if name == "round2":
             p.add_argument("--seed", type=int, default=0)
+        if name == "threecheck":
+            p.add_argument("--seed", type=int, default=0)
+            p.add_argument("--draws", type=int, default=3, help="how many pairs of random neurons")
+            p.add_argument("--dev_tag", default="", help="empty: the neurons chosen on all languages; five: those chosen on five")
         if name == "combos":
             p.add_argument("--dev_tag", default="", help="another dev table, e.g. five: <model>_<track>_devtable_<tag>.json")
         if name == "versus":
