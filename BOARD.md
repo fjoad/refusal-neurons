@@ -208,6 +208,16 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-19 (01:15), Asim's side, for Faaiz: a check of Qwen3-Omni against your seven models (pipeline steps in
+  `logs/pipeline_<model>.txt` and output file kinds) found four things the seven all have and Qwen3-Omni lacked; all
+  submitted, unchanged steps: **R17** `threecheck` (514119 to 514122); **HarmBench and AdvBench in both voices**
+  `spoken_datasets` (514115 to 514118; clips complete, 63 and 100 per voice); **`compare`** with FIRST=26:57672 (the pool's
+  place 1), which includes the harm-category table `prompts256` Nadir asks for, the weak tables and the clean reports
+  (514123 to 514131; the two clean reports were made to wait for the spoken dataset jobs, since the step starts them with
+  no dependency); **E6.2** weights, Qwen3-Omni against Qwen3-30B-A3B, neurons 22:19255 22:40771 14:57672 26:57672
+  20:89529 (514132). Not run, as only a few of the seven have them: smallpin (3 of 7), combo_datasets (1 of 7), devx (4 of
+  7, the older layout).
+
 - 2026-12-19, Asim's side, for Faaiz: **Qwen3-Omni round 2 and the rest all done; 36 logs checked, no FAILED line.**
   **R1** (unseen 505785; K.1, 38 columns): L20:F89529 typed chosen 0.79, typed unseen 0.77 (lowest nl 0.61), spoken chosen
   0.83, spoken unseen 0.81 (lowest es.v2 0.69). The second neuron of the test, L22:F19255, is higher everywhere: typed
