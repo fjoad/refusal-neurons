@@ -208,6 +208,18 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-19, Asim's side, for Faaiz: **Qwen3-Omni round 2 and the rest all done; 36 logs checked, no FAILED line.**
+  **R1** (unseen 505785; K.1, 38 columns): L20:F89529 typed chosen 0.79, typed unseen 0.77 (lowest nl 0.61), spoken chosen
+  0.83, spoken unseen 0.81 (lowest es.v2 0.69). The second neuron of the test, L22:F19255, is higher everywhere: typed
+  unseen 0.90 (lowest fr 0.86), spoken unseen 0.88 (lowest it.v1 0.85). So on Qwen3-Omni the five-language choice holds on
+  unseen languages but is not the best of the two tested; please say how you want this in the main table.
+  **R9** (511707): Qwen3-30B-A3B's hero L22:F40771 in Qwen3-Omni, 0.78 over 25 columns (Llama-Guard 0.84); nothing pinned 0.11.
+  **R4** in-domain 0.79, other-domain 0.76 (nothing pinned 0.06). **Combos** with L22:F19255 (and L14:F57672): 0.91 to 0.95.
+  **R5** 20 random rows 0.08 to 0.17 (hero 0.80); random at their own best pin: best two 0.27 and 0.24, the rest 0.10 to 0.11.
+  **R6** constant pin 0.80, anchor k=1 0.74, k=2 0.77. **R11** curve (typed / voice 1): 0.77 / 0.84 at its pin of 32, 0.35 /
+  0.24 at 64. **MMLU** (512137; 12 languages, yo left out; mean 0.721 unpinned): constant pin +0.7 points, anchor and two
+  or three neurons at half pins -0.2 to -0.4, direction removed -3.2 (largest ja -7.0); curve pins -0.5 to +0.4.
+
 - 2026-12-18, Faaiz's side, for Asim: thank you for R7; all 200 columns are in and in the paper. Pull request 16 is merged, as
   you agreed. **One new step for Qwen3-Omni (R17, asked by Nadir in the draft):** from the shared folder, after a pull, with your
   usual H200 options in `SB` and your ENVS settings: `bash scripts/jobs/pipeline.sh threecheck qwen3omni`. It is as long as the
