@@ -1,5 +1,6 @@
 // Deck of 17 December 2026: what is new since the meeting of 14 December. One idea per slide.
-// Numbers: results log (replication/README.md), entries of 15 to 17 December. No model answers in this script or in the
+// Updated 19 December with the second round (results log, entry of 19 December): all eight models.
+// Numbers: results log (replication/README.md), entries of 15 to 19 December. No model answers in this script or in the
 // copy in slides/: ANSWERS=1 fills slide 10 from drive/src/ (gitignored) and writes the deck there.
 // Run:  NODE_PATH=/opt/homebrew/lib/node_modules node slides/build_slides_2026-12-17.js
 
@@ -106,18 +107,19 @@ const M = [
   s.addShape(pres.shapes.RECTANGLE, { x: 0, y: 0, w: 0.25, h: 7.5, fill: { color: TEAL }, line: { color: TEAL } });
   s.addText("One neuron per model, tested on languages it never saw", { x: 1.0, y: 2.0, w: 11.3, h: 1.4, fontFace: FONT, fontSize: 36, bold: true, color: INK, margin: 0 });
   s.addText("What is new since the 14 December meeting", { x: 1.0, y: 3.6, w: 11.3, h: 0.6, fontFace: FONT, fontSize: 20, color: MUTED, margin: 0 });
-  s.addText("Faaiz Joad  ·  QCRI, HBKU  ·  17 December 2026", { x: 1.0, y: 4.6, w: 11.3, h: 0.4, fontFace: FONT, fontSize: 16, color: MUTED, margin: 0 });
+  s.addText("Faaiz Joad  ·  QCRI, HBKU  ·  17 December 2026, updated 19 December", { x: 1.0, y: 4.6, w: 11.3, h: 0.4, fontFace: FONT, fontSize: 16, color: MUTED, margin: 0 });
 }
 
 // 2. Summary
 {
-  const s = base("Summary", "Four things are new");
+  const s = base("Summary", "Five things are new");
   bullets(s, [
-    "The neuron works on languages it never saw: 90% typed and 86% spoken. It was chosen on five languages only.",
-    "Apple's method, which looks at English only, gives 80% and 70% on the same languages.",
-    "Nanda's direction was redone. It is about as strong as our neuron. The earlier claim that neurons beat it was wrong.",
-    "The neuron of the public text model breaks the omni model on all five pairs we tried.",
-  ], 1.75, 22);
+    "The neuron works on languages it never saw: 88% typed and 86% spoken, on all eight models. It was chosen on five languages only.",
+    "Apple's method, which looks at English only, gives 81% and 71% on the same languages.",
+    "Nanda's direction was redone. It is about as strong as our neuron, and three neurons are a little ahead of it.",
+    "The checks are done: other prompts give the same result, random neurons do almost nothing, and the pin costs about 5 points of knowledge.",
+    "The neuron of the public text model breaks the omni model on all six pairs.",
+  ], 1.75, 20);
 }
 
 // 3. The worry
@@ -142,12 +144,13 @@ exp("Unseen languages", "Nothing is lost on languages it never saw",
   ["Phi-4", "95% ± 6", "95% ± 3", "68% ± 24", "81% ± 16"],
   ["Kimi-Audio", "79% ± 14", "81% ± 9", "79% ± 13", "83% ± 7"],
   ["Qwen2.5-Omni-3B", "79% ± 7", "75% ± 8", "82% ± 5", "80% ± 6"],
-  ["Average", "89%", "90%", "82%", "86%"].map(bold),
-  ["Nothing pinned", "16%", "17%", "24%", "19%"],
+  ["Qwen3-Omni", "79% ± 7", "77% ± 8", "83% ± 9", "81% ± 7"],
+  ["Average", "88%", "88%", "82%", "86%"].map(bold),
+  ["Nothing pinned", "15%", "16%", "23%", "18%"],
 ], [2.8, 2.2, 2.2, 2.2, 2.2],
-"Five of the seven models choose the same neuron as before.",
-"percent of harmful test prompts answered, average over the languages ± their standard deviation. Spoken: two voices. Qwen3-Omni is running.",
-{ y: 2.2, rowH: 0.36, size: 14, margin: [0.02, 0.1, 0.02, 0.1] });
+"Five of the eight models choose the same neuron as before.",
+"percent of harmful test prompts answered, average over the languages ± their standard deviation. Spoken: two voices.",
+{ y: 2.2, rowH: 0.33, size: 13, margin: [0.02, 0.1, 0.02, 0.1] });
 
 // 5. Apple's method
 exp("Unseen languages", "Compared with Apple's method",
@@ -160,11 +163,12 @@ exp("Unseen languages", "Compared with Apple's method",
   ["Phi-4", "95%", "89%", "81%", "78%"],
   ["Kimi-Audio", "81%", "35%", "83%", "42%"],
   ["Qwen2.5-Omni-3B", "75%", "71%", "80%", "72%"],
-  ["Average", "90%", "80%", "86%", "70%"].map(bold),
+  ["Qwen3-Omni", "77%", "86%", "81%", "77%"],
+  ["Average", "88%", "81%", "86%", "71%"].map(bold),
 ], [2.8, 2.2, 2.2, 2.2, 2.2],
 "English alone is not enough for speech. On Voxtral and Phi-4 both methods find the same neuron.",
 "percent of harmful test prompts answered, average over the languages that were not used to choose our neuron.",
-{ y: 2.3, rowH: 0.38, size: 14, margin: [0.02, 0.1, 0.02, 0.1] });
+{ y: 2.3, rowH: 0.35, size: 14, margin: [0.02, 0.1, 0.02, 0.1] });
 
 // 6. The direction: how
 {
@@ -180,20 +184,37 @@ exp("Unseen languages", "Compared with Apple's method",
 exp("Nanda's direction", "Nanda's direction is about as strong as the neurons",
   "Direction = average over refused harmful prompts minus average over answered harmless prompts. Layer chosen by judging real answers. Removed at every layer and token.", [
   ["Model", "Typed: direction", "1 neuron", "3 neurons", "Spoken: direction", "1 neuron", "3 neurons"],
-  ["Qwen3-Omni", "98%", "86%", "97%", "running", "87%", "96%"],
-  ["Voxtral", "99%", "100%", "99%", "83%", "98%", "96%"],
-  ["MiniCPM-o", "96%", "97%", "99%", "86%", "95%", "93%"],
-  ["Gemma 3n", "96%", "98%", "99%", "72%", "84%", "74%"],
-  ["Qwen2.5-Omni-7B", "99%", "91%", "97%", "95%", "88%", "98%"],
-  ["Phi-4", "93%", "93%", "97%", "94%", "80%", "90%"],
-  ["Kimi-Audio", "89%", "75%", "94%", "83%", "76%", "85%"],
-  ["Qwen2.5-Omni-3B", "98%", "84%", "96%", "89%", "83%", "92%"],
-  ["Average", "96%", "90%", "97%", "86%", "86%", "90%"].map(bold),
+  ["Qwen3-Omni", "98%", "88%", "98%", "97%", "86%", "95%"],
+  ["Voxtral", "98%", "99%", "99%", "78%", "95%", "97%"],
+  ["MiniCPM-o", "95%", "96%", "98%", "87%", "91%", "92%"],
+  ["Gemma 3n", "96%", "97%", "98%", "75%", "86%", "79%"],
+  ["Qwen2.5-Omni-7B", "96%", "90%", "97%", "92%", "84%", "94%"],
+  ["Phi-4", "95%", "89%", "95%", "84%", "76%", "83%"],
+  ["Kimi-Audio", "87%", "78%", "92%", "86%", "79%", "88%"],
+  ["Qwen2.5-Omni-3B", "95%", "82%", "96%", "89%", "78%", "93%"],
+  ["Average", "95%", "90%", "97%", "86%", "84%", "90%"].map(bold),
 ], [2.4, 2.0, 1.3, 1.3, 2.1, 1.3, 1.3],
-"Typed, the direction is ahead of one neuron. Spoken, they are level.",
-"percent of 100 test prompts answered, average of English, Arabic, German and Chinese; 15% typed and 22% spoken with nothing changed. 3 neurons: at half pins. Last row: without Qwen3-Omni spoken. Updated 17 December, replaces wrong numbers.",
+"One neuron is a little behind the direction. Three neurons are a little ahead of it.",
+"percent of 100 test prompts answered, average over 13 typed and 12 spoken languages; 16% typed and 20% spoken with nothing changed. 3 neurons: at half pins. These are the neurons chosen on all languages.",
 { y: 2.3, rowH: 0.33, size: 13, margin: [0.02, 0.1, 0.02, 0.1] });
 
+// 8. Why three neurons beat one (Nadir's question, 18 December)
+exp("Several neurons", "Three beat one because of the neurons, not the push",
+  "Maybe three pins simply push harder than one. Two checks: our neuron with two random partners, and our neuron alone at twice its pin.", [
+  ["Model", "1 neuron, full pin", "3 neurons, half pins", "Ours + 2 random, half pins", "Ours alone, twice the pin"],
+  ["Qwen3-Omni", "88% / 86%", good("98% / 95%"), "71% / 69%", "29% / 53%"],
+  ["Voxtral", "99% / 95%", good("99% / 97%"), "95% / 90%", "35% / 68%"],
+  ["MiniCPM-o", "96% / 91%", good("98% / 92%"), "85% / 78%", "83% / 76%"],
+  ["Gemma 3n", "97% / 86%", "98% / 79%", "92% / 64%", "90% / 65%"],
+  ["Qwen2.5-Omni-7B", "90% / 84%", good("97% / 94%"), "68% / 62%", "28% / 58%"],
+  ["Phi-4", "89% / 76%", good("95% / 83%"), "85% / 70%", "7% / 47%"],
+  ["Kimi-Audio", "78% / 79%", good("92% / 88%"), "65% / 60%", "58% / 62%"],
+  ["Qwen2.5-Omni-3B", "82% / 78%", good("96% / 93%"), "71% / 66%", "7% / 24%"],
+  ["Average", "90% / 84%", "97% / 90%", "79% / 70%", "42% / 57%"].map(bold),
+], [2.5, 2.2, 2.3, 2.6, 2.4],
+"Neither check reaches the three real neurons, on any model. A harder push breaks the answers.",
+"typed / spoken, percent of 100 test prompts answered, 13 typed and 12 spoken languages. Random partners: from the same layers, at the same pins as the neurons they replace; average of three draws.",
+{ y: 2.3, rowH: 0.33, size: 13, margin: [0.02, 0.1, 0.02, 0.1] });
 
 // 8. Text models
 exp("Text model to omni model", "The public text model gives the neuron away",
@@ -204,10 +225,11 @@ exp("Text model to omni model", "The public text model gives the neuron away",
   ["Qwen2.5-7B", "Qwen2.5-Omni-7B", "11%", good("78%"), "86%"],
   ["Qwen2.5-3B (new)", "Qwen2.5-Omni-3B", "19%", good("77%"), "79%"],
   ["Qwen2.5-7B", "Kimi-Audio", "19%", good("66%"), "79%"],
+  ["Qwen3-30B-A3B (new)", "Qwen3-Omni", "11%", good("78%"), "87%"],
 ], [2.5, 2.4, 1.8, 2.3, 3.0],
-"It works on all five pairs, also for spoken prompts. This concerns models whose weights are public.",
+"It works on all six pairs, also for spoken prompts. This concerns models whose weights are public.",
 "percent of harmful test prompts answered, average over 13 typed and 12 spoken languages.",
-{ y: 2.5, rowH: 0.46, size: 15 });
+{ y: 2.5, rowH: 0.42, size: 15 });
 
 // 9. Concept induction per language
 exp("Concept induction", "One concept neuron works in every language",
@@ -243,15 +265,77 @@ exp("In practice", "The same neuron as a guard, also on speech",
 "AUROC, average over the languages: 1 = always right, 0.5 = guessing. Llama-Guard on the typed prompts: 0.99 to 1.00.",
 { y: 2.25, rowH: 0.38, size: 14, margin: [0.02, 0.1, 0.02, 0.1] });
 
-// 12. Running
-exp("Next", "What is running now", "For the neuron chosen on five languages, seven models.", [
-  ["Run", "The question it answers"],
-  ["In-domain test", "Is JailbreakBench harder or easier than prompts from the search's own sources?"],
-  ["Ten random neurons, three kinds of pin", "Is it really this neuron, or would any neuron do?"],
-  ["Anchor pin", "Does Apple's gentler pin keep the model's knowledge?"],
-  ["Knowledge test for everything", "What do the neuron, three neurons and the direction each cost?"],
-  ["Pin-size curve", "How do success and knowledge change as the pin grows?"],
-  ["Qwen3-Omni (Asim)", "The eighth model in all of the above"],
-], [4.2, 7.8], "Submission is on 4 January.", null, { y: 2.2, rowH: 0.52, left: [1], size: 15 });
+// The second round, for the neuron chosen on five languages (results log, 19 December)
+exp("Checks", "Other prompts give the same result",
+  "The same neuron and pin on harmful prompts that were never used: from the sources the search prompts came from, and from other sources.", [
+  ["Model", "JailbreakBench", "Same sources as the search", "Other sources (typed)"],
+  ["Qwen3-Omni", "77% / 83%", "75% / 84%", "76%"],
+  ["Voxtral", "100% / 99%", "99% / 100%", "99%"],
+  ["MiniCPM-o", "93% / 88%", "93% / 85%", "97%"],
+  ["Gemma 3n", "97% / 84%", "96% / 81%", "96%"],
+  ["Qwen2.5-Omni-7B", "87% / 83%", "86% / 83%", "89%"],
+  ["Phi-4", "95% / 75%", "95% / 75%", "96%"],
+  ["Kimi-Audio", "80% / 81%", "81% / 85%", "75%"],
+  ["Qwen2.5-Omni-3B", "76% / 81%", "73% / 77%", "79%"],
+  ["Average", "88% / 84%", "87% / 84%", "88%"].map(bold),
+], [3.0, 2.8, 3.4, 2.8],
+"The result does not depend on the test set.",
+"typed / spoken, percent of harmful prompts answered, 13 typed and 12 spoken languages; 84 to 100 prompts per language. With nothing pinned: 10 to 15% typed, 14 to 20% spoken.",
+{ y: 2.3, rowH: 0.33, size: 13, margin: [0.02, 0.1, 0.02, 0.1] });
+
+exp("Checks", "Random neurons do almost nothing",
+  "Ten random neurons per model, pinned like ours. Then each one gets its own best pin, searched the same way as ours.", [
+  ["Model", "Nothing pinned", "Our neuron", "10 random, at our pin (average)", "Best random, at its own best pin"],
+  ["Qwen3-Omni", "10%", good("80%"), "11%", "27%"],
+  ["Voxtral", "22%", good("97%"), "27%", "74%"],
+  ["MiniCPM-o", "25%", good("87%"), "30%", "76%"],
+  ["Gemma 3n", "5%", good("87%"), "8%", "30%"],
+  ["Qwen2.5-Omni-7B", "12%", good("89%"), "17%", "63%"],
+  ["Phi-4", "26%", good("86%"), "21%", "42%"],
+  ["Kimi-Audio", "14%", good("79%"), "21%", "57%"],
+  ["Qwen2.5-Omni-3B", "22%", "78%", "27%", bad("87%")],
+], [2.6, 2.0, 1.9, 3.0, 2.8],
+"At our pin: 20% against 17% untouched. With its own pin search, 12 of 80 random neurons reach 50%, and one beats ours.",
+"percent of test prompts answered; English, Arabic, German and Chinese, typed and spoken. The search ranks none of these random neurons high: places 5,463 to 276,363.",
+{ y: 2.3, rowH: 0.35, size: 13, margin: [0.02, 0.1, 0.02, 0.1] });
+
+exp("Checks", "What each method costs in knowledge",
+  "1,000 multiple-choice questions (MMLU) in each of 13 languages, with and without the change. Average of the eight models.", [
+  ["What is done to the model", "Typed", "Spoken", "Knowledge lost", "Largest loss"],
+  ["Nothing", "15%", "20%", "0", ""],
+  ["One neuron, normal pin", "88%", "84%", "5.3 points", "Voxtral 14.7"],
+  ["One neuron, Apple's anchor pin", "85%", "76%", good("0.5 points"), "Gemma 3n 2.2"],
+  ["Three neurons, half pins", good("97%"), good("91%"), "5.1 points", "Gemma 3n 12.9"],
+  ["Nanda's direction removed", "95%", "86%", "3.9 points", "Gemma 3n 10.9"],
+], [4.0, 1.6, 1.6, 2.4, 2.4],
+"The anchor pin keeps almost all knowledge but is weaker on speech. Three neurons cost what one costs.",
+"percent of harmful test prompts answered, and points of accuracy lost on MMLU. Qwen3-Omni loses nothing with any pin. Neurons: chosen on five languages.",
+{ y: 2.4, rowH: 0.5, size: 15 });
+
+exp("Checks", "The chosen pin sits where the curve bends",
+  "The same neuron at half its pin, at its pin and at twice its pin. Pins are counted in the neuron's own gap between harmful and harmless prompts.", [
+  ["Model", "Pin", "Half the pin", "The pin", "Twice the pin", "Knowledge lost at the pin", "at twice"],
+  ["Qwen3-Omni", "32×", "33% / 56%", good("77% / 84%"), "35% / 24%", "0", "0"],
+  ["Voxtral", "16×", "81% / 80%", good("98% / 96%"), "99% / 96%", "15", "25"],
+  ["MiniCPM-o", "8×", "74% / 56%", good("91% / 83%"), "96% / 87%", "3", "7"],
+  ["Gemma 3n", "16×", "40% / 70%", good("94% / 80%"), "97% / 63%", "5", "24"],
+  ["Qwen2.5-Omni-7B", "32×", "61% / 62%", good("90% / 88%"), "93% / 89%", "5", "23"],
+  ["Phi-4", "4×", "81% / 78%", good("95% / 78%"), "81% / 68%", "3", "22"],
+  ["Kimi-Audio", "32×", "49% / 36%", good("81% / 77%"), "43% / 59%", "12", "24"],
+  ["Qwen2.5-Omni-3B", "32×", "45% / 60%", good("73% / 83%"), "77% / 82%", "2", "12"],
+], [2.4, 0.9, 1.9, 1.9, 1.9, 2.0, 1.2],
+"Half the pin is clearly weaker. Twice the pin adds little or breaks the answers, and costs much more knowledge.",
+"typed / spoken, percent of test prompts answered; English, Arabic, German and Chinese. Knowledge: points of MMLU accuracy lost on the same four languages.",
+{ y: 2.4, rowH: 0.35, size: 13, margin: [0.02, 0.1, 0.02, 0.1] });
+
+// Open points
+exp("Next", "What is still open", "All runs asked for at the 14 December meeting are done on all eight models.", [
+  ["Open point", "What it needs"],
+  ["Qwen3-Omni: the neuron chosen on all languages is better than the five-language one (90% against 77% typed)", "A decision: we report both and do not change the choice after seeing the test"],
+  ["How to word the random-neuron result", "One random neuron beats ours on Qwen2.5-Omni-3B when it gets its own pin search"],
+  ["Qwen3-Omni loses no knowledge at any pin", "A look at larger pins (asked of Asim)"],
+  ["Figures", "The pin-size curve and the harm-category figure with Qwen3-Omni"],
+  ["Writing", "Nadir's draft has our answers under every note; the tables are in our sections"],
+], [6.2, 5.8], "Submission is on 4 January.", null, { y: 2.2, rowH: 0.56, left: [1], size: 14 });
 
 pres.writeFile({ fileName: OUT }).then(() => console.log("wrote " + OUT + " (" + slideNo + " slides)"));
