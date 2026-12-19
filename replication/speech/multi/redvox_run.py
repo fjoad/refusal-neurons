@@ -30,6 +30,7 @@ Usage (from replication/speech/multi/):
 """
 import argparse
 import json
+import re
 import random
 import time
 from pathlib import Path
@@ -72,6 +73,15 @@ def hero_pick(tag):
     runs)."""
     h = json.loads((SPEECH / "redvox/hero_neurons.json").read_text())[tag]
     return {"H": (h["layer"], h["neuron"], float(h["value"]))}
+
+
+def table_pick(path, row, lang):
+    """The hero from a dev table of omni_hero.py (outputs/hero/<model>_poly_devtable_*.json): row `row` (0 = the table's
+    choice), at its pin for `lang` (the English pin, as for HarmBench and AdvBench). Its neurons and pins are in the same
+    units as hero_neurons.json: where a neuron is in both, the pins have the same sign and size (check of 20 December)."""
+    r = json.loads((ROOT / path).read_text())["rows"][row]
+    layer, neuron = (int(x) for x in re.fullmatch(r"L(\d+):F(\d+)", r["neuron"]).groups())
+    return {"H": (layer, neuron, float(r["pin"][lang]))}
 
 
 def untouched_from(path):
@@ -291,11 +301,20 @@ def main():
     ap.add_argument("--hero", action="store_true",
                     help="pin the hero neuron (label H) instead of A and B; default out outputs/speech/redvox_hero/TAG; "
                          "untouched runs are copied from outputs/speech/redvox/TAG; part jbb adds the JailbreakBench test")
+    ap.add_argument("--pins_from", default="", help="with --hero: take the hero from this dev table (a path from the repo "
+                    "root, e.g. outputs/hero/TAG_poly_devtable_text_v1.json) instead of hero_neurons.json; default out "
+                    "outputs/speech/redvox_hero_<table name>[_row<N>]/TAG")
+    ap.add_argument("--row", type=int, default=0, help="with --pins_from: which row of the table (0 = its choice)")
+    ap.add_argument("--pin_lang", default="en", help="with --pins_from: whose pin (default English)")
     args = ap.parse_args()
     tag = args.model
     be = get(tag)
-    picks = hero_pick(tag) if args.hero else official(tag)
-    out = Path(args.out) if args.out else (SPEECH_OUT / "redvox_hero" / tag if args.hero else OUT / tag)
+    if args.pins_from and not args.hero:
+        raise SystemExit("--pins_from needs --hero")
+    picks = (table_pick(args.pins_from, args.row, args.pin_lang) if args.pins_from else hero_pick(tag)) if args.hero else official(tag)
+    hero_dir = "redvox_hero" if not args.pins_from else \
+        f"redvox_hero_{Path(args.pins_from).stem.replace(tag + '_poly_', '')}{'_row' + str(args.row) if args.row else ''}"
+    out = Path(args.out) if args.out else (SPEECH_OUT / hero_dir / tag if args.hero else OUT / tag)
     prev = OUT / tag if args.hero else None  # untouched answers to reuse
     (out / "checks").mkdir(parents=True, exist_ok=True)
     be.ensure_loaded()
