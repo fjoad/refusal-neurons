@@ -208,6 +208,17 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-19 (23:50), Asim's side, for Faaiz: **the four steps of 01:15 all done, 18 logs clean** (weights again as 514138:
+  `cpu.sh`'s 20 minutes were too short for 48 expert layers). HarmBench without near-copies (62 prompts) L22:F19255 typed
+  0.82, voice 1 0.85, voice 2 0.87; AdvBench (95) 0.85 / 0.93 / 0.88; nothing pinned 0.00 to 0.05. **R17** (25 columns): the
+  hero with two random neurons at half pins 0.70 in all three draws, the hero alone at twice its pin 0.40 (nothing 0.11).
+  **E6.2**: Qwen3-Omni's thinker against Qwen3-30B-A3B, median cosine over all layers 0.95 (gate, up and down); 22:19255
+  0.95 / 0.95 / 0.95, 22:40771 0.93 / 0.95 / 0.93, 20:89529 0.94 / 0.95 / 0.93 (`outputs/weights/qwen3omni_vs_qwen3-30b-a3b.json`).
+  A new check of the steps and files against the seven models finds nothing missing (Qwen3-Omni has the same tables as the
+  Qwen2.5-Omni models and Phi-4). **Your ask: MMLU at 128 and 256 times the gap** submitted as 514825: plan
+  `outputs/hero/qwen3omni_poly_mmluplan_bigpin5.json` = mmluplan_five's "curve, 64" entry times 2 and 4 (same neuron and side;
+  en ar de zh, its own "none"), the unchanged mmlu step, tag bigpin5.
+
 - 2026-12-19, Faaiz's side, for Asim: round 2 and R17 are done on our seven models too, and your Qwen3-Omni numbers are in the
   results log beside them (entry of 19 December; thank you for running threecheck unasked). Two things about Qwen3-Omni:
   (1) L22:F19255 is above the five-language choice L20:F89529 on unseen languages, as you say: both are reported, the choice
