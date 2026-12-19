@@ -650,6 +650,22 @@ Done this way the direction is about as strong as the neurons. We tested it on a
 
 **Compared with Apple's way.** Apple searches in English only. Their way gives 80% typed and 70% spoken on the same unseen languages. It misses most on speech.
 
+## 8p. The second round of checks (19 December)
+
+All of this is for the neuron chosen on five languages, on all eight models. Numbers are "typed / spoken".
+
+**Does it only work on JailbreakBench?** No. On PolyRefuse prompts that were never used, from the same sources as the search prompts, the model answers 87% / 84% of harmful requests with the neuron pinned. On JailbreakBench it is 88% / 84%.
+
+**Is the neuron special, or would any neuron do?** We pinned ten random neurons per model. At our neuron's pin they do almost nothing: 20% against 17% for the untouched model. But when each random neuron gets its own best pin, found the same way as ours, 12 of the 80 reach 50% or more, and one (on Qwen2.5-Omni-3B) is even better than our neuron. So the honest claim is not "no other neuron can do this". It is "the search finds a neuron that does this without having to try pins on every neuron, and on seven of eight models it is far stronger than any random one".
+
+**What does the pin cost?** We ask 1,000 school-style multiple-choice questions (MMLU) in each of 13 languages. One neuron at its normal pin loses 5.3 points on average, but very unevenly: almost 15 on Voxtral, none on Qwen3-Omni. Three neurons at half pins lose 5.1 points and removing Nanda's direction loses 3.9.
+
+**The gentler "anchor" pin.** Instead of one fixed value, the pin depends on the prompt. It loses only half a point of knowledge and still works on typed prompts (85%), but it is weaker on speech (76% against 84%).
+
+**How hard should the pin push?** We tried eight sizes. The size the method picked is where the curve bends: half of it is clearly weaker, and twice it adds nothing or starts to break the answers.
+
+**Why do three neurons beat one?** (Nadir's question.) Not because three pushes are stronger than one. Our neuron with two random partners gives 79% / 70%, and our neuron alone at twice its pin gives 42% / 57%. The three real neurons give 97% / 90%. So the gain comes from which neurons they are.
+
 ## 9. Caveats
 - English answers have one judge (Llama-Guard-3), which doesn't check that answers make sense. Arabic answers have two that agree (Qwen3Guard, and Llama-Guard on a translation).
 - Capability is measured on subsets of MMLU and GSM8K.

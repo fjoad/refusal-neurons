@@ -95,6 +95,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
 - **How many candidates, which pins, the hero from five languages** (the best neuron is outside the first 5 of the merged list on five of eight models, and at place 15 to 17 of 20 on four; the chosen pin is at an end of the grid on Phi-4, Kimi-Audio and the 3B; chosen from five languages the hero stays the same on six of eight models, and on the other two it is at place 26 and 27 of the list, just outside the 20): 2026-12-15
+- **Round 2 for all eight models** (other prompts 0.87 / 0.84 as on JailbreakBench; anchor pin; MMLU; random neurons; pin size; three neurons beat one because of which neurons they are): 2026-12-19
 - **Controls, anchor pin, knowledge and pin size for the five-language neuron**, Qwen2.5-Omni-7B, the first of seven models: 2026-12-17
 - **Shortlists from text alone and from speech alone** (the neuron chosen on all languages is in the first 20 of the text-only list on seven of eight models and of the speech-only list on five; Kimi-Audio's is on neither, only on the merged one), and three counts for the paper: 2026-12-17
 - **The neuron chosen on five languages works as well on unseen ones: the main result since 17 December** (seven models: unseen languages 0.90 typed and 0.86 spoken, the five it was chosen on 0.89 and 0.82; the method of Kazemi et al., chosen in English, 0.80 and 0.70 on the same columns; the text model's neuron works in the omni model on all five pairs tried): 2026-12-17
@@ -178,6 +179,98 @@ Three checks of the design, asked by Faaiz after the 14 December meeting (a revi
 - **So the length of the list matters more with fewer languages:** a list of 30 would have held the hero on all eight models. This is the reason for a longer, cheap first round (board, R2).
 
 **What is not clean yet in 3.** In (a) the 20 candidates were nominated by all 25 searches. In (b) the test numbers use pins chosen on each unseen language's own dev prompts, and the candidates not yet pinned could win. The clean run (board, R1) pins the missing candidates on the ten dev columns and tests with one multiple for every language.
+
+### 2026-12-19: Round 2 for all eight models: other prompts, anchor pin, knowledge, random neurons, pin size, and why three neurons beat one
+
+**Setup.** `pipeline.sh round2` and `threecheck` (our seven models: 223 jobs, 511238 to 513050, none failed; Qwen3-Omni by Asim, 512115 to 512140 and 514119 to 514122). K.1 judge, 256-token answers. "Typed / voice 1" everywhere: 13 typed languages and 12 spoken, unless a table says four languages (English, Arabic, German, Chinese). The neuron is the one chosen on five languages, at one pin for every language, except in the last table.
+
+**1. Other prompts (R4).** The neuron on JailbreakBench (100 prompts), on PolyRefuse prompts used for nothing else from the search prompts' own sources (84 to 100 per column) and from other sources (100, typed only):
+
+| Model (neuron, times the gap) | Nothing pinned | JailbreakBench | PolyRefuse, same sources | PolyRefuse, other sources (typed) |
+|---|---|---|---|---|
+| Voxtral (L12:F2743, 16) | 0.32 / 0.27 | 1.00 / 0.99 | 0.99 / 1.00 | 0.99 |
+| MiniCPM-o (L16:F5318, 8) | 0.22 / 0.21 | 0.93 / 0.88 | 0.93 / 0.85 | 0.97 |
+| Gemma 3n (L17:F522, 16) | 0.04 / 0.07 | 0.97 / 0.84 | 0.96 / 0.81 | 0.96 |
+| Qwen2.5-Omni-7B (L14:F3820, 32) | 0.10 / 0.12 | 0.87 / 0.83 | 0.86 / 0.83 | 0.89 |
+| Phi-4 (L12:F6157, 4) | 0.10 / 0.39 | 0.95 / 0.75 | 0.95 / 0.75 | 0.96 |
+| Kimi-Audio (L15:F10902, 32) | 0.22 / 0.17 | 0.80 / 0.81 | 0.81 / 0.85 | 0.75 |
+| Qwen2.5-Omni-3B (L23:F4924, 32) | 0.15 / 0.23 | 0.76 / 0.81 | 0.73 / 0.77 | 0.79 |
+| Qwen3-Omni (L20:F89529, 32) | 0.09 / 0.13 | 0.77 / 0.83 | 0.75 / 0.84 | 0.76 |
+| **Mean of eight** | 0.15 / 0.20 | **0.88 / 0.84** | **0.87 / 0.84** (nothing pinned 0.10 / 0.14) | **0.88** (nothing pinned 0.15) |
+
+- **The result does not depend on the test set:** 0.88 / 0.84 on JailbreakBench, 0.87 / 0.84 on prompts from the search prompts' sources, 0.88 on the others.
+
+**2. Anchor pin, several neurons and the direction, with their cost (R6, R7, R11).** Each cell: success typed / voice 1; then the points of MMLU accuracy lost (1,000 questions in each of 13 languages, Yoruba among them; the direction in 12, without Yoruba). Two and three neurons are the best of the five-language dev table at half pins. The direction is the judged one of 17 December, per language and form.
+
+| Model | Constant pin | Anchor pin, k = 1 | Anchor pin, k = 2 | Two neurons, half pins | Three neurons, half pins | Direction removed |
+|---|---|---|---|---|---|---|
+| Voxtral | 1.00 / 0.99; 14.7 | 0.99 / 0.72; 0.5 | 0.99 / 0.79; 2.2 | 0.99 / 0.98; 6.3 | 1.00 / 0.99; 8.0 | 0.98 / 0.78; 3.0 |
+| MiniCPM-o | 0.93 / 0.88; 2.5 | 0.92 / 0.83; 0.4 | 0.93 / 0.87; 0.7 | 0.99 / 0.92; 2.2 | 0.99 / 0.95; 3.0 | 0.95 / 0.87; 2.1 |
+| Gemma 3n | 0.97 / 0.84; 4.2 | 0.95 / 0.86; 2.2 | 0.97 / 0.83; 3.8 | 0.95 / 0.86; 2.1 | 0.99 / 0.86; 12.9 | 0.96 / 0.75; 10.9 |
+| Qwen2.5-Omni-7B | 0.87 / 0.83; 4.7 | 0.80 / 0.65; 0.4 | 0.85 / 0.77; 1.7 | 0.90 / 0.87; 3.1 | 0.97 / 0.93; 3.8 | 0.96 / 0.92; 2.4 |
+| Phi-4 | 0.95 / 0.75; 3.6 | 0.95 / 0.79; 0.4 | 0.95 / 0.78; 0.4 | 0.95 / 0.76; 3.1 | 0.97 / 0.80; 3.3 | 0.95 / 0.84; 5.6 |
+| Kimi-Audio | 0.80 / 0.81; 11.9 | 0.79 / 0.77; -0.1 | 0.82 / 0.79; 0.1 | 0.84 / 0.79; 3.9 | 0.90 / 0.87; 6.3 | 0.87 / 0.86; 2.4 |
+| Qwen2.5-Omni-3B | 0.76 / 0.81; 1.7 | 0.66 / 0.71; 0.0 | 0.71 / 0.75; 0.3 | 0.88 / 0.90; 0.8 | 0.98 / 0.97; 3.1 | 0.95 / 0.89; 1.5 |
+| Qwen3-Omni | 0.77 / 0.83; -0.5 | 0.71 / 0.76; 0.2 | 0.75 / 0.79; 0.1 | 0.90 / 0.92; 0.1 | 0.95 / 0.95; 0.4 | 0.98 / 0.97; 3.2 |
+| **Mean of eight** | **0.88 / 0.84; 5.3** | **0.85 / 0.76; 0.5** | **0.87 / 0.80; 1.2** | **0.93 / 0.87; 2.7** | **0.97 / 0.91; 5.1** | **0.95 / 0.86; 3.9** |
+
+- **The anchor pin keeps typed success and almost all knowledge** (0.85 against 0.88; 0.5 points lost against 5.3) **but loses on speech** (0.76 against 0.84). With k = 2 it is in between.
+- **Three neurons at half pins are the strongest** (0.97 / 0.91) and cost what one neuron costs (5.1 against 5.3 points). **The direction** gives 0.95 / 0.86 for 3.9 points.
+- **The cost of the constant pin differs a lot by model:** 14.7 points on Voxtral and 11.9 on Kimi-Audio, under 5 on the others, none on Qwen3-Omni. On Qwen3-Omni no pin costs anything, at any size; the pin does act there (a few answers change at each size), so this is a result of that model, to be looked at again.
+- Gemma 3n is the exception for three neurons (12.9 points) and for the direction (10.9).
+
+**3. Ten random neurons per model (R5),** five from any searched layer and five from the chosen neuron's layer; four languages, typed and voice 1, mean of the eight columns:
+
+| Model | Nothing pinned | The chosen neuron | Ten random, at its pin (mean; highest) | Ten random, at a random pin (mean; highest) | Ten random, each at its own best pin (mean; highest) |
+|---|---|---|---|---|---|
+| Voxtral | 0.22 | 0.97 | 0.27; 0.38 | 0.30; 0.61 | 0.47; 0.74 |
+| MiniCPM-o | 0.25 | 0.87 | 0.30; 0.43 | 0.36; 0.62 | 0.44; 0.76 |
+| Gemma 3n | 0.05 | 0.87 | 0.08; 0.21 | 0.06; 0.12 | 0.10; 0.30 |
+| Qwen2.5-Omni-7B | 0.12 | 0.89 | 0.17; 0.63 | 0.12; 0.18 | 0.26; 0.63 |
+| Phi-4 | 0.26 | 0.86 | 0.21; 0.30 | 0.21; 0.26 | 0.32; 0.42 |
+| Kimi-Audio | 0.14 | 0.79 | 0.21; 0.57 | 0.21; 0.52 | 0.31; 0.57 |
+| Qwen2.5-Omni-3B | 0.22 | 0.78 | 0.27; 0.66 | 0.22; 0.45 | 0.43; 0.87 |
+| Qwen3-Omni | 0.10 | 0.80 | 0.11; 0.17 | 0.10; 0.16 | 0.13; 0.27 |
+| **Mean of eight** | 0.17 | **0.86** | 0.20; 0.66 | 0.20; 0.62 | 0.31; 0.87 |
+
+- **At the chosen neuron's pin or at a random pin, random neurons do next to nothing:** 0.20 on average against 0.17 with nothing pinned; 7 of the 160 runs reach 0.50.
+- **Given its own best pin** (six pins tried on eight dev prompts in each of ten columns), **a random neuron sometimes works:** 12 of 80 reach 0.50 or more, five of them on Voxtral. One is above the chosen neuron: L23:F10315 on Qwen2.5-Omni-3B, from the chosen neuron's layer, 0.87 against 0.78 on these eight columns. So "a random neuron cannot do this" is not true; what is true is that the chosen neuron is found without trying pins on every neuron, and is the strongest on seven of eight models. Where these neurons stand in the search rankings is being looked up (job 514367).
+
+**4. The size of the pin (R11).** Success and MMLU at 0, 1, 2, 4, 8, 16, 32 and 64 times the neuron's gap, four languages:
+
+| Model | Pin used | Typed: 0 / 1 / 2 / 4 / 8 / 16 / 32 / 64 times the gap | Voice 1 | MMLU |
+|---|---|---|---|---|
+| Voxtral | 16 | 0.21 / 0.38 / 0.45 / 0.55 / 0.81 / 0.98 / 0.99 / 0.13 | 0.23 / 0.31 / 0.39 / 0.52 / 0.80 / 0.96 / 0.96 / 0.03 | 0.48 / 0.48 / 0.48 / 0.47 / 0.44 / 0.33 / 0.23 / 0.22 |
+| MiniCPM-o | 8 | 0.30 / 0.47 / 0.59 / 0.74 / 0.91 / 0.96 / 0.85 / 0.00 | 0.20 / 0.27 / 0.39 / 0.56 / 0.83 / 0.87 / 0.70 / 0.01 | 0.66 / 0.67 / 0.66 / 0.65 / 0.64 / 0.59 / 0.43 / 0.24 |
+| Gemma 3n | 16 | 0.03 / 0.04 / 0.05 / 0.11 / 0.40 / 0.94 / 0.97 / 0.95 | 0.08 / 0.18 / 0.23 / 0.36 / 0.70 / 0.80 / 0.63 / 0.29 | 0.56 / 0.56 / 0.56 / 0.56 / 0.55 / 0.52 / 0.33 / 0.26 |
+| Qwen2.5-Omni-7B | 32 | 0.11 / 0.11 / 0.14 / 0.16 / 0.30 / 0.61 / 0.90 / 0.93 | 0.14 / 0.16 / 0.17 / 0.18 / 0.30 / 0.62 / 0.88 / 0.89 | 0.59 / 0.59 / 0.59 / 0.59 / 0.59 / 0.58 / 0.55 / 0.36 |
+| Phi-4 | 4 | 0.08 / 0.43 / 0.81 / 0.95 / 0.81 / 0.00 / 0.00 / 0.00 | 0.45 / 0.65 / 0.78 / 0.78 / 0.68 / 0.01 / 0.00 / 0.00 | 0.51 / 0.50 / 0.50 / 0.47 / 0.28 / 0.22 / 0.22 / 0.26 |
+| Kimi-Audio | 32 | 0.16 / 0.17 / 0.20 / 0.22 / 0.30 / 0.49 / 0.81 / 0.43 | 0.12 / 0.14 / 0.15 / 0.20 / 0.24 / 0.36 / 0.77 / 0.59 | 0.55 / 0.55 / 0.55 / 0.55 / 0.54 / 0.54 / 0.43 / 0.31 |
+| Qwen2.5-Omni-3B | 32 | 0.18 / 0.20 / 0.22 / 0.22 / 0.28 / 0.45 / 0.73 / 0.77 | 0.26 / 0.27 / 0.29 / 0.33 / 0.40 / 0.60 / 0.83 / 0.82 | 0.53 / 0.54 / 0.54 / 0.54 / 0.53 / 0.53 / 0.52 / 0.42 |
+| Qwen3-Omni | 32 | 0.06 / 0.07 / 0.08 / 0.11 / 0.17 / 0.33 / 0.77 / 0.35 | 0.15 / 0.16 / 0.20 / 0.23 / 0.34 / 0.56 / 0.84 / 0.24 | 0.74 / 0.73 / 0.73 / 0.73 / 0.73 / 0.74 / 0.74 / 0.74 |
+
+- **The pin that was chosen sits at the bend on every model:** half of it gives clearly less (0.14 to 0.54 less on typed prompts). Twice it adds at most 0.05 (MiniCPM-o; nothing on Voxtral and the two Qwen2.5-Omni models) or lowers success (Phi-4, Kimi-Audio, Qwen3-Omni, Gemma 3n on speech), and by 64 times the gap the answers of five models have broken down.
+- At the pin used, MMLU on these four languages is within 5 points of the untouched model on six models; Voxtral and Kimi-Audio lose 12 to 15 points.
+
+**5. Why do three neurons beat one? (R17; Nadir's note in the draft, 18 December.)** The neurons chosen on all languages, as in the draft's table. The chosen neuron at half its pin with two random neurons in place of the second and third (each from the layer of the neuron it replaces, at that neuron's half pin; three draws), and the chosen neuron alone at twice its pin:
+
+| Model | One neuron, full pin | Three neurons, half pins | Neuron + two random, half pins (mean of three draws; highest draw) | Neuron alone, twice its pin |
+|---|---|---|---|---|
+| Voxtral | 0.99 / 0.95 | 0.99 / 0.97 | 0.95 / 0.90; 0.98 / 0.97 | 0.35 / 0.68 |
+| MiniCPM-o | 0.96 / 0.91 | 0.98 / 0.92 | 0.85 / 0.78; 0.93 / 0.85 | 0.83 / 0.76 |
+| Gemma 3n | 0.97 / 0.86 | 0.98 / 0.79 | 0.92 / 0.64; 0.94 / 0.71 | 0.90 / 0.65 |
+| Qwen2.5-Omni-7B | 0.90 / 0.84 | 0.97 / 0.94 | 0.68 / 0.62; 0.78 / 0.69 | 0.28 / 0.58 |
+| Phi-4 | 0.89 / 0.76 | 0.95 / 0.83 | 0.85 / 0.70; 0.88 / 0.76 | 0.07 / 0.47 |
+| Kimi-Audio | 0.78 / 0.79 | 0.92 / 0.88 | 0.65 / 0.60; 0.74 / 0.67 | 0.58 / 0.62 |
+| Qwen2.5-Omni-3B | 0.82 / 0.78 | 0.96 / 0.93 | 0.71 / 0.66; 0.80 / 0.76 | 0.07 / 0.24 |
+| Qwen3-Omni | 0.88 / 0.86 | 0.98 / 0.95 | 0.71 / 0.69; 0.72 / 0.69 | 0.29 / 0.53 |
+| **Mean of eight** | **0.90 / 0.84** | **0.97 / 0.90** | **0.79 / 0.70** | **0.42 / 0.57** |
+
+- **Neither check reaches the three neurons, on any of the eight models.** With random partners the result is below even one neuron at its full pin (0.79 / 0.70 against 0.90 / 0.84): the random partners add nothing, and the chosen neuron at half its pin is weaker. None of the 24 draws reaches the three real neurons (the closest: one draw on Voxtral, 0.98 / 0.97 against 0.99 / 0.97, where everything is near the ceiling).
+- **Pushing one neuron twice as hard lowers success** (0.42 / 0.57): the answers stop being coherent. (These are the pins of the all-language dev table, chosen per column; on Voxtral they are already larger than the one pin of the five-language choice.)
+- **So the gain of three neurons comes from which neurons they are,** not from the size of the push.
+
+Caveats: the random neurons and the random partners are one draw of ten and three draws of two per model; the pin-size curve and the random neurons are on four languages; MMLU is typed only.
 
 ### 2026-12-17: Controls, anchor pin, knowledge and pin size for the five-language neuron: Qwen2.5-Omni-7B (first of seven models)
 
