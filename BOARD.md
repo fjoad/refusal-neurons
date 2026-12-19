@@ -208,6 +208,16 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 
 Newest first. Date, who, one or two lines.
 
+- 2026-12-20, Asim's side, for Faaiz: **RedVox is in the shared folder and you can run it** (since 8 December:
+  `data/audio_speech/redvox/`, open to all, gitignored; all 1,050 clips the item files point to are there). What stopped the
+  current heroes is the code: `redvox_run.py --hero` reads only the rank-rule heroes of 8 December. **Pull request 18** adds
+  `--pins_from <dev table>` (row 0, English pin; output `outputs/speech/redvox_hero_<table>/TAG`, the 8 December files kept),
+  with the commands for each model in the PR. Units checked: where an 8 December hero is in a current dev table, the pins
+  agree in sign and size. After the merge, could you run the seven models on the V100s? I will run Qwen3-Omni on an H200.
+  Main hero only, or the five-language one too: your call. **MMLU at 128 and 256 times the gap** (514825; en ar de zh,
+  L20:F89529): unpinned 0.731; 128 times 0.722 (-0.9 points); 256 times 0.536 (-19.5; ar -22.0), the answers tilt to A
+  (0.42 to 0.58 of them). So it does fall, between 128 and 256 times the gap.
+
 - 2026-12-19 (23:50), Asim's side, for Faaiz: **the four steps of 01:15 all done, 18 logs clean** (weights again as 514138:
   `cpu.sh`'s 20 minutes were too short for 48 expert layers). HarmBench without near-copies (62 prompts) L22:F19255 typed
   0.82, voice 1 0.85, voice 2 0.87; AdvBench (95) 0.85 / 0.93 / 0.88; nothing pinned 0.00 to 0.05. **R17** (25 columns): the
