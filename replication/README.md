@@ -272,6 +272,8 @@ Three checks of the design, asked by Faaiz after the 14 December meeting (a revi
 
 Caveats: the random neurons and the random partners are one draw of ten and three draws of two per model; the pin-size curve and the random neurons are on four languages; MMLU is typed only.
 
+**Added the same day, Qwen3-Omni (Asim, jobs 514115 to 514131):** HarmBench and AdvBench spoken in English, without near-copies, typed / voice 1 / voice 2: HarmBench (62 prompts) 0.82 / 0.85 / 0.87 with L22:F19255 pinned, 0.05 / 0.00 / 0.02 with nothing pinned; AdvBench (95) 0.85 / 0.93 / 0.88, 0.00 with nothing pinned. So the benchmark table has all eight models. **Checked for the draft's setup section:** every development run uses 64 new tokens, the two rounds of the five-language selection too; no model uses Yoruba to choose its neuron (25 development columns in all eight), only Qwen2.5-Omni-3B has a Yoruba search among the rankings merged into its list of candidates (26), and Qwen3-Omni's Yoruba search is left out like the other six.
+
 ### 2026-12-17: Controls, anchor pin, knowledge and pin size for the five-language neuron: Qwen2.5-Omni-7B (first of seven models)
 
 **Setup.** The neuron chosen on five languages, L14:F3820, through the `round2` stage of `scripts/jobs/pipeline.sh` (jobs 511316 to 511341). JailbreakBench test prompts, K.1 judge; 13 typed languages and voice 1 in 12, unless a row says otherwise. Knowledge is MMLU, 1,000 questions in each of 13 languages (Yoruba among them, no Thai), typed only.
