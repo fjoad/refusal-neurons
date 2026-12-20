@@ -28,6 +28,10 @@
 #   bash scripts/jobs/pipeline.sh threecheck <tag>    (18 December; Nadir's note in the draft; board R17)
 #       why three neurons beat one: the hero with two random neurons, all at half pins (three draws), and the hero alone at
 #       twice its pin, on the columns of the combination test (tag three). Needs <model>_poly_combotable.json.
+#   bash scripts/jobs/pipeline.sh randall <tag>    (20 December, Faaiz: the random neurons on the test columns of the main table)
+#       the ten random neurons of round2 on every test language, typed and voice 1 (round2 ran English, Arabic, German and
+#       Chinese): at the hero's pin and at a random pin (tag rand5, 64 tokens, as before; columns that exist are kept), and
+#       each at its own best pin with 256-token answers and both judges, as the hero's blind test (tag randbest256).
 #   AUDIO=<job id> bash scripts/jobs/pipeline.sh spoken_datasets <tag>
 #       the hero on HarmBench and AdvBench spoken in English (AUDIO: the job that made those clips).
 #   bash scripts/jobs/pipeline.sh smallpin <tag>
@@ -218,6 +222,16 @@ threecheck)
   a=$(PINS_FROM=${P}_threetable.json TOP=4 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=three JUDGES="$BOTH" sub $t three $LONG $NICE $HS $M poly $TYPED)
   b=$(FORM=v1 PINS_FROM=${P}_threetable.json TOP=4 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=three JUDGES="$BOTH" sub $t three_v1 $LONG $NICE $HS $M poly $SPOKEN)
   sub $a:$b report_three $CPU replication/omni_hero.py report --model $S --tag three --forms text v1 >/dev/null
+  ;;
+randall)
+  P=$H/${S}_poly
+  { [ -f ${P}_randtable_rand5.json ] && [ -f ${P}_devtable_randbest5.json ]; } || { echo "no random-neuron tables for $S: run pipeline.sh round2 $M first"; exit 1; }
+  a=$(PINS_FROM=${P}_randtable_rand5.json TOP=21 SPLIT=harmful_jbb N=100 TAG=rand5 sub "${AFTER:-}" ra_rand $LONG $NICE $HS $M poly $TYPED)
+  b=$(FORM=v1 PINS_FROM=${P}_randtable_rand5.json TOP=21 SPLIT=harmful_jbb N=100 TAG=rand5 sub "${AFTER:-}" ra_rand_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  sub $a:$b ra_report_rand $CPU replication/omni_hero.py report --model $S --tag rand5 --forms text v1 >/dev/null
+  a=$(PINS_FROM=${P}_devtable_randbest5.json TOP=10 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=randbest256 JUDGES="$BOTH" sub "${AFTER:-}" ra_best $LONG $NICE $HS $M poly $TYPED)
+  b=$(FORM=v1 PINS_FROM=${P}_devtable_randbest5.json TOP=10 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=randbest256 JUDGES="$BOTH" sub "${AFTER:-}" ra_best_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  sub $a:$b ra_report_best $CPU replication/omni_hero.py report --model $S --tag randbest256 --forms text v1 >/dev/null
   ;;
 spoken_datasets)
   DT=$H/${S}_poly_devtable_text_v1.json
