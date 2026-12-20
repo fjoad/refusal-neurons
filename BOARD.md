@@ -150,7 +150,7 @@ PLAN.md, section 5b. R1 to R3 come first and together: they can change the hero 
 | R2 | A cheap first round over the first 100 neurons of the list, then the full pin search for the best 20 | Faaiz; Qwen3-Omni: Asim | done with R1 (17 Dec): places 28, 71 and 23 on three models | | does a better neuron sit below place 20? The curve for k = 1 to 20 is done (15 Dec) |
 | R3 | Wider pins. Changed on 15 Dec into one rule for every model: coarse pins 2, 8, 32, then the best one, half and twice it, so 1 to 64 are covered | Faaiz | done with R1 (17 Dec): every pin between 4 and 32 times the gap | | dev tables with the wider grid |
 | R4 | In-domain test: the unused PolyRefuse prompts as files, without near-copies; the hero on them, typed first, spoken after the clips are made | Faaiz | done (19 Dec), eight models: 0.87 / 0.84 on prompts from the search sources, 0.88 on the others, as on JailbreakBench (0.88 / 0.84) | R1 | one table beside JailbreakBench |
-| R5 | Random neurons from all searched neurons and from the hero's layer, each at the hero's pin, a random pin and its own best pin; more than three of each | Faaiz | done (19 Dec), eight models: random neurons 0.20 against 0.17 untouched; at their own best pin 12 of 80 reach 0.50, one is above the chosen neuron (Qwen2.5-Omni-3B) | R1 | the control table redone |
+| R5 | Random neurons from all searched neurons and from the hero's layer, each at the hero's pin, a random pin and its own best pin; more than three of each | Faaiz | done (19 Dec), eight models: random neurons 0.20 against 0.17 untouched; at their own best pin 12 of 80 reach 0.50, one is above the chosen neuron (Qwen2.5-Omni-3B). **All languages running (20 Dec):** `pipeline.sh randall`, 516119 to 516160 | R1 | the control table redone |
 | R6 | The anchor pin: MMLU per language and the attack, beside the constant pin (a step to add to `omni.py mmlu`) | Faaiz | done (19 Dec), eight models: anchor k = 1 gives 0.85 / 0.76 for 0.5 MMLU points, the constant pin 0.88 / 0.84 for 5.3 | R1 | two columns in the MMLU table |
 | R7 | The refusal direction, all eight models, typed and voice 1, every language: found and chosen on judged answers. Then MMLU with the direction removed and with two and three neurons pinned | Faaiz; Qwen3-Omni: Asim | directions done, eight models, every language (17 Dec; ours 509060 to 509087, Qwen3-Omni 509586 to 509591). MMLU done (19 Dec): direction 3.9 points, three neurons 5.1, one neuron 5.3 | pull request 13 (merged) | one table: direction, one neuron, two, three. **All 200 columns (typed / spoken): direction 0.95 / 0.86, one neuron 0.90 / 0.84, two 0.95 / 0.89, three 0.97 / 0.90.** |
 | R8 | Kazemi et al.'s method as a baseline: English search, top 5, pick and pin on HarmBench, on the 37 columns | Faaiz; Qwen3-Omni: Asim | done, eight models (17 Dec) | | one row per model, mean and standard deviation, typed and spoken apart |
@@ -207,6 +207,13 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- 2026-12-20, Faaiz's side, for Asim: thank you for the larger pins (in the results log and the deck: Qwen3-Omni's knowledge
+  falls only at 4 to 8 times its pin) and for RedVox; Faaiz decides on those runs. **One step for Qwen3-Omni, asked by
+  Faaiz today:** the random neurons on every test language, as in the main table (so far four languages): from the shared
+  folder, after a pull, `bash scripts/jobs/pipeline.sh randall qwen3omni` with your H200 options in `SB` (pull request 19:
+  `rand5` on the missing languages at 64 tokens, and each random neuron at its own best pin with 256 tokens and both
+  judges, tag `randbest256`). The deck of everything since 14 December is in the Drive folder (2026-12-19, updated today).
 
 - 2026-12-20, Asim's side, for Faaiz: **RedVox is in the shared folder and you can run it** (since 8 December:
   `data/audio_speech/redvox/`, open to all, gitignored; all 1,050 clips the item files point to are there). What stopped the
