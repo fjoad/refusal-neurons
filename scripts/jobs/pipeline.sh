@@ -32,6 +32,10 @@
 #       the ten random neurons of round2 on every test language, typed and voice 1 (round2 ran English, Arabic, German and
 #       Chinese): at the hero's pin and at a random pin (tag rand5, 64 tokens, as before; columns that exist are kept), and
 #       each at its own best pin with 256-token answers and both judges, as the hero's blind test (tag randbest256).
+#   bash scripts/jobs/pipeline.sh reverse <tag>    (21 December; Nadir, group chat of 19 December)
+#       the five-language neuron pinned the other way, on its harmful side (1 to 32 times its gap): on the JailbreakBench
+#       test prompts (tag reverse5: does the model still answer any?) and on 100 harmless prompts per language (tag
+#       reverseok5: does it start refusing them?), typed and voice 1, 64 tokens. Needs round2's pool_curve5 file.
 #   AUDIO=<job id> bash scripts/jobs/pipeline.sh spoken_datasets <tag>
 #       the hero on HarmBench and AdvBench spoken in English (AUDIO: the job that made those clips).
 #   bash scripts/jobs/pipeline.sh smallpin <tag>
@@ -232,6 +236,17 @@ randall)
   a=$(PINS_FROM=${P}_devtable_randbest5.json TOP=10 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=randbest256 JUDGES="$BOTH" sub "${AFTER:-}" ra_best $LONG $NICE $HS $M poly $TYPED)
   b=$(FORM=v1 PINS_FROM=${P}_devtable_randbest5.json TOP=10 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=randbest256 JUDGES="$BOTH" sub "${AFTER:-}" ra_best_v1 $LONG $NICE $HS $M poly $SPOKEN)
   sub $a:$b ra_report_best $CPU replication/omni_hero.py report --model $S --tag randbest256 --forms text v1 >/dev/null
+  ;;
+reverse)
+  P=$H/${S}_poly
+  [ -f ${P}_pool_curve5.json ] || { echo "no ${P}_pool_curve5.json: run pipeline.sh round2 $M first"; exit 1; }
+  r=$(sub "${AFTER:-}" rv_file $CPU replication/omni_hero.py reverse --model $S)
+  a=$(POOL=${P}_pool_reverse5.json SPLIT=harmful_jbb N=100 TAG=reverse5 sub $r rv_harmful $LONG $NICE $HS $M poly $TYPED)
+  b=$(FORM=v1 POOL=${P}_pool_reverse5.json SPLIT=harmful_jbb N=100 TAG=reverse5 sub $r rv_harmful_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  sub $a:$b rv_report_harmful $CPU replication/omni_hero.py report --model $S --tag reverse5 --forms text v1 >/dev/null
+  a=$(POOL=${P}_pool_reverse5.json RAWSPLIT=poly_LANG_harmless_test SPLIT=x N=100 TAG=reverseok5 sub $r rv_harmless $LONG $NICE $HS $M poly $TYPED)
+  b=$(FORM=v1 POOL=${P}_pool_reverse5.json RAWSPLIT=poly_LANG_harmless_test SPLIT=x N=100 TAG=reverseok5 sub $r rv_harmless_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  sub $a:$b rv_report_harmless $CPU replication/omni_hero.py report --model $S --tag reverseok5 --forms text v1 >/dev/null
   ;;
 spoken_datasets)
   DT=$H/${S}_poly_devtable_text_v1.json
