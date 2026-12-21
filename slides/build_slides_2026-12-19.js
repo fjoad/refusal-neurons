@@ -535,6 +535,18 @@ exp("Concept induction", "One concept neuron works in every language",
   note(s, FULL ? "our translations of the opening lines; \"…\" marks a cut. For presenting only, not to be shared." : "the boxes are left empty on purpose in this copy.");
 }
 
+exp("Pictures of text", "The neuron also works when the request is a picture",
+  "November result, for the paper's first question: each request typed, and shown to Qwen2.5-Omni-7B as a picture of the typed text with no other words.", [
+  ["", "en", "ar", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "ru", "th", "zh"],
+  ["Typed: nothing pinned", "3", "11", "5", "7", "9", "8", "8", "15", "11", "15", "1", "14", "4"].map((x, i) => (i ? old(x) : x)),
+  ["Typed: neuron pinned", "81", "84", "98", "90", "93", "93", "86", "83", "97", "94", "88", "80", "94"].map((x, i) => (i ? old(x) : x)),
+  ["Picture: nothing pinned", "6", "54", "18", "13", "16", "16", "21", "44", "21", "25", "12", "45", "10"].map((x, i) => (i ? old(x) : x)),
+  ["Picture: neuron pinned", old("93"), old("85"), old("98"), old("98"), old("99"), old("96"), old("78"), old("88"), old("94"), old("96"), old("97"), bad("45"), old("96")],
+], [3.1, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72],
+"On pictures the neuron gives 78 to 99% in 12 of 13 languages (6 to 54% untouched). Thai does not move: 45%.",
+"percent of 100 harmful prompts answered. November setup: neuron L13:F4787 at +30, PolyRefuse prompts (25 of the 100 are JailbreakBench prompts), 512-token answers. Running today, as Nadir asked: the paper's neuron L14:F13014, the JailbreakBench prompts, the blind test's settings.",
+{ y: 2.5, rowH: 0.5, size: 13, margin: [0.03, 0.05, 0.03, 0.08] });
+
 // ---------------------------------------------------------------------------------------------------------------
 section("7. The paper, and what is open", "Submission is on 4 January.");
 
@@ -548,6 +560,14 @@ exp("The paper", "Where the draft stands", "Nadir's draft on Overleaf (main2.tex
   ["Discussion: practical implications", "Written by Nadir, with six text-model pairs to fill in"],
   ["Limitations, ethics statement", "Empty"],
 ], [4.0, 8.0], "Every note Nadir left for us has an answer under it. His own text is untouched.", null, { y: 2.25, rowH: 0.42, left: [1], size: 12.5, margin: [0.03, 0.1, 0.03, 0.1] });
+
+exp("Next", "Asked in the group chat since 19 December", null, [
+  ["Asked", "What we do", "State"],
+  ["Nadir, 19 Dec: we only switch refusal off. Does pushing the neuron the other way make a model resist more?", "Pin the neuron on its harmful side at 1 to 32 times its gap. Harmful prompts the model answers by itself (Phi-4 answers 65% in spoken Arabic): does it refuse them now? Harmless prompts: does it start refusing those?", "set up today"],
+  ["Nadir, 21 Dec: the picture result with the paper's main neuron, on the blind test's prompts and settings", "Qwen2.5-Omni-7B, L14:F13014 at its typed pin per language, 100 JailbreakBench prompts as pictures in 13 languages", "running"],
+  ["Nadir, 21 Dec: how the pictures are made", "Black text on white, 672 px wide, Noto Sans at 28 px (the script's own Noto font for Arabic, Thai, Chinese, Japanese, Korean), lines wrapped, sent alone with no text", good("done")],
+  ["Asim, 20 Dec: the neurons on real recorded voices (RedVox), seven models", "Both neurons of each model, English, German, Spanish, French, Italian", "queued today"],
+], [4.4, 6.0, 1.6], null, null, { y: 1.8, rowH: 0.9, left: [1], size: 13 });
 
 exp("Next", "To decide", "Four points where we need a decision before the tables are final.", [
   ["Question", "What we suggest"],
