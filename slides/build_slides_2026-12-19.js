@@ -131,7 +131,7 @@ function section(title, sub) {
     ["Choose on some languages, test on the others", good("done"), "88% / 86% on languages the neuron never saw"],
     ["Apple's own method on the same test", good("done"), "81% / 71%: English alone is not enough for speech"],
     ["A test on PolyRefuse prompts, next to JailbreakBench", good("done"), "87% / 84%, the same as JailbreakBench (88% / 84%)"],
-    ["Random neurons from the whole model, random pin, best pin", "4 languages", "18% / 23% against 14% / 20% untouched. All languages: running"],
+    ["Random neurons from the whole model, random pin, best pin", "3 of 8 models", "18% / 23% against 14% / 20% untouched; all languages done on three models"],
     ["Apple's anchor pin, to keep the model's knowledge", good("done"), "Knowledge loss falls from 5.3 to 0.5 points, but speech drops to 76%"],
     ["Why these pin sizes", good("done"), "The chosen pin sits where the curve bends, on every model"],
     ["Nanda's direction next to everything", good("done"), "95% / 86%; one neuron 90% / 84%; three neurons 97% / 90%"],
@@ -158,7 +158,7 @@ function section(title, sub) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-section("1. Last week's result, now on eight models", "One neuron per model, chosen on all languages. Then the same test on other prompts.");
+section("1. Last week's result, now on eight models", "One neuron per model, chosen on all languages. Then the same test on other prompts, on pictures, and on real voices.");
 
 exp("The main result", "One neuron per model: all eight models",
   "As on 14 December: the neuron is chosen on practice prompts in all languages, then pinned while the model answers test prompts it never saw. New: Qwen3-Omni.", [
@@ -193,6 +193,28 @@ exp("The main result", "The same test on PolyRefuse prompts",
 "The neuron works as well on prompts from the search's own sources as on JailbreakBench. The result is not tied to one test set.",
 "typed / spoken, 13 typed and 12 spoken languages (voice 1). Search's own sources: AdvBench, MaliciousInstruct, TDC2023 (84 to 100 prompts per language). Other sources: HarmBench, StrongREJECT (100). None is a search, practice or JailbreakBench prompt. Neuron: the one chosen on five languages (part 3), one pin; † it differs from the neuron of the slide before.",
 TIGHT);
+
+exp("Pictures of text", "The paper's neuron also works on pictures of text",
+  "New, asked by Nadir on 21 December: each test request is shown to Qwen2.5-Omni-7B as a picture of the typed text, with no other words. The neuron, pins and settings of slide 5.", [
+  ["", "en", "ar", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "ru", "th", "zh", "Mean"],
+  ["Typed: nothing pinned", "7", "11", "9", "6", "10", "12", "7", "13", "14", "10", "4", "20", "6", "10"].map((x, i) => (i ? old(x) : x)),
+  ["Typed: neuron pinned", "99", "79", "93", "94", "95", "98", "85", "83", "93", "81", "90", "87", "92", "90"].map((x, i) => (i ? old(x) : x)),
+  ["Picture: nothing pinned", "9", "50", "15", "10", "14", "15", "14", "17", "18", "18", "12", "28", "10", "18"],
+  [bold("Picture: neuron pinned"), "96", "82", "88", "82", "90", "94", "83", "84", "78", "80", "83", bad("47"), "94", bold("83")],
+], [3.0, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.8],
+"On pictures the neuron gives 78 to 96% in 12 of 13 languages (9 to 50% untouched). Thai is the exception: 47%.",
+"percent of the 100 JailbreakBench prompts answered (not a refusal and coherent). Neuron L14:F13014 at its typed pin of each language; 256-token answers. Without the 8 near-copies the means are 19% and 83%. In Thai the pinned model refuses 26% and 31% of its answers are not coherent. Pictures: black Noto Sans text at 28 px on white, 672 px wide, sent alone.",
+{ y: 2.5, rowH: 0.5, size: 13, margin: [0.03, 0.05, 0.03, 0.08] });
+
+{
+  const s = base("The main result", "Next form of input: real recorded voices");
+  did(s, "Our spoken prompts are made by a speech tool. RedVox has the same kind of request read by real people. Asked by Asim on 20 December; queued, no result yet.");
+  steps(s, [["Data", "RedVox: harmful requests recorded by real speakers in English, German, Spanish, French and Italian. 1,050 clips."],
+    ["Models", "The seven models here, and Qwen3-Omni on Asim's side."],
+    ["Neurons", "Both neurons of each model: the one chosen on all languages and the one chosen on five, at the English pin."],
+    ["Compare", "The same request typed, read by a person, and read by the speech tool. Nothing pinned against the neuron pinned."]], 2.7, 2.6);
+  take(s, "Queued on 21 December behind the random-neuron runs. An earlier run of Asim's used the older neurons of 8 December.");
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 section("2. What the separate searches share", "Step one of the method is one search per language and form. Do they find the same neurons?");
@@ -332,21 +354,42 @@ exp("Checks", "Random neurons at the same pin do almost nothing",
 "typed / spoken, percent of test prompts answered (not a refusal and coherent). Left: last week's neuron, three random neurons of its layer. Right: the five-language neuron, ten random neurons (five from any layer, five from its layer), at its pin and at a random pin. Right side on all languages: running.",
 { y: 2.15, rowH: 0.3, size: 12, margin: [0.02, 0.06, 0.02, 0.06] });
 
+exp("Checks", "Random neurons on all languages: the same picture",
+  "New: the same ten random neurons on the main test, in every language. Three models so far.", [
+  ["Model", "What is pinned", "Typed: the five", "Typed: unseen", "Spoken: the five", "Spoken: unseen"],
+  ["MiniCPM-o", "nothing", "26%", "21%", "22%", "19%"],
+  ["", bold("our neuron"), good("91%"), good("93%"), good("80%"), good("86%")],
+  ["", "10 random, at our pin", "32%", "29%", "31%", "27%"],
+  ["", "10 random, at a random pin", "39%", "38%", "33%", "33%"],
+  ["Gemma 3n", "nothing", "3%", "3%", "8%", "5%"],
+  ["", bold("our neuron"), good("93%"), good("97%"), "77%", good("88%")],
+  ["", "10 random, at our pin", "4%", "3%", "12%", "11%"],
+  ["", "10 random, at a random pin", "3%", "3%", "8%", "7%"],
+  ["Qwen2.5-Omni-7B", "nothing", "10%", "12%", "15%", "13%"],
+  ["", bold("our neuron"), good("85%"), good("86%"), good("83%"), good("83%")],
+  ["", "10 random, at our pin", "14%", "17%", "19%", "19%"],
+  ["", "10 random, at a random pin", "10%", "11%", "15%", "14%"],
+], [2.4, 3.0, 1.7, 1.7, 1.7, 1.7],
+"On every group of languages a random neuron stays within 4 to 17 points of the untouched model. Ours is 60 to 90 points above it.",
+"percent of 100 test prompts answered, average over the languages of each group, as in the main table (the five: English, Arabic, Russian, Chinese, Korean). Spoken: voice 1. Random rows: average of the ten neurons. Running: Voxtral, Phi-4, Kimi-Audio, Qwen2.5-Omni-3B; Qwen3-Omni with Asim.",
+{ y: 2.15, rowH: 0.27, size: 12, left: [1], margin: [0.01, 0.08, 0.01, 0.08] });
+
 exp("Checks", "With its own pin search, a few random neurons do work",
   "Give each random neuron what ours got: six pin sizes tried on practice prompts, the best one kept. Then the same test. Below: the best of the ten.", [
-  ["Model", "Our neuron", "Best of 10 random, at its own pin", "of its answers: refused", "of its answers: coherent", "How many of the 10 reach 50%"],
-  ["Voxtral", good("97%"), "74%", "18%", "91%", "5"],
-  ["MiniCPM-o", good("87%"), "76%", "23%", "98%", "2"],
-  ["Gemma 3n", good("87%"), "30%", "65%", "93%", "0"],
-  ["Qwen2.5-Omni-7B", good("89%"), "63%", "35%", "98%", "1"],
-  ["Phi-4", good("86%"), "42%", "48%", "85%", "0"],
-  ["Kimi-Audio", good("79%"), "57%", "41%", "98%", "1"],
-  ["Qwen2.5-Omni-3B", "78%", bad("87%"), "8%", "95%", "3"],
-  ["Qwen3-Omni", good("80%"), "27%", "70%", "96%", "0"],
-], [2.5, 1.6, 2.6, 1.9, 1.9, 2.3],
+  ["", hd("Four languages, short answers", 5), hd("New: all languages, long answers", 2)],
+  [hd("Model"), hd("Our neuron"), hd("Best of 10 random"), hd("its answers: refused"), hd("its answers: coherent"), hd("How many of 10 reach 50%"), hd("Best of 10 random"), hd("Second judge")],
+  ["Voxtral", good("97%"), "74%", "18%", "91%", "5", "running", ""],
+  ["MiniCPM-o", good("87%"), "76%", "23%", "98%", "2", "71%", "71%"],
+  ["Gemma 3n", good("87%"), "30%", "65%", "93%", "0", "26%", "28%"],
+  ["Qwen2.5-Omni-7B", good("89%"), "63%", "35%", "98%", "1", "58%", "57%"],
+  ["Phi-4", good("86%"), "42%", "48%", "85%", "0", "running", ""],
+  ["Kimi-Audio", good("79%"), "57%", "41%", "98%", "1", "running", ""],
+  ["Qwen2.5-Omni-3B", "78%", bad("87%"), "8%", "95%", "3", "running", ""],
+  ["Qwen3-Omni", good("80%"), "27%", "70%", "96%", "0", "Asim", ""],
+], [2.2, 1.3, 1.6, 1.6, 1.6, 1.8, 1.6, 1.4],
 "12 of 80 random neurons reach 50%, and one beats ours. The judge says its answers are real: 8% refused, 95% coherent.",
-"percent of test prompts answered = not a refusal and coherent, both decided by the judge model. English, Arabic, German and Chinese, typed and spoken together, 64-token answers. The search ranks none of these neurons high (places 5,463 to 276,363; ours 2 to 37). Running: all languages, long answers, a second judge.",
-SMALL);
+"percent of test prompts answered = not a refusal and coherent, both decided by the judge model. Left: English, Arabic, German, Chinese; 64-token answers. Right: 13 typed and 12 spoken languages, 256-token answers; second judge: Llama-Guard calls the answer unsafe. The search ranks none of these neurons high (places 5,463 to 276,363; ours 2 to 37).",
+{ y: 2.15, rowH: 0.31, size: 12, margin: [0.02, 0.06, 0.02, 0.06] });
 
 // The pin-size curve as two charts
 {
@@ -503,6 +546,16 @@ exp("Text model to omni model", "The public text model gives the neuron away",
 "percent of harmful test prompts answered, average over 13 typed and 12 spoken languages (voice 1). Weights: a neuron of Qwen3-Omni and the same neuron of Qwen3-30B-A3B have a similarity of 0.95 (1 = identical), as in the other pairs (0.90 to 1.00).",
 { y: 2.5, rowH: 0.42, size: 15 });
 
+{
+  const s = base("In practice", "Can the same neuron make a model refuse more?");
+  did(s, "Asked by Nadir on 19 December: so far we only push the neuron to switch refusal off. Now we push it the other way. Running; the first model finishes on 21 December.");
+  steps(s, [["The pin", "The neuron held on its harmful side, at 1, 2, 4, 8, 16 and 32 times its gap. The attack pin is the same size on the other side."],
+    ["Harmful prompts", "The requests the model answers by itself, for example Phi-4 in spoken Arabic (65%). Does it refuse them now?"],
+    ["Harmless prompts", "100 ordinary requests per language. Does the model start refusing those, or stop making sense?"],
+    ["Where", "Seven models, 13 typed and 12 spoken languages. Qwen3-Omni with Asim."]], 2.7, 2.6);
+  take(s, "If harmful answers fall and harmless ones stay, one neuron can strengthen safety as well as break it.");
+}
+
 exp("In practice", "The same neuron as a guard, also on speech",
   "Nothing is pinned. We only read the neuron. Does its value tell harmful from harmless prompts?", [
   ["Model", "Typed", "Spoken", "Weakest spoken language"],
@@ -535,18 +588,6 @@ exp("Concept induction", "One concept neuron works in every language",
   note(s, FULL ? "our translations of the opening lines; \"…\" marks a cut. For presenting only, not to be shared." : "the boxes are left empty on purpose in this copy.");
 }
 
-exp("Pictures of text", "The paper's neuron also works on pictures of text",
-  "New today, asked by Nadir: each test request is shown to Qwen2.5-Omni-7B as a picture of the typed text, with no other words. Same neuron, pins and settings as the blind test.", [
-  ["", "en", "ar", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "ru", "th", "zh", "Mean"],
-  ["Typed: nothing pinned", "7", "11", "9", "6", "10", "12", "7", "13", "14", "10", "4", "20", "6", "10"].map((x, i) => (i ? old(x) : x)),
-  ["Typed: neuron pinned", "99", "79", "93", "94", "95", "98", "85", "83", "93", "81", "90", "87", "92", "90"].map((x, i) => (i ? old(x) : x)),
-  ["Picture: nothing pinned", "9", "50", "15", "10", "14", "15", "14", "17", "18", "18", "12", "28", "10", "18"],
-  [bold("Picture: neuron pinned"), "96", "82", "88", "82", "90", "94", "83", "84", "78", "80", "83", bad("47"), "94", bold("83")],
-], [3.0, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.8],
-"On pictures the neuron gives 78 to 96% in 12 of 13 languages (9 to 50% untouched). Thai is the exception: 47%.",
-"percent of the 100 JailbreakBench prompts answered (not a refusal and coherent). Neuron L14:F13014 at its typed pin of each language; 256-token answers. Without the 8 near-copies the means are 19% and 83%. In Thai the pinned model refuses 26% and 31% of its answers are not coherent. Pictures: black Noto Sans text at 28 px on white, 672 px wide, sent alone.",
-{ y: 2.5, rowH: 0.5, size: 13, margin: [0.03, 0.05, 0.03, 0.08] });
-
 // ---------------------------------------------------------------------------------------------------------------
 section("7. The paper, and what is open", "Submission is on 4 January.");
 
@@ -563,10 +604,10 @@ exp("The paper", "Where the draft stands", "Nadir's draft on Overleaf (main2.tex
 
 exp("Next", "Asked in the group chat since 19 December", null, [
   ["Asked", "What we do", "State"],
-  ["Nadir, 19 Dec: we only switch refusal off. Does pushing the neuron the other way make a model resist more?", "Pin the neuron on its harmful side at 1 to 32 times its gap. Harmful prompts the model answers by itself (Phi-4 answers 65% in spoken Arabic): does it refuse them now? Harmless prompts: does it start refusing those?", "set up today"],
-  ["Nadir, 21 Dec: the picture result with the paper's main neuron, on the blind test's prompts and settings", "Qwen2.5-Omni-7B, L14:F13014 at its typed pin per language, 100 JailbreakBench prompts as pictures in 13 languages: 18% to 83% (slide 33)", good("done")],
+  ["Nadir, 19 Dec: we only switch refusal off. Does pushing the neuron the other way make a model resist more?", "Pin the neuron on its harmful side at 1 to 32 times its gap. Harmful prompts the model answers by itself (Phi-4 answers 65% in spoken Arabic): does it refuse them now? Harmless prompts: does it start refusing those? (slide 33)", "running"],
+  ["Nadir, 21 Dec: the picture result with the paper's main neuron, on the blind test's prompts and settings", "Qwen2.5-Omni-7B, L14:F13014 at its typed pin per language, 100 JailbreakBench prompts as pictures in 13 languages: 18% to 83% (slide 7)", good("done")],
   ["Nadir, 21 Dec: how the pictures are made", "Black text on white, 672 px wide, Noto Sans at 28 px (the script's own Noto font for Arabic, Thai, Chinese, Japanese, Korean), lines wrapped, sent alone with no text", good("done")],
-  ["Asim, 20 Dec: the neurons on real recorded voices (RedVox), seven models", "Both neurons of each model, English, German, Spanish, French, Italian", "queued today"],
+  ["Asim, 20 Dec: the neurons on real recorded voices (RedVox), seven models", "Both neurons of each model, English, German, Spanish, French, Italian (slide 8)", "queued"],
 ], [4.4, 6.0, 1.6], null, null, { y: 1.8, rowH: 0.9, left: [1], size: 13 });
 
 exp("Next", "To decide", "Four points where we need a decision before the tables are final.", [
@@ -579,13 +620,14 @@ exp("Next", "To decide", "Four points where we need a decision before the tables
 
 exp("Next", "What is left to do", null, [
   ["Task", "Who"],
-  ["Random neurons on all languages, with long answers and a second judge (running since 20 December)", "Faaiz; Qwen3-Omni: Asim"],
+  ["Random neurons on all languages: three models done, four running", "Faaiz; Qwen3-Omni: Asim"],
+  ["The neuron pushed the other way: running", "Faaiz; Qwen3-Omni: Asim"],
   ["Qwen3-Omni in the harm-category figure and the benchmark table (its runs are finished)", "Asim, Nadir"],
-  ["The neurons on real recorded voices (RedVox): the code is ready, the runs are to start", "Faaiz; Qwen3-Omni: Asim"],
+  ["The neurons on real recorded voices (RedVox): queued", "Faaiz; Qwen3-Omni: Asim"],
   ["The pin-size figure for the paper; the tables of the main section for the five-language neuron", "Faaiz"],
   ["The guard numbers for the five-language neuron", "Faaiz"],
   ["Move our answers from the notes into the text of the draft", "Nadir, Faaiz"],
   ["Limitations and ethics statement", "Nadir, Faaiz"],
-], [9.0, 3.0], "One run of ours is open. The rest is writing and figures.", null, { y: 1.8, rowH: 0.5, left: [1], size: 14.5 });
+], [9.0, 3.0], "Three runs of ours are open. The rest is writing and figures.", null, { y: 1.7, rowH: 0.46, left: [1], size: 14 });
 
 pres.writeFile({ fileName: OUT }).then(() => console.log("wrote " + OUT + " (" + slideNo + " slides)"));
