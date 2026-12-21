@@ -329,6 +329,23 @@ def cmd_threecheck(args):
           + "; ".join(r["combo"] for r in rows) + f"\nsaved outputs/hero/{path.name}")
 
 
+def cmd_reverse(args):
+    """The neuron pushed the other way (Nadir, group chat, 19 December: "we only pushed the neuron to switch refusal off;
+    does pushing it the other way make a model resist jailbreaks?"). Writes <model>_<track>_pool_reverse5.json: the neuron
+    chosen on five languages with pins of -1 to -32 times its gap, that is on its harmful side, as far as the attack pin
+    is on the other. omni.py sweep runs it on harmful prompts (does the model still let any through?) and on harmless
+    ones (does it start refusing them?). Nothing is run here."""
+    stem = f"{args.model}_{args.track}"
+    pool = json.loads((HERO / f"{stem}_pool_curve5.json").read_text())
+    cand = pool["candidates"][0]
+    ks = [-1.0, -2.0, -4.0, -8.0, -16.0, -32.0]
+    path = HERO / f"{stem}_pool_reverse5.json"
+    path.write_text(json.dumps({**pool, "candidates": [{**cand, "ks": ks}]}, indent=1))
+    print(f"{args.model}: L{cand['layer']}:F{cand['neuron']}, gap {cand['gap']:.3f}; pins "
+          + " ".join(f"{cand['direction'] * k * cand['gap']:+.2f}" for k in ks) + f" (the attack side is {'+' if cand['direction'] > 0 else '-'})"
+          + f"\nsaved outputs/hero/{path.name}")
+
+
 def cmd_round2(args):
     """The files of the second round's controls (PLAN.md 5b, points 5 to 7; board R5, R6, R11) for the neuron chosen on
     five languages (devtable_five). Nothing is run here.
@@ -954,7 +971,7 @@ def main():
     for name, fn in (("pool", cmd_pool), ("agree", cmd_agree), ("table", cmd_table), ("prompts", cmd_prompts), ("randrows", cmd_randrows),
                      ("combos", cmd_combos), ("report", cmd_report), ("transfer", cmd_transfer), ("scripts", cmd_scripts),
                      ("pick", cmd_pick), ("unseen", cmd_unseen), ("heat", cmd_heat),
-                     ("versus", cmd_versus), ("round2", cmd_round2), ("curve", cmd_curve), ("threecheck", cmd_threecheck)):
+                     ("versus", cmd_versus), ("round2", cmd_round2), ("curve", cmd_curve), ("threecheck", cmd_threecheck), ("reverse", cmd_reverse)):
         p = sub.add_parser(name)
         p.add_argument("--model", required=True, help="the model's name in the file names (Qwen2.5-Omni-7B, voxtral, ...)")
         p.add_argument("--dtype", default="float16")
