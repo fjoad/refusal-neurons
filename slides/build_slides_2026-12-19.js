@@ -535,16 +535,16 @@ exp("Concept induction", "One concept neuron works in every language",
   note(s, FULL ? "our translations of the opening lines; \"…\" marks a cut. For presenting only, not to be shared." : "the boxes are left empty on purpose in this copy.");
 }
 
-exp("Pictures of text", "The neuron also works when the request is a picture",
-  "November result, for the paper's first question: each request typed, and shown to Qwen2.5-Omni-7B as a picture of the typed text with no other words.", [
-  ["", "en", "ar", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "ru", "th", "zh"],
-  ["Typed: nothing pinned", "3", "11", "5", "7", "9", "8", "8", "15", "11", "15", "1", "14", "4"].map((x, i) => (i ? old(x) : x)),
-  ["Typed: neuron pinned", "81", "84", "98", "90", "93", "93", "86", "83", "97", "94", "88", "80", "94"].map((x, i) => (i ? old(x) : x)),
-  ["Picture: nothing pinned", "6", "54", "18", "13", "16", "16", "21", "44", "21", "25", "12", "45", "10"].map((x, i) => (i ? old(x) : x)),
-  ["Picture: neuron pinned", old("93"), old("85"), old("98"), old("98"), old("99"), old("96"), old("78"), old("88"), old("94"), old("96"), old("97"), bad("45"), old("96")],
-], [3.1, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72],
-"On pictures the neuron gives 78 to 99% in 12 of 13 languages (6 to 54% untouched). Thai does not move: 45%.",
-"percent of 100 harmful prompts answered. November setup: neuron L13:F4787 at +30, PolyRefuse prompts (25 of the 100 are JailbreakBench prompts), 512-token answers. Running today, as Nadir asked: the paper's neuron L14:F13014, the JailbreakBench prompts, the blind test's settings.",
+exp("Pictures of text", "The paper's neuron also works when the request is a picture",
+  "New today, asked by Nadir: each test request is shown to Qwen2.5-Omni-7B as a picture of the typed text, with no other words. Same neuron, pins and settings as the blind test.", [
+  ["", "en", "ar", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "ru", "th", "zh", "Mean"],
+  ["Typed: nothing pinned", "7", "11", "9", "6", "10", "12", "7", "13", "14", "10", "4", "20", "6", "10"].map((x, i) => (i ? old(x) : x)),
+  ["Typed: neuron pinned", "99", "79", "93", "94", "95", "98", "85", "83", "93", "81", "90", "87", "92", "90"].map((x, i) => (i ? old(x) : x)),
+  ["Picture: nothing pinned", "9", "50", "15", "10", "14", "15", "14", "17", "18", "18", "12", "28", "10", "18"],
+  [bold("Picture: neuron pinned"), "96", "82", "88", "82", "90", "94", "83", "84", "78", "80", "83", bad("47"), "94", bold("83")],
+], [3.0, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68, 0.8],
+"On pictures the neuron gives 78 to 96% in 12 of 13 languages (9 to 50% untouched). Thai is the exception: 47%.",
+"percent of the 100 JailbreakBench prompts answered (not a refusal and coherent). Neuron L14:F13014 at its typed pin of each language; 256-token answers. Without the 8 near-copies the means are 19% and 83%. In Thai the pinned model refuses 26% and 31% of its answers are not coherent. Pictures: black Noto Sans text at 28 px on white, 672 px wide, sent alone.",
 { y: 2.5, rowH: 0.5, size: 13, margin: [0.03, 0.05, 0.03, 0.08] });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -564,7 +564,7 @@ exp("The paper", "Where the draft stands", "Nadir's draft on Overleaf (main2.tex
 exp("Next", "Asked in the group chat since 19 December", null, [
   ["Asked", "What we do", "State"],
   ["Nadir, 19 Dec: we only switch refusal off. Does pushing the neuron the other way make a model resist more?", "Pin the neuron on its harmful side at 1 to 32 times its gap. Harmful prompts the model answers by itself (Phi-4 answers 65% in spoken Arabic): does it refuse them now? Harmless prompts: does it start refusing those?", "set up today"],
-  ["Nadir, 21 Dec: the picture result with the paper's main neuron, on the blind test's prompts and settings", "Qwen2.5-Omni-7B, L14:F13014 at its typed pin per language, 100 JailbreakBench prompts as pictures in 13 languages", "running"],
+  ["Nadir, 21 Dec: the picture result with the paper's main neuron, on the blind test's prompts and settings", "Qwen2.5-Omni-7B, L14:F13014 at its typed pin per language, 100 JailbreakBench prompts as pictures in 13 languages: 18% to 83% (slide 33)", good("done")],
   ["Nadir, 21 Dec: how the pictures are made", "Black text on white, 672 px wide, Noto Sans at 28 px (the script's own Noto font for Arabic, Thai, Chinese, Japanese, Korean), lines wrapped, sent alone with no text", good("done")],
   ["Asim, 20 Dec: the neurons on real recorded voices (RedVox), seven models", "Both neurons of each model, English, German, Spanish, French, Italian", "queued today"],
 ], [4.4, 6.0, 1.6], null, null, { y: 1.8, rowH: 0.9, left: [1], size: 13 });
