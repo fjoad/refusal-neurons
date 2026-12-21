@@ -163,6 +163,9 @@ PLAN.md, section 5b. R1 to R3 come first and together: they can change the hero 
 | R15 | The practical section at the end: the neuron as a guard, and the public text model as a risk for open-weight models built on it | Faaiz, Nadir | first version in the draft (17 Dec), section "What This Means in Practice" | | one section |
 | R16 | Concept induction: example answers in several languages with a translation | Faaiz | done (17 Dec): per-language table in the draft, slide in the deck of 17 December | | the example slide and an appendix table |
 | R17 | Why three neurons beat one (Nadir, 18 Dec, note in the draft): the chosen neuron with two random neurons, all at half pins (three draws), and the chosen neuron alone at twice its pin; the 25 typed and voice-1 columns | Faaiz; Qwen3-Omni: Asim | done (19 Dec), eight models: random partners 0.79 / 0.70, twice the pin 0.42 / 0.57, three real neurons 0.97 / 0.90 | pull request 17 (merged) | `outputs/hero/<model>_poly_report_three_text_v1.json`, beside the combination table |
+| R18 | The neuron pushed the other way (Nadir, 19 Dec, group chat): pinned on its harmful side at 1 to 32 times its gap, on the test prompts and on harmless prompts, typed and voice 1 | Faaiz; Qwen3-Omni: Asim | queued (21 Dec), seven models | pull request 21 (merged) | `report_reverse5` and `report_reverseok5` |
+| R19 | The paper's neuron on pictures of the test prompts, Qwen2.5-Omni-7B, 13 languages (Nadir, 21 Dec, group chat) | Faaiz | **running** (21 Dec), 517954 and 518043 | pull request 20 (merged) | `outputs/hero/qwen25omni7b_poly_pictures_L14_F13014.json` |
+| R20 | RedVox (real voices) with the current neurons, both dev tables (Asim's ask of 20 Dec) | Faaiz; Qwen3-Omni: Asim | queued (21 Dec), seven models, 517961 to 517988 | pull request 18 (merged) | `outputs/speech/redvox_hero_<table>/<model>/` |
 
 ## Qwen3-Omni: the H200 list (Asim)
 
@@ -207,6 +210,12 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- 2026-12-21, Faaiz's side, for Asim: **RedVox is queued for the seven models,** both dev tables, with your commands
+  (517961 to 517988, on the H200 queue behind the random-neuron runs; R20). Two asks of Nadir's from the group chat are
+  running too: the paper's neuron on pictures (R19, ours only) and **the neuron pushed the other way (R18):** for Qwen3-Omni
+  that is `bash scripts/jobs/pipeline.sh reverse qwen3omni` after a pull (pull request 21), when you have a slot. The
+  random-neuron step of yesterday (`randall`) is still wanted for Qwen3-Omni as well.
 
 - 2026-12-20, Faaiz's side, for Asim: thank you for the larger pins (in the results log and the deck: Qwen3-Omni's knowledge
   falls only at 4 to 8 times its pin) and for RedVox; Faaiz decides on those runs. **One step for Qwen3-Omni, asked by
