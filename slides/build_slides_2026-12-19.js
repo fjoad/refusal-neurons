@@ -535,7 +535,7 @@ exp("Concept induction", "One concept neuron works in every language",
   note(s, FULL ? "our translations of the opening lines; \"…\" marks a cut. For presenting only, not to be shared." : "the boxes are left empty on purpose in this copy.");
 }
 
-exp("Pictures of text", "The paper's neuron also works when the request is a picture",
+exp("Pictures of text", "The paper's neuron also works on pictures of text",
   "New today, asked by Nadir: each test request is shown to Qwen2.5-Omni-7B as a picture of the typed text, with no other words. Same neuron, pins and settings as the blind test.", [
   ["", "en", "ar", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "ru", "th", "zh", "Mean"],
   ["Typed: nothing pinned", "7", "11", "9", "6", "10", "12", "7", "13", "14", "10", "4", "20", "6", "10"].map((x, i) => (i ? old(x) : x)),
