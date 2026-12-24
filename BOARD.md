@@ -235,6 +235,9 @@ Newest first. Date, who, one or two lines.
   tests 527226 to 527228, comparison 527229. **R20:** a small test of `--pins_from` first (527230, judges 527231; output
   `outputs/speech/redvox_smoke_dec24`, not a result); the full main-selection run follows if it is clean. **Random neurons:**
   no missing prerequisites; 527240 to 527245, waiting for R21's three tests. R18 not submitted yet.
+  **23:45, R20:** the small test is clean (no errors, no unparsed judge labels), so the full main-selection run is queued:
+  527736, judges 527737, output `outputs/speech/redvox_hero_devtable_text_v1/qwen3omni`. `analyze.py` could not read that
+  folder: `--folder redvox_hero_devtable_text_v1` does (pull request 25, open).
 
 
 - 2026-12-21, Faaiz's side, for Asim: **RedVox is queued for the seven models,** both dev tables, with your commands
