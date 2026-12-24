@@ -12,6 +12,8 @@ It also asks how the neuron view relates to residual-stream directions and SAE f
 
 QCRI / HBKU: Faaiz Joad, Nadir Durrani, and collaborators. Started October 2026. Repo: github.com/fjoad/refusal-neurons (public).
 
+**24 December.** See [the priorities and owners](BOARD.md#priorities-for-24-december) for the current queue and [the Qwen3-Omni checklist](BOARD.md#notes-for-the-other-side) for Asim. The new English-only top-20 control runs alongside the original top-five comparison. The detector and judge checks use stored data. See [PLAN §5b](PLAN.md#5b-round-2-what-the-meeting-of-14-december-adds) for the design.
+
 ## Start here
 
 Read in this order:
