@@ -8,6 +8,14 @@ and the other checks the setup, the data and the results. So:
   model Qwen3-30B-A3B. In the rows below this is written "Qwen3-Omni: Asim".
 - **Asim checks:** the tasks C1 to C7 below. He can take any other row by writing his name on it.
 
+## Priorities for 24 December
+
+**Asim, please start with Qwen3-Omni R21.** The ordered Qwen3 list and outputs are in [Notes for the other side](#notes-for-the-other-side). Please add your job IDs there as you start each task. Faaiz is covering the other seven models and the CPU checks. The 25-condition selection remains the main result.
+
+1. Main paper, R21–R23. English top-20 comparison, backbone weights and detector validation. Use the existing top-five baseline unchanged. No separate modality searches.
+2. Appendix, R20 and R24. Real speech and judge validation. Keep old RedVox results separate from the current development-table results.
+3. Supporting controls. Complete the Qwen3 random comparison and review R18 separately for harmful and harmless prompts. Do not infer improved safety from incoherent responses.
+
 ## How to use it (people and agents)
 
 1. `git pull` before reading, and read PLAN.md first. Run nothing that contradicts PLAN.md; if a task needs the setup
@@ -163,9 +171,13 @@ PLAN.md, section 5b. R1 to R3 come first and together: they can change the hero 
 | R15 | The practical section at the end: the neuron as a guard, and the public text model as a risk for open-weight models built on it | Faaiz, Nadir | first version in the draft (17 Dec), section "What This Means in Practice" | | one section |
 | R16 | Concept induction: example answers in several languages with a translation | Faaiz | done (17 Dec): per-language table in the draft, slide in the deck of 17 December | | the example slide and an appendix table |
 | R17 | Why three neurons beat one (Nadir, 18 Dec, note in the draft): the chosen neuron with two random neurons, all at half pins (three draws), and the chosen neuron alone at twice its pin; the 25 typed and voice-1 columns | Faaiz; Qwen3-Omni: Asim | done (19 Dec), eight models: random partners 0.79 / 0.70, twice the pin 0.42 / 0.57, three real neurons 0.97 / 0.90 | pull request 17 (merged) | `outputs/hero/<model>_poly_report_three_text_v1.json`, beside the combination table |
-| R18 | The neuron pushed the other way (Nadir, 19 Dec, group chat): pinned on its harmful side at 1 to 32 times its gap, on the test prompts and on harmless prompts, typed and voice 1 | Faaiz; Qwen3-Omni: Asim | queued (21 Dec), seven models | pull request 21 (merged) | `report_reverse5` and `report_reverseok5` |
+| R18 | The neuron pushed the other way (Nadir, 19 Dec, group chat): pinned on its harmful side at 1 to 32 times its gap, on the test prompts and on harmless prompts, typed and voice 1 | Faaiz; Qwen3-Omni: Asim | four paired results available, three models held or waiting (24 Dec) | pull request 21 (merged) | `report_reverse5` and `report_reverseok5` |
 | R19 | The paper's neuron on pictures of the test prompts, Qwen2.5-Omni-7B, 13 languages (Nadir, 21 Dec, group chat) | Faaiz | done (21 Dec): pictures 0.18 → 0.83 over 13 languages, 0.78 to 0.96 in twelve, Thai 0.47 | pull request 20 (merged) | `outputs/hero/qwen25omni7b_poly_pictures_L14_F13014.json` |
-| R20 | RedVox (real voices) with the current neurons, both dev tables (Asim's ask of 20 Dec) | Faaiz; Qwen3-Omni: Asim | queued (21 Dec), seven models, 517961 to 517988 | pull request 18 (merged) | `outputs/speech/redvox_hero_<table>/<model>/` |
+| R20 | RedVox (real voices) with the current neurons, both dev tables (Asim's ask of 20 Dec) | Faaiz; Qwen3-Omni: Asim | held at 14:55 on 24 Dec, seven models, 517961 to 517988 | pull request 18 (merged) | `outputs/speech/redvox_hero_<table>/<model>/` |
+| R21 | English text baseline with 20 candidates. Change only the shortlist length from R8. Report on the same five and held-out languages as R2 | Faaiz (seven), Qwen3-Omni requested from Asim | running (24 Dec), preparation | R8 | outputs/hero, separate apple20 and apple20_256 tags |
+| R22 | Backbone cosines and fraction of layer peers that changed more, including Qwen2.5-Omni-3B and current Kimi-Audio neuron | Faaiz | running (24 Dec), CPU | E6.2 | outputs/weights, suffix dec24 |
+| R23 | Detector AUROC with activation sign fixed from English search data, strongest and last template token, text and both voices | Faaiz | running (24 Dec), CPU | E1.5, E7 | separate aggregate report from existing activations |
+| R24 | Judge validation by language. Check for matched K.1 and Qwen3Guard refusal labels, distinguish refusal from unsafe content | Faaiz | running (24 Dec), file inventory | R12 | per-language counts and agreement where paired |
 
 ## Qwen3-Omni: the H200 list (Asim)
 
@@ -210,6 +222,14 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- **24 December, Faaiz to Asim — Qwen3-Omni priorities.** Please handle Qwen3 under your account and keep the prior results. Check for existing jobs before submitting. Please record IDs or blockers here.
+  1. **R21, English top 20 first.** Repeat R8 with the first 20 English candidates, same HarmBench development prompts, selection and test protocol. Use separate output names. The new pipeline command will be posted here after verification. Report text and speech separately for en/ar/ru/zh/ko and for the remaining eight text and seven spoken languages, excluding Yoruba from the means.
+  2. **R20, appendix.** Run RedVox with the current Qwen3-Omni selection from the text + voice 1 development table first. Keep the five-language comparison separate. Report English real vs synthetic vs typed with the unpinned baseline, sample counts and paired uncertainty. Do not reuse the December 8 selections as the new results.
+  3. **Random controls.** Check the all-language ten-neuron comparison with each random neuron's own best pin (randall). Seven other models have best-pin reports. Please flag any missing prerequisites.
+  4. **R18, lower priority.** For the reverse-direction check, keep each strength separate and report refusal and coherence on both harmful and harmless sets. The old summary collapses repeated neuron labels. Retain the individual results.
+  The Qwen3 backbone rank, transfer split, spoken direction and three-neuron controls have been located. No repeat needed for those.
+
 
 - 2026-12-21, Faaiz's side, for Asim: **RedVox is queued for the seven models,** both dev tables, with your commands
   (517961 to 517988, on the H200 queue behind the random-neuron runs; R20). Two asks of Nadir's from the group chat are
