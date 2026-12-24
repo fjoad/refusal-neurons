@@ -230,6 +230,12 @@ Newest first. Date, who, one or two lines.
   4. **R18, lower priority.** For the reverse-direction check, keep each strength separate and report refusal and coherence on both harmful and harmless sets. The old summary collapses repeated neuron labels. Retain the individual results.
   The Qwen3 backbone rank, transfer split, spoken direction and three-neuron controls have been located. No repeat needed for those.
 
+- **24 December (15:55), Asim's side, for Faaiz: Qwen3-Omni submitted, in your order** (list in `logs/pipeline_qwen3omni.txt`).
+  **R21:** pool 527223 (done: the first five of its 20 candidates are identical to R8's list), dev 527224 (queued), pick 527225,
+  tests 527226 to 527228, comparison 527229. **R20:** a small test of `--pins_from` first (527230, judges 527231; output
+  `outputs/speech/redvox_smoke_dec24`, not a result); the full main-selection run follows if it is clean. **Random neurons:**
+  no missing prerequisites; 527240 to 527245, waiting for R21's three tests. R18 not submitted yet.
+
 
 - 2026-12-21, Faaiz's side, for Asim: **RedVox is queued for the seven models,** both dev tables, with your commands
   (517961 to 517988, on the H200 queue behind the random-neuron runs; R20). Two asks of Nadir's from the group chat are
