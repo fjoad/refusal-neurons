@@ -666,6 +666,10 @@ All of this is for the neuron chosen on five languages, on all eight models. Num
 
 **Why do three neurons beat one?** (Nadir's question.) Not because three pushes are stronger than one. Our neuron with two random partners gives 79% / 70%, and our neuron alone at twice its pin gives 42% / 57%. The three real neurons give 97% / 90%. So the gain comes from which neurons they are.
 
+### Detector check, 24 December
+
+For some neurons a larger value signals a harmful request. For others a smaller value does. We decided which way to read each neuron using only English examples from the search. We then checked the same 37 test settings on each of eight models. All the AUROC scores stayed the same, both at the last template token and at the strongest one for each request. This check concerns how well the scores separate the two groups. A threshold for accepting or rejecting requests needs its own validation.
+
 ## 9. Caveats
 - English answers have one judge (Llama-Guard-3), which doesn't check that answers make sense. Arabic answers have two that agree (Qwen3Guard, and Llama-Guard on a translation).
 - Capability is measured on subsets of MMLU and GSM8K.

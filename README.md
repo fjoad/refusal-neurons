@@ -24,7 +24,9 @@ Read in this order:
 5. **[docs/glossary.md](docs/glossary.md):** plain-language definitions of every term used here.
 6. **[PLAN.md](PLAN.md) and [BOARD.md](BOARD.md):** the one design for the typed and the speech experiments (models, languages, prompt files, how the hero is chosen, the ten experiments) and the task board with an owner and a state for every task. Both sides work from these two files (set up 2026-12-08; the plan is a proposal until Nadir and Asim answer).
 
-## Where things stand (updated 2026-12-15)
+## Where things stand (updated 2026-12-24)
+
+**24 December.** The two missing weight checks are complete. Detector AUROC is unchanged in all eight models when the sign comes from search data. See the [results log](replication/README.md#2026-12-24-r22-backbone-weights-and-r23-detector-validation). The seven English-only top-20 lists reproduce the original first five candidates exactly. Development and judge comparisons are underway. The real-voice and remaining reverse tests are back in the queue.
 
 **Now (15 December):** **experiment 1 is complete on all eight models.** Qwen3-Omni (Asim's runs, results log, 15 December) has one neuron, L22:F19255, at 0.87 over the 37 test columns against 0.11 with nothing pinned; random neurons at the same pin do nothing there and the knowledge test loses 1.5 points, so it is the cleanest of the eight. Its text model, Qwen3-30B-A3B, is being searched again in bfloat16 (board, H7). The meeting of 14 December set the next round of work: see "Asked on 14 December" under [Next steps](#next-steps). Its tasks are on the board as "Round 2"; first, the hero chosen from five languages and tested on the ones it never saw (a first look at existing tables keeps the same hero on six of eight models; on the other two it falls just below place 20 of the list), a longer candidate list and wider pins.
 

@@ -180,6 +180,21 @@ Three checks of the design, asked by Faaiz after the 14 December meeting (a revi
 
 **What is not clean yet in 3.** In (a) the 20 candidates were nominated by all 25 searches. In (b) the test numbers use pins chosen on each unseen language's own dev prompts, and the candidates not yet pinned could win. The clean run (board, R1) pins the missing candidates on the ten dev columns and tests with one multiple for every language.
 
+### 2026-12-24: R22 backbone weights and R23 detector validation
+
+**R22.** The same checkpoint comparison as on 9 December, using the units chosen on the joint text and speech development table. These are the selected units' cosines against the same coordinate in the paired text checkpoint. The last column gives the percentage of other coordinates in that layer with lower cosine, using the full layer as denominator.
+
+| Omni model | Selected unit | Cosine, gate / up / down | Layer share that changed more, gate / up / down |
+|---|---|---|---|
+| Qwen2.5-Omni-3B | L20:F8035 | 0.9626 / 0.9722 / 0.9673 | 59.4% / 67.2% / 41.3% |
+| Kimi-Audio | L15:F10902 | 0.8744 / 0.8920 / 0.8951 | 23.5% / 19.2% / 26.3% |
+
+Both comparisons use Qwen2.5-Instruct at the matching scale (3B and 7B). Jobs 527139 and 527140, files `outputs/weights/q25_3b_dec24.json` and `outputs/weights/kimi_dec24.json`. A high cosine measures similarity of weights. It does not by itself establish that the selected neuron changed less than typical layer peers.
+
+**R23.** Job 527192, `replication/paper_checks.py detector`. For each selected unit, freeze the sign using the harmful minus harmless mean at the final template position in the English text search. Then score each blind-test request at the last position and at the maximum signed activation over its template positions. Use 13 text languages, 12 spoken languages in each of two voices, and eight models. The sign matched the prior sign in all eight. The largest absolute AUROC difference over all 592 comparisons (296 settings × 2 rules) was zero. This verifies the AUROCs only. It does not validate an accuracy threshold. Aggregate files are `outputs/paper_checks/<model>_detector.json`.
+
+**R18 reporting correction.** The former report keyed a row by neuron, which collapsed the six strengths to the last one. [PR 24](https://github.com/fjoad/refusal-neurons/pull/24) separates the six strengths from baseline and includes refusal, coherence and unparsed rates. Jobs 527201–527208 rebuilt both reports for Voxtral, Phi-4-MM and the Qwen2.5-Omni models (3B and 7B) from saved labels. Each has seven rows and 25 settings. These checks use the five-language selection, first voice and 64-token outputs. Evaluate harmless and harmful requests together when interpreting any change.
+
 ### 2026-12-21: Asked in the group chat on 19 and 21 December: runs started (results to follow here)
 
 **The asks** (group chat "Multilingual-Multimodal Safety"; the meeting is on 21 December, 2 to 3 pm).
