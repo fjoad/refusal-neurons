@@ -190,6 +190,10 @@ the appendix. Tasks and owners: BOARD.md, "Round 2". Points marked *proposed* ar
 6. **The anchor pin of Kazemi et al.** beside the constant pin: MMLU and the attack.
 7. **The refusal direction beside the hero and beside several neurons,** in the remaining languages and models, with MMLU.
 8. **Kazemi et al.'s own method as a baseline:** one English search, its top 5, the pick on HarmBench, our test columns.
+   On 24 December Faaiz added R21, the same English-only baseline reranked over 20 candidates.
+   Keep the original five-candidate run. Use the same 191 English development prompts and the same multipliers and judges.
+   For reporting, group the test scores by the five languages of R2 and the other eight text and seven spoken languages.
+   Only English is used for selection. The group labels allow a direct comparison on identical test languages.
 9. **Text and speech are always shown apart;** the average may stand beside them.
 10. **The independent searches in the appendix:** what each finds, and a heat map of what every pair shares.
 11. **Every choice in the method gets its reason in the paper,** also where the reason is cost or convention.
