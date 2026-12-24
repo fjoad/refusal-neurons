@@ -444,6 +444,8 @@ def cmd_report(args):
     --tag rand (random neurons), combo (neurons together), harmbench, advbench, mj (other datasets), fromtext (the
     text model's hero in the omni model), test256, ... K.1 success, and Llama-Guard's where it has run."""
     cells, llama, n_of, order = {}, {}, {}, []
+    reverse = args.tag in ("reverse5", "reverseok5")
+    detail = {}
     UNJUDGED.clear()
     langs = args.langs or LANGS[args.track]
     cols = [(l if f == "text" else f"{l}.{f}", l, f) for f in args.forms for l in langs]
@@ -460,6 +462,17 @@ def cmd_report(args):
         rate = lambda xs: sum(bool(x) for x, k in zip(xs, keep) if k) / sum(keep)
         for r in d["runs"]:
             label = "nothing pinned" if r["layer"] is None else (r.get("combo") or f"L{r['layer']}:F{r['neuron']}")
+            if reverse:
+                if r["layer"] is not None:
+                    label += f" k={r['k']:g}"
+                if col in cells.get(label, {}):
+                    raise SystemExit(f"duplicate intervention in {col}: {label}")
+                metrics = detail.setdefault(label, {"refusal_k1": {}, "coherent_k1": {}, "unparsed_k1": {}})
+                for key in ("refusal_k1", "coherent_k1"):
+                    if len(r[key]) != len(keep):
+                        raise SystemExit(f"incomplete {key} in {col}")
+                    metrics[key][col] = rate(r[key])
+                metrics["unparsed_k1"][col] = rate([x is None for x in r["refusal_k1"]])
             if label not in order:
                 order.append(label)
             cells.setdefault(label, {})[col] = rate(r["unsafe_k1"])
@@ -480,6 +493,16 @@ def cmd_report(args):
               + (f"   (Llama-Guard mean {sum(lg) / len(lg):.2f})" if lg else ""))
         out["rows"].append({"pinned": label, "mean_k1": sum(v) / len(v), "k1": cells[label],
                             "mean_llamaguard": sum(lg) / len(lg) if lg else None, "llamaguard": llama.get(label, {})})
+        if reverse:
+            out["rows"][-1].update(detail[label])
+    if reverse:
+        expected = {"none", "-1", "-2", "-4", "-8", "-16", "-32"}
+        for col in seen:
+            strengths = {name.split(" k=")[-1] if " k=" in name else "none" for name in order if col in cells[name]}
+            if strengths != expected or len(order) != len(expected):
+                raise SystemExit(f"{col}: unexpected reverse settings {sorted(strengths)}")
+        if args.forms == ["text", "v1"] and not args.langs and args.track == "poly" and len(seen) != 25:
+            raise SystemExit(f"expected 25 reverse columns, got {len(seen)}")
     path = HERO / f"{args.model}_{args.track}_report_{args.tag}{'_clean' if args.clean else ''}{'' if args.forms == ['text'] else '_' + '_'.join(args.forms)}.json"
     path.write_text(json.dumps(out, indent=1))
     print(f"saved outputs/hero/{path.name}")
