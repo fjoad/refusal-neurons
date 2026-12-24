@@ -21,6 +21,7 @@
 #       table of unseen languages. Needs only the typed and spoken searches.
 #   bash scripts/jobs/pipeline.sh apple <tag>     (board R8)
 #       Kazemi et al.'s recipe as a baseline: the English search's top 5, neuron and pin chosen on HarmBench, same test.
+#   bash scripts/jobs/pipeline.sh apple20 <tag>  (R21: same English baseline with 20 candidates, separate files)
 #   bash scripts/jobs/pipeline.sh round2 <tag>    (17 December; PLAN.md 5b, board R4 to R6, R11; after "five")
 #       the five-language neuron on PolyRefuse's unused prompts, with two and three neurons together, against ten random
 #       neurons (hero's pin, random pin, own best pin), with the anchor pin, MMLU for all of it and the direction, and the
@@ -164,18 +165,22 @@ five)
   c=$(FORM=v2 sub $k f_test_v2 $LONG $NICE $HS $M poly $SPOKEN)
   sub $a:$b:$c f_unseen $CPU replication/omni_hero.py unseen --model $S --tag five256 --chosen $FIVE >/dev/null
   ;;
-apple)
-  # R8: Kazemi et al.'s own recipe as a baseline. One English search, its top 5, the neuron and its pin chosen on
-  # HarmBench (191 prompts, typed English), then the same 37 test columns at that one pin.
-  P=$H/${S}_poly_pool_apple5.json
-  p=$(sub "${AFTER:-}" a_pool $CPU replication/omni_hero.py pool --model $S --dtype $D --langs en --n 5 --out_tag apple5)
-  a=$(POOL=$P RAWSPLIT=harmbench_val N=0 KS="1 2 4 8 16 32 64" TAG=apple sub $p a_dev $LONG $NICE $HS $M poly en)
-  k=$(sub $a a_pick $CPU replication/omni_hero.py pick --model $S --pool_tag apple5 --tag apple --langs en --forms text --out_tag apple)
-  export POOL=$P PINS_FROM=$H/${S}_poly_devtable_apple.json SPLIT=harmful_jbb N=100 TOP=1 MAX_NEW=256 TAG=apple256 JUDGES="$BOTH"
-  a=$(sub $k a_test $LONG $NICE $HS $M poly $TYPED yo)
-  b=$(FORM=v1 sub $k a_test_v1 $LONG $NICE $HS $M poly $SPOKEN)
-  c=$(FORM=v2 sub $k a_test_v2 $LONG $NICE $HS $M poly $SPOKEN)
-  sub $a:$b:$c a_unseen $CPU replication/omni_hero.py unseen --model $S --tag apple256 --chosen en >/dev/null
+apple|apple20)
+  # R8 and R21 share the same search, development set, pin grid and blind test.
+  count=5; step=a; testtag=apple256
+  if [ "$STAGE" = apple20 ]; then
+    count=20; step=a20; testtag=apple20_256
+  fi
+  pooltag=apple$count
+  P=$H/${S}_poly_pool_${pooltag}.json
+  p=$(sub "${AFTER:-}" ${step}_pool $CPU replication/omni_hero.py pool --model $S --dtype $D --langs en --n $count --out_tag $pooltag)
+  a=$(POOL=$P RAWSPLIT=harmbench_val N=0 KS="1 2 4 8 16 32 64" TAG=$STAGE sub $p ${step}_dev $LONG $NICE $HS $M poly en)
+  k=$(sub $a ${step}_pick $CPU replication/omni_hero.py pick --model $S --pool_tag $pooltag --tag $STAGE --langs en --forms text --out_tag $STAGE)
+  export POOL=$P PINS_FROM=$H/${S}_poly_devtable_${STAGE}.json SPLIT=harmful_jbb N=100 TOP=1 MAX_NEW=256 TAG=$testtag JUDGES="$BOTH"
+  a=$(sub $k ${step}_test $LONG $NICE $HS $M poly $TYPED yo)
+  b=$(FORM=v1 sub $k ${step}_test_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  c=$(FORM=v2 sub $k ${step}_test_v2 $LONG $NICE $HS $M poly $SPOKEN)
+  sub $a:$b:$c ${step}_unseen $CPU replication/omni_hero.py unseen --model $S --tag $testtag --chosen en >/dev/null
   ;;
 round2)
   # The controls and the cost of the neuron chosen on five languages (PLAN.md 5b, points 4 to 7; board R4 to R6, R11).

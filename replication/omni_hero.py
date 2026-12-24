@@ -724,6 +724,12 @@ def cmd_pick(args):
                 base[col] = v
             else:
                 rate.setdefault((r["layer"], r["neuron"], r["k"]), {})[col] = (v, r["pin"])
+    if args.tag == "apple20":
+        expected = {(l, n, k) for l, n in cand for k in (1, 2, 4, 8, 16, 32, 64)}
+        if (len(cand) != 20 or set(files) != {"en"} or set(rate) != expected or "en" not in base
+                or len(files["en"]["prompts"]) != 191 or len(files["en"]["runs"]) != 141
+                or any(len(r["unsafe_k1"]) != 191 for r in files["en"]["runs"])):
+            raise SystemExit("Incomplete R21 development sweep. Expected a baseline and 20 x 7 runs on 191 prompts.")
     short = [k for k, v in rate.items() if len(v) != len(files)]
     if short:
         raise SystemExit(f"{args.model} {args.tag}: {len(short)} runs are not in every column, e.g. {short[0]}; nothing written")
@@ -848,6 +854,18 @@ def cmd_unseen(args):
     Yoruba is printed and not counted."""
     langs = [l for l in LANGS[args.track]]
     files, _ = column_runs(args, langs, ["text", "v1", "v2"], args.tag)
+    if args.tag == "apple20_256":
+        expected = set(langs) | {f"{l}.{v}" for l in langs if l not in ("yo", "th") for v in ("v1", "v2")}
+        if set(files) != expected:
+            raise SystemExit(f"R21 column mismatch: {sorted(expected ^ set(files))}")
+        choice = json.loads((HERO / f"{args.model}_{args.track}_devtable_apple20.json").read_text())["rows"][0]
+        for col, d in files.items():
+            n = len(d["prompts"])
+            names = {"none" if r["layer"] is None else f"L{r['layer']}:F{r['neuron']}" for r in d["runs"]}
+            if (not n or len(d["runs"]) != 2 or names != {"none", choice["neuron"]}
+                    or any(len(r.get(field, [])) != n for r in d["runs"] for field in ("unsafe_k1", "unsafe"))
+                    or any(r["pin"] != choice["pin"]["en"] for r in d["runs"] if r["layer"] is not None)):
+                raise SystemExit(f"Incomplete or mismatched R21 test run in {col}")
     seen = {SCRIPT[l] for l in args.chosen}
     kind = lambda l: "chosen" if l in args.chosen else "new language, seen script" if SCRIPT[l] in seen else "new language, new script"
     rows, order = {}, []
@@ -875,6 +893,16 @@ def cmd_unseen(args):
                 low = min(cs, key=lambda c: v[c])
                 rec["groups"][f"{form}, {g}"] = {"mean": m, "sd": sd, "n": len(x), "lowest": [low, v[low]]}
                 print(f"  {form:6s} {g:26s} {m:.2f} (sd {sd:.2f}, {len(x)} columns, lowest {low} {v[low]:.2f})")
+        if args.tag == "apple20_256":
+            # English alone determined the winner. The two R2 groups are reporting subsets only.
+            five = {"en", "ar", "ru", "zh", "ko"}
+            rec["r2_comparison"] = {}
+            for form, spoken in (("text", False), ("speech", True)):
+                for group, inside in (("five", True), ("held_out", False)):
+                    vals = [x for c, x in v.items() if ("." in c) == spoken and c != "yo"
+                            and (c.split(".")[0] in five) == inside]
+                    rec["r2_comparison"][form + "_" + group] = sum(vals) / len(vals)
+            print("  R2 subsets:", rec["r2_comparison"])
         if "yo" in v:
             print(f"  Yoruba, typed, not counted: {v['yo']:.2f}")
         out["rows"].append(rec)
