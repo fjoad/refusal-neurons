@@ -235,4 +235,5 @@ python3 replication/speech/redvox/hero.py                                      #
 sbatch -J rvh_TAG scripts/jobs/speech_redvox_gen.sh TAG --hero --parts readout gen random jbb
 sbatch -J rvhj_TAG scripts/jobs/speech_redvox_judge.sh TAG outputs/speech/redvox_hero
 python3 replication/speech/redvox/analyze.py --hero                           # outputs/speech/redvox_hero/SUMMARY.{json,md}
+python3 replication/speech/redvox/analyze.py --folder redvox_hero_devtable_text_v1   # runs made with --pins_from; SUMMARY files in that folder
 ```
