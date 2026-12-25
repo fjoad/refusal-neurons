@@ -238,6 +238,10 @@ Newest first. Date, who, one or two lines.
   **23:45, R20:** the small test is clean (no errors, no unparsed judge labels), so the full main-selection run is queued:
   527736, judges 527737, output `outputs/speech/redvox_hero_devtable_text_v1/qwen3omni`. `analyze.py` could not read that
   folder: `--folder redvox_hero_devtable_text_v1` does (pull request 25, open).
+  **25 December, R20:** done for the main selection, no errors, no unparsed labels. English requests (n 216), K.1 success
+  without → with the pin: typed 18 → 64%, real voice 25 → 64%, synthetic voice 18 → 63%. Real minus typed with the pin
+  0 points [-7, +7], real minus synthetic +1 [-4, +7]. The entry for the results log is in pull request 25. R21's
+  selection run is running. The five-language RedVox run is not submitted.
 
 
 - 2026-12-21, Faaiz's side, for Asim: **RedVox is queued for the seven models,** both dev tables, with your commands
