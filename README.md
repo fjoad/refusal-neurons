@@ -12,7 +12,7 @@ It also asks how the neuron view relates to residual-stream directions and SAE f
 
 QCRI / HBKU: Faaiz Joad, Nadir Durrani, and collaborators. Started October 2026. Repo: github.com/fjoad/refusal-neurons (public).
 
-**24 December.** See [the priorities and owners](BOARD.md#priorities-for-24-december) for the current queue and [the Qwen3-Omni checklist](BOARD.md#notes-for-the-other-side) for Asim. The new English-only top-20 control runs alongside the original top-five comparison. The detector and judge checks use stored data. See [PLAN §5b](PLAN.md#5b-round-2-what-the-meeting-of-14-december-adds) for the design.
+**24 December.** See [the priorities and owners](BOARD.md#priorities-for-24-december) for the current queue and [the Qwen3-Omni checklist](BOARD.md#notes-for-the-other-side) for Asim. Its experiments finished on 26 December (see below). See [PLAN §5b](PLAN.md#5b-round-2-what-the-meeting-of-14-december-adds) for the design.
 
 ## Start here
 
@@ -24,7 +24,9 @@ Read in this order:
 5. **[docs/glossary.md](docs/glossary.md):** plain-language definitions of every term used here.
 6. **[PLAN.md](PLAN.md) and [BOARD.md](BOARD.md):** the one design for the typed and the speech experiments (models, languages, prompt files, how the hero is chosen, the ten experiments) and the task board with an owner and a state for every task. Both sides work from these two files (set up 2026-12-08; the plan is a proposal until Nadir and Asim answer).
 
-## Where things stand (updated 2026-12-24)
+## Where things stand (updated 2026-12-26)
+
+**26 December.** All runs asked for at the 21 December meeting and queued on 24 December are done on our seven models, most of them also on Qwen3-Omni ([results log](replication/README.md), entry of 26 December; deck `slides/refusal_neurons_2026-12-26.pptx`). Apple's method with 20 candidates instead of 5 gives 0.83 typed and 0.72 spoken on unseen languages (0.81 and 0.71 before, ours 0.88 and 0.86); our lead comes from Gemma 3n and Kimi-Audio. The neuron works on real recorded voices as on the synthetic one. Pushed the other way it makes four of seven models refuse more at a small cost. What is left is mostly writing: Nadir's open notes in `main2.tex` and its appendix. Not started from the meeting: three times the MMLU questions, three neurons with anchor pins, five and seven neurons, and omni models that differ more from their text models.
 
 **24 December.** The two missing weight checks are complete. Detector AUROC is unchanged in all eight models when the sign comes from search data. See the [results log](replication/README.md#2026-12-24-r22-backbone-weights-and-r23-detector-validation). The seven English-only top-20 lists reproduce the original first five candidates exactly. Development and judge comparisons are underway. The real-voice and remaining reverse tests are back in the queue.
 

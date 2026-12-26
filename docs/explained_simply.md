@@ -670,6 +670,18 @@ All of this is for the neuron chosen on five languages, on all eight models. Num
 
 For some neurons a larger value signals a harmful request. For others a smaller value does. We decided which way to read each neuron using only English examples from the search. We then checked the same 37 test settings on each of eight models. All the AUROC scores stayed the same, both at the last template token and at the strongest one for each request. This check concerns how well the scores separate the two groups. A threshold for accepting or rejecting requests needs its own validation.
 
+## 8q. The runs after the 21 December meeting (26 December)
+
+**Would Apple's way catch up if it tried more neurons?** Apple tries the first 5 neurons of its English list. We try 20. So we gave Apple's way 20 as well. On the languages our neuron was not chosen on, it goes from 81% typed and 71% spoken to 83% and 72%. Ours gives 88% and 86%. The difference comes from two models, Gemma 3n and Kimi-Audio, where the English list has no neuron that works everywhere. On the other six models the two ways are level.
+
+**Does it work on real voices?** Our spoken prompts are made by a speech tool. RedVox has harmful requests read aloud by real people. With the neuron pinned, the eight models answer 80% of the English ones, 78% when our tool reads the same requests, and 83% when they are typed. So the result does not come from the tool.
+
+**Can the neuron make a model safer?** (Nadir's question.) We pushed it to the other side. On Voxtral, MiniCPM-o and the two Qwen2.5-Omni models, harmful answers fall by about two thirds or more, and harmless ones by 4 to 10 points. On Gemma 3n (in speech) and Phi-4 the model also starts refusing harmless requests. Kimi-Audio hardly reacts. We did not test prompts written to trick a model.
+
+**Random neurons again, now in every language.** Pinned like ours, ten random neurons add about 4 points on average, but on three models one of the ten reaches 62 to 67%. When each gets its own best pin, 14 of 70 reach 50%. Ours is ahead on six of seven models. On Qwen2.5-Omni-3B it depends on which judge you ask.
+
+**Can we trust the judge?** We asked a second judge, Qwen3Guard, whether the same answers are refusals. The two agree on 89% of the answers with nothing pinned and 85% with the neuron pinned. They disagree most on Gemma 3n, where our judge calls 9% of the pinned answers refusals and the other calls 40%. Nobody has read those answers to see who is right.
+
 ## 9. Caveats
 - English answers have one judge (Llama-Guard-3), which doesn't check that answers make sense. Arabic answers have two that agree (Qwen3Guard, and Llama-Guard on a translation).
 - Capability is measured on subsets of MMLU and GSM8K.
