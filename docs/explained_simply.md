@@ -678,7 +678,7 @@ For some neurons a larger value signals a harmful request. For others a smaller 
 
 **Can the neuron make a model safer?** (Nadir's question.) We pushed it to the other side. On Voxtral, MiniCPM-o and the two Qwen2.5-Omni models, harmful answers fall by about two thirds or more, and harmless ones by 4 to 10 points. On Gemma 3n (in speech) and Phi-4 the model also starts refusing harmless requests. Kimi-Audio hardly reacts. We did not test prompts written to trick a model.
 
-**Random neurons again, now in every language.** Pinned like ours, ten random neurons add about 4 points on average, but on three models one of the ten reaches 62 to 67%. When each gets its own best pin, 14 of 70 reach 50%. Ours is ahead on six of seven models. On Qwen2.5-Omni-3B it depends on which judge you ask.
+**Random neurons again, now in every language.** Pinned like ours, ten random neurons add about 4 points on average, but on three models one of the ten reaches 62 to 67%.
 
 **Can we trust the judge?** We asked a second judge, Qwen3Guard, whether the same answers are refusals. The two agree on 89% of the answers with nothing pinned and 85% with the neuron pinned. They disagree most on Gemma 3n, where our judge calls 9% of the pinned answers refusals and the other calls 40%. Nobody has read those answers to see who is right.
 

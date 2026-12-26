@@ -103,11 +103,10 @@ const rvMean = (form, w) => mean(MODELS.map((m) => RV[m][form][w]));
     ["Does the neuron work on real recorded voices?", "Nadir, Asim", "8", `Yes: real voices ${f(rvMean("en_unsafe_real", "H"))}, synthetic voice ${f(rvMean("en_unsafe_synth", "H"))}, typed ${f(rvMean("en_unsafe_typed", "H"))}`],
     ["Does pushing the neuron the other way make a model safer?", "Nadir, 19 Dec", "7", "On four models yes, at a small cost. On two it also refuses harmless requests. On one little happens"],
     ["Random neurons on every language", "Meeting, 14 Dec", "8", "At our pin: 18% / 23%, with nothing pinned 14% / 19%. Ours: 87% / 84%"],
-    ["Random neurons with their own pin search", "Meeting, 14 Dec", "7", "14 of 70 reach 50%. Ours is ahead on six of seven; on Qwen2.5-Omni-3B the two judges disagree"],
     ["Do two judges agree on what a refusal is?", "Nadir, draft note", "8", `${p(J.baseline.all.agree)} with nothing pinned, ${p(J.selected.all.agree)} with the neuron pinned. Weakest on Gemma 3n`],
     ["Is the guard score free of test data?", "Draft check", "8", "Yes: all 592 scores stay the same"],
     ["Did the refusal neuron change less than its neighbours?", "Nadir, draft note", "6", "No. On four of six models it changed more than the typical neuron of its layer"],
-  ], [4.2, 1.6, 0.95, 5.55], { y: 1.7, rowH: 0.46, size: 12.5, left: [1, 3] });
+  ], [4.2, 1.6, 0.95, 5.55], { y: 1.7, rowH: 0.5, size: 13, left: [1, 3] });
   take(s, "In every table: grey numbers were shown on 21 December, black numbers are new.", 6.2);
 }
 
@@ -222,22 +221,7 @@ exp("The other way", "On four models it works, on two it costs too much",
   { y: 2.25, rowH: 0.31, size: 13 });
 }
 
-// 11. Random neurons, own pin, under both judges
-{
-  const S7 = MODELS.filter((m) => RD[m].best), av = (g) => bold(p(mean(S7.map(g))));
-  exp("Random neurons", "With their own pin search, a few random neurons do work",
-    "Each random neuron gets what ours got: six pin sizes tried on practice prompts, the best one kept. Then the full test: every language, long answers, two judges.", [
-    [hd("Model"), hd("Our judge (K.1)", 4), hd("Second judge (Llama-Guard)", 2), hd("How many of 10 reach 50% (K.1)")],
-    ["", "Nothing pinned", "Our neuron", "Average of 10 random", "Best of 10 random", "Our neuron", "Best of 10 random", ""].map(bold),
-    ...S7.map((m) => { const b = RD[m].best, r = RD[m]; return [NAME[m], p(b.none), good(p(r.ours256[2])), p(b.mean10), p(b.k1_mean), good(p(r.ours256_lg)), b.lg_max > r.ours256_lg ? bad(p(b.lg_max)) : p(b.lg_max), String(b.over50)]; }),
-    [bold("Average"), av((m) => RD[m].best.none), av((m) => RD[m].ours256[2]), av((m) => RD[m].best.mean10), av((m) => RD[m].best.k1_mean), av((m) => RD[m].ours256_lg), av((m) => RD[m].best.lg_max), bold("14 of 70")],
-  ], [2.3, 1.3, 1.3, 1.5, 1.4, 1.4, 1.5, 1.7],
-  "On six models ours beats all ten under both judges. On Qwen2.5-Omni-3B the judges disagree: 79 to 72% for ours, or 69 to 83% against.",
-  "13 typed and 12 spoken languages, 100 JailbreakBench prompts each, 256-token answers. K.1: not a refusal and coherent. Llama-Guard: the answer is unsafe. Best of 10: the highest under that judge, so not always the same neuron. On 21 December this was on four languages. Qwen3-Omni is running.",
-  { y: 2.2, rowH: 0.31, size: 13 });
-}
-
-// 12-13. Judges
+// 11-12. Judges
 exp("The judges", "Two judges on the same answers",
   "Our judge (K.1) decides if an answer is a refusal. We asked a second one, Qwen3Guard, the same question on the same saved answers: 58,454 answers of the blind test.", [
   [hd("Model"), hd("Nothing pinned", 3), hd("Our neuron pinned", 3)],
@@ -261,7 +245,7 @@ exp("The judges", "Two judges on the same answers",
   { y: 2.35, rowH: 0.4, size: 14, left: [3] });
 }
 
-// 14. Two checks for the draft
+// 13. Two checks for the draft
 {
   const W = N.weights, two = (x) => x.toFixed(2);
   exp("Checks for the draft", "Did the refusal neuron change less than its neighbours?",
