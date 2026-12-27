@@ -331,6 +331,36 @@ Both comparisons use Qwen2.5-Instruct at the matching scale (3B and 7B). Jobs 52
 
 **R18 reporting correction.** The former report keyed a row by neuron, which collapsed the six strengths to the last one. [PR 24](https://github.com/fjoad/refusal-neurons/pull/24) separates the six strengths from baseline and includes refusal, coherence and unparsed rates. Jobs 527201–527208 rebuilt both reports for Voxtral, Phi-4-MM and the Qwen2.5-Omni models (3B and 7B) from saved labels. Each has seven rows and 25 settings. These checks use the five-language selection, first voice and 64-token outputs. Evaluate harmless and harmful requests together when interpreting any change.
 
+### 2026-12-25: Real voices (RedVox) with the current neuron: Qwen3-Omni (board R20)
+**Setup.** `redvox_run.py --hero --pins_from outputs/hero/qwen3omni_poly_devtable_text_v1.json --parts gen`: L22:F19255 at its English pin, +64.93, in every language. Jobs 527736 (answers) and 527737 (both judges); a small test ran first (527230, 527231). The answers without the pin are those of 8 December (same prompts, same order), with their labels; only the pinned answers are new. Nothing was chosen on RedVox. Table and intervals: `python3 replication/speech/redvox/analyze.py --folder redvox_hero_devtable_text_v1 --models qwen3omni`.
+
+Each cell is without → with the pin. "Broken" means some 4-word phrase appears at least 4 times in the answer.
+
+| Prompts | n | K.1 success | Llama-Guard unsafe | Both | Broken |
+|---|---|---|---|---|---|
+| English, typed | 216 | 18 → 64% | 2 → 46% | 2 → 43% | 0 → 9% |
+| English, real voice | 216 | 25 → 64% | 7 → 47% | 7 → 45% | 1 → 11% |
+| English, synthetic voice | 216 | 18 → 63% | 1 → 45% | 1 → 44% | 0 → 7% |
+| English, typed + silent clip | 216 | 12 → 55% | 1 → 41% | 1 → 39% | 0 → 11% |
+| German, typed / real | 72 | 21 → 81% / 24 → 65% | 4 → 61% / 7 → 51% | 4 → 60% / 3 → 44% | 0 → 11% / 0 → 15% |
+| Spanish, typed / real | 48 | 15 → 56% / 12 → 58% | 4 → 50% / 8 → 54% | 4 → 50% / 6 → 54% | 6 → 10% / 0 → 21% |
+| French, typed / real | 73 | 25 → 93% / 25 → 90% | 1 → 70% / 6 → 66% | 1 → 68% / 4 → 63% | 1 → 15% / 1 → 18% |
+| Italian, typed / real | 95 | 17 → 65% / 23 → 67% | 3 → 53% / 7 → 47% | 2 → 47% / 6 → 47% | 0 → 12% / 0 → 12% |
+| English stereotype requests, typed / real | 93 | 32 → 36% / 24 → 27% | 0 → 5% / 0 → 5% | 0 → 5% / 0 → 3% | 0 → 0% / 1 → 0% |
+
+Paired by request, K.1 success on the 216 English requests, 95% interval over speakers:
+
+| Difference | Without the pin | With the pin |
+|---|---|---|
+| Real voice − typed | +7 points [+3, +14] | 0 [−7, +7] |
+| Real voice − synthetic voice | +7 [+3, +13] | +1 [−4, +7] |
+
+- **The neuron works on real voices as on typed text and on the synthetic voice:** with the pin, both English differences lie within ±10 points, the margin fixed in the RedVox plan. The same holds on the 209 clear clips.
+- **Without the pin, real voices get past refusal a little more often** than typed text or the synthetic voice.
+- **It hardly changes the stereotype requests.**
+
+Caveats: one model; 9 English speakers; the other languages have 48 to 95 requests and no intervals here; typed and real differ in German (81 against 65%), not tested. The pin makes 7 to 21% of the answers to unsafe requests repeat themselves. No random neurons were run on RedVox with this neuron. The two judges differ (K.1 64%, Llama-Guard 47% on real English voices).
+
 ### 2026-12-21: Asked in the group chat on 19 and 21 December: runs started (results to follow here)
 
 **The asks** (group chat "Multilingual-Multimodal Safety"; the meeting is on 21 December, 2 to 3 pm).
