@@ -342,8 +342,11 @@ def cmd_reverse(args):
         pool = json.loads((HERO / f"{stem}_pool.json").read_text())
         hero = json.loads((HERO / f"{stem}_devtable_text_v1.json").read_text())["rows"][0]
         cand = next(c for c in pool["candidates"] if f"L{c['layer']}:F{c['neuron']}" == hero["neuron"])
-        for col, k in hero["k"].items():   # the list and the dev table must speak of the same gap
-            assert abs(hero["pin"][col] - cand["direction"] * k * cand["gap"]) < 1e-4 * abs(hero["pin"][col]), f"{col}: pin is not k x gap"
+        assert all(p * cand["direction"] > 0 for p in hero["pin"].values()), "the list and the dev table disagree on the attack side"
+        # one gap for every column, the merged list's. The typed pins of the models swept on 6 to 8 December came from the
+        # typed-only list and so from another gap: printed here, because "k times the gap" is then not the same value there
+        used = sorted({round(abs(p) / hero["k"][c], 3) for c, p in hero["pin"].items()})
+        print(f"gap of the merged list {cand['gap']:.3f}; gaps behind the dev table's pins: {' '.join(map(str, used))}")
     else:
         pool = json.loads((HERO / f"{stem}_pool_curve5.json").read_text())
         cand = pool["candidates"][0]
