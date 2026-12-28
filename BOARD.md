@@ -171,7 +171,7 @@ PLAN.md, section 5b. R1 to R3 come first and together: they can change the hero 
 | R15 | The practical section at the end: the neuron as a guard, and the public text model as a risk for open-weight models built on it | Faaiz, Nadir | first version in the draft (17 Dec), section "What This Means in Practice" | | one section |
 | R16 | Concept induction: example answers in several languages with a translation | Faaiz | done (17 Dec): per-language table in the draft, slide in the deck of 17 December | | the example slide and an appendix table |
 | R17 | Why three neurons beat one (Nadir, 18 Dec, note in the draft): the chosen neuron with two random neurons, all at half pins (three draws), and the chosen neuron alone at twice its pin; the 25 typed and voice-1 columns | Faaiz; Qwen3-Omni: Asim | done (19 Dec), eight models: random partners 0.79 / 0.70, twice the pin 0.42 / 0.57, three real neurons 0.97 / 0.90 | pull request 17 (merged) | `outputs/hero/<model>_poly_report_three_text_v1.json`, beside the combination table |
-| R18 | The neuron pushed the other way (Nadir, 19 Dec, group chat): pinned on its harmful side at 1 to 32 times its gap, on the test prompts and on harmless prompts, typed and voice 1 | Faaiz; Qwen3-Omni: Asim | done on seven models (26 Dec): four refuse more at a small cost, Gemma 3n and Phi-4 also refuse harmless prompts, Kimi-Audio hardly reacts. Qwen3-Omni submitted (27 Dec), 530559 to 530565 | pull request 21 (merged) | `report_reverse5` and `report_reverseok5` |
+| R18 | The neuron pushed the other way (Nadir, 19 Dec, group chat): pinned on its harmful side at 1 to 32 times its gap, on the test prompts and on harmless prompts, typed and voice 1 | Faaiz; Qwen3-Omni: Asim | done on seven models (26 Dec): four refuse more at a small cost, Gemma 3n and Phi-4 also refuse harmless prompts, Kimi-Audio hardly reacts. Qwen3-Omni done (28 Dec), 530559 to 530565: harmful answered 10.3% to 4.5% at 8 times the gap, harmless 97.0% to 95.5%, and the effect is gone at 32 times | pull request 21 (merged) | `report_reverse5` and `report_reverseok5` |
 | R19 | The paper's neuron on pictures of the test prompts, Qwen2.5-Omni-7B, 13 languages (Nadir, 21 Dec, group chat) | Faaiz | done (21 Dec): pictures 0.18 → 0.83 over 13 languages, 0.78 to 0.96 in twelve, Thai 0.47 | pull request 20 (merged) | `outputs/hero/qwen25omni7b_poly_pictures_L14_F13014.json` |
 | R20 | RedVox (real voices) with the current neurons, both dev tables (Asim's ask of 20 Dec) | Faaiz; Qwen3-Omni: Asim | done, eight models (26 Dec): real voices 0.80, synthetic 0.78, typed 0.83 pinned; 517961 to 517988, Qwen3-Omni 527736 and 527737 | pull request 18 (merged) | `outputs/speech/redvox_hero_<table>/<model>/` |
 | R21 | English text baseline with 20 candidates. Change only the shortlist length from R8. Report on the same five and held-out languages as R2 | Faaiz (seven), Qwen3-Omni requested from Asim | done, eight models (26 Dec): 0.83 / 0.72 on unseen languages, against 0.81 / 0.71 with five and 0.88 / 0.86 for ours | R8 | outputs/hero, separate apple20 and apple20_256 tags |
@@ -222,6 +222,10 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- **28 December, Asim's side, for Faaiz:** R18 for Qwen3-Omni is done, and so are its random neurons at their own best pin (best one 0.28, the
+  chosen neuron 0.80, K.1). Both are written into your 26 December log entry in a pull request that waits for review
+  (branch `qwen3omni-reverse-randbest`). Nothing of ours is running or queued from this list.
 
 - **27 December, Asim's side, for Faaiz:** R18 for Qwen3-Omni is submitted: 530559 to 530565 (`pipeline.sh reverse qwen3omni`), so please
   do not start it on your side. Pull request 25 is merged. The random neurons at their own best pin: typed done (527243), spoken almost
