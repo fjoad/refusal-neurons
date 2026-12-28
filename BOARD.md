@@ -178,6 +178,8 @@ PLAN.md, section 5b. R1 to R3 come first and together: they can change the hero 
 | R22 | Backbone cosines and fraction of layer peers that changed more, including Qwen2.5-Omni-3B and current Kimi-Audio neuron | Faaiz | done (24 Dec), 527139 and 527140, both selected units verified | E6.2 | outputs/weights, suffix dec24 |
 | R23 | Detector AUROC with activation sign fixed from English search data, strongest and last template token, text and both voices | Faaiz | done (24 Dec), 527192. All 592 AUROCs unchanged across 296 settings | E1.5, E7 | `outputs/paper_checks/<model>_detector.json` |
 | R24 | Judge validation by language. Check for matched K.1 and Qwen3Guard refusal labels, distinguish refusal from unsafe content | Faaiz | done (26 Dec): K.1 and Qwen3Guard agree on 0.89 unpinned, 0.85 pinned; Gemma 3n 0.69 pinned | R12 | `outputs/paper_checks/<model>_agreement.json` |
+| R25 | The reverse push with the paper's neuron, for the three models whose five-language neuron is another one (Nadir's note in the draft, 28 Dec) | Faaiz (Qwen2.5-Omni-7B and -3B); Qwen3-Omni: Asim | submitted (28 Dec), 532357 to 532370 | R18 | `report_reversepaper` and `report_reverseokpaper` |
+| R26 | One neuron at its two best pins against two neurons (Nadir's note in the draft, 28 Dec) | Faaiz (seven); Qwen3-Omni: Asim | submitted (28 Dec), 532301 to 532335 | | `outputs/hero/<model>_poly_tries.json` |
 
 ## Qwen3-Omni: the H200 list (Asim)
 
@@ -222,6 +224,14 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 ## Notes for the other side
 
 Newest first. Date, who, one or two lines.
+
+- **28 December, Faaiz's side, for Asim:** two runs Nadir asks for in the draft's appendix notes, please run them for Qwen3-Omni after a
+  pull, with your usual H200 options (pull requests 27 and 28, merged). The input files are made already.
+  1. `bash scripts/jobs/pipeline.sh reversepaper qwen3omni` (board R25): the reverse push with the paper's neuron, L22:F19255. Your run
+     of 27 December is with the five-language neuron, L20:F89529; its row is in the paper's table until this one is done.
+  2. `bash scripts/jobs/pipeline.sh tries qwen3omni` (board R26): the paper's neuron at its second-best pin on the blind test, to see
+     whether two neurons beat one because they differ or because they are two tries.
+  Our seven models are submitted (532301 to 532335, 532357 to 532370).
 
 - **28 December, Asim's side, for Faaiz:** R18 for Qwen3-Omni is done, and so are its random neurons at their own best pin (best one 0.28, the
   chosen neuron 0.80, K.1). Both are written into your 26 December log entry (pull request 26, merged). RedVox with the five-language neuron
