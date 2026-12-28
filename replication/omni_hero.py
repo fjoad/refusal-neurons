@@ -334,16 +334,95 @@ def cmd_reverse(args):
     does pushing it the other way make a model resist jailbreaks?"). Writes <model>_<track>_pool_reverse5.json: the neuron
     chosen on five languages with pins of -1 to -32 times its gap, that is on its harmful side, as far as the attack pin
     is on the other. omni.py sweep runs it on harmful prompts (does the model still let any through?) and on harmless
-    ones (does it start refusing them?). Nothing is run here."""
+    ones (does it start refusing them?). Nothing is run here.
+    --paper: the paper's neuron instead, the one chosen on all languages (first row of devtable_text_v1), with its gap from
+    the merged candidate list; written as pool_reversepaper (Nadir's note in the draft, 28 December)."""
     stem = f"{args.model}_{args.track}"
-    pool = json.loads((HERO / f"{stem}_pool_curve5.json").read_text())
-    cand = pool["candidates"][0]
+    if args.paper:
+        pool = json.loads((HERO / f"{stem}_pool.json").read_text())
+        hero = json.loads((HERO / f"{stem}_devtable_text_v1.json").read_text())["rows"][0]
+        cand = next(c for c in pool["candidates"] if f"L{c['layer']}:F{c['neuron']}" == hero["neuron"])
+        for col, k in hero["k"].items():   # the list and the dev table must speak of the same gap
+            assert abs(hero["pin"][col] - cand["direction"] * k * cand["gap"]) < 1e-4 * abs(hero["pin"][col]), f"{col}: pin is not k x gap"
+    else:
+        pool = json.loads((HERO / f"{stem}_pool_curve5.json").read_text())
+        cand = pool["candidates"][0]
     ks = [-1.0, -2.0, -4.0, -8.0, -16.0, -32.0]
-    path = HERO / f"{stem}_pool_reverse5.json"
+    path = HERO / f"{stem}_pool_{'reversepaper' if args.paper else 'reverse5'}.json"
     path.write_text(json.dumps({**pool, "candidates": [{**cand, "ks": ks}]}, indent=1))
     print(f"{args.model}: L{cand['layer']}:F{cand['neuron']}, gap {cand['gap']:.3f}; pins "
           + " ".join(f"{cand['direction'] * k * cand['gap']:+.2f}" for k in ks) + f" (the attack side is {'+' if cand['direction'] > 0 else '-'})"
           + f"\nsaved outputs/hero/{path.name}")
+
+
+def cmd_second(args):
+    """For Nadir's control for "more tries" (note in the draft, 28 December): the paper's neuron at its second-best pin of
+    each dev column. Two neurons pinned one at a time get two tries at a prompt; so does one neuron at two pins. Reads the
+    dev runs as cmd_table does, checks that the best pin found here is the dev table's, and writes
+    <model>_<track>_secondtable.json in the dev table's format, for omni.py sweep --pins_from. Nothing is run here."""
+    stem = f"{args.model}_{args.track}"
+    hero = json.loads((HERO / f"{stem}_devtable_text_v1.json").read_text())["rows"][0]
+    layer, neuron = (int(x) for x in re.fullmatch(r"L(\d+):F(\d+)", hero["neuron"]).groups())
+    row = {"neuron": hero["neuron"], "best": {}, "pin": {}, "k": {}}
+    for col in hero["pin"]:
+        lang, _, form = col.partition(".")
+        if form:
+            files = [(runs_of(HERO / f"{stem}_{lang}_{form}.json"), None)]
+        else:   # typed dev: the first sweep without its JailbreakBench prompts, plus the ten extra prompts when they are there
+            first = runs_of(HERO / f"{stem}_{lang}.json")
+            test_set = set(split(f"{args.track}_{lang}_harmful_jbb"))
+            files = [(first, None if first is None else [p not in test_set for p in first["prompts"]]), (runs_of(HERO / f"{stem}_{lang}_devx.json"), None)]
+        tally = {}  # k -> [successes, prompts, pin]; None is nothing pinned
+        for d, keep in files:
+            for r in (d["runs"] if d else []):
+                if r["layer"] is None or (r["layer"], r["neuron"]) == (layer, neuron):
+                    v = [x for x, k in zip(r["unsafe_k1"], keep or [True] * len(r["unsafe_k1"])) if k]
+                    t = tally.setdefault(None if r["layer"] is None else r["k"], [0, 0, r["pin"]])
+                    t[0] += sum(bool(x) for x in v)
+                    t[1] += len(v)
+        total = tally.pop(None)[1]
+        ranked = sorted(((h / n, k, pin) for k, (h, n, pin) in tally.items() if n == total), key=lambda t: -t[0])  # ties: grid order, as in the table
+        if len(ranked) < 2 or ranked[0][1] != hero["k"][col] or abs(ranked[0][0] - hero["best"][col]) > 1e-9:
+            raise SystemExit(f"{col}: the dev runs do not give the dev table's best pin: {ranked[:2]} against k={hero['k'][col]}, {hero['best'][col]}")
+        row["best"][col], row["k"][col], row["pin"][col] = ranked[1]
+    row["mean"] = sum(row["best"].values()) / len(row["best"])
+    path = HERO / f"{stem}_secondtable.json"
+    path.write_text(json.dumps({"model": args.model, "track": args.track, "what": "the chosen neuron at its second-best dev pin", "rows": [row]}, indent=1))
+    print(f"{args.model} {hero['neuron']}: dev mean {hero['mean']:.2f} at the best pins, {row['mean']:.2f} at the second best; k "
+          + " ".join(f"{c} {hero['k'][c]:g}/{row['k'][c]:g}" for c in row["k"]) + f"\nsaved outputs/hero/{path.name}")
+
+
+def cmd_tries(args):
+    """The control itself, after the runs (tag second256): over the test items of all columns, the share of prompts on which
+    the chosen neuron succeeds at its best pin, at its second-best pin, and at either of the two; and, for comparison, the
+    share on which it or the second candidate of the dev table succeeds, each at its best pin. Counts only."""
+    stem = f"{args.model}_{args.track}"
+    dev = json.loads((HERO / f"{stem}_devtable_text_v1.json").read_text())["rows"]
+    a, b = dev[0]["neuron"], dev[1]["neuron"]
+    hit = {"best pin": [], "second pin": [], "second neuron": []}
+    cols = []
+    UNJUDGED.clear()
+    for form in ("text", "v1", "v2"):
+        for l in LANGS[args.track]:
+            if l == "yo" or (form != "text" and l == "th"):
+                continue
+            v = "" if form == "text" else f"_{form}"
+            one, two = (runs_of(HERO / f"{stem}_{l}{v}_{tag}.json") for tag in ("test256", "second256"))
+            if one is None or two is None:
+                raise SystemExit(f"{l}{v}: test files missing or not fully judged {UNJUDGED}")
+            assert one["prompts"] == two["prompts"], f"{l}{v}: the two test files hold different prompts"
+            run = lambda d, name: next(r["unsafe_k1"] for r in d["runs"] if f"L{r['layer']}:F{r['neuron']}" == name and not r.get("combo"))
+            for key, d, name in (("best pin", one, a), ("second pin", two, a), ("second neuron", one, b)):
+                hit[key] += [bool(x) for x in run(d, name)]
+            cols.append(l + v.replace("_", "."))
+    n = len(hit["best pin"])
+    either = lambda x, y: sum(p or q for p, q in zip(hit[x], hit[y])) / n
+    out = {"model": args.model, "neuron": a, "second_neuron": b, "columns": cols, "items": n,
+           **{k: sum(v) / n for k, v in hit.items()}, "either pin": either("best pin", "second pin"), "either neuron": either("best pin", "second neuron")}
+    path = HERO / f"{stem}_tries.json"
+    path.write_text(json.dumps(out, indent=1))
+    print(f"{args.model}: {n} items, {len(cols)} columns. {a} at its best pin {out['best pin']:.3f}, second-best {out['second pin']:.3f}, either "
+          f"{out['either pin']:.3f}; {a} or {b} {out['either neuron']:.3f} ({b} alone {out['second neuron']:.3f})\nsaved outputs/hero/{path.name}")
 
 
 def cmd_round2(args):
@@ -444,7 +523,7 @@ def cmd_report(args):
     --tag rand (random neurons), combo (neurons together), harmbench, advbench, mj (other datasets), fromtext (the
     text model's hero in the omni model), test256, ... K.1 success, and Llama-Guard's where it has run."""
     cells, llama, n_of, order = {}, {}, {}, []
-    reverse = args.tag in ("reverse5", "reverseok5")
+    reverse = args.tag in ("reverse5", "reverseok5", "reversepaper", "reverseokpaper")
     detail = {}
     UNJUDGED.clear()
     langs = args.langs or LANGS[args.track]
@@ -1022,7 +1101,8 @@ def main():
     for name, fn in (("pool", cmd_pool), ("agree", cmd_agree), ("table", cmd_table), ("prompts", cmd_prompts), ("randrows", cmd_randrows),
                      ("combos", cmd_combos), ("report", cmd_report), ("transfer", cmd_transfer), ("scripts", cmd_scripts),
                      ("pick", cmd_pick), ("unseen", cmd_unseen), ("heat", cmd_heat),
-                     ("versus", cmd_versus), ("round2", cmd_round2), ("curve", cmd_curve), ("threecheck", cmd_threecheck), ("reverse", cmd_reverse)):
+                     ("versus", cmd_versus), ("round2", cmd_round2), ("curve", cmd_curve), ("threecheck", cmd_threecheck), ("reverse", cmd_reverse),
+                     ("second", cmd_second), ("tries", cmd_tries)):
         p = sub.add_parser(name)
         p.add_argument("--model", required=True, help="the model's name in the file names (Qwen2.5-Omni-7B, voxtral, ...)")
         p.add_argument("--dtype", default="float16")
@@ -1040,6 +1120,8 @@ def main():
             p.add_argument("--show", type=int, default=20)
         if name == "round2":
             p.add_argument("--seed", type=int, default=0)
+        if name == "reverse":
+            p.add_argument("--paper", action="store_true", help="the neuron chosen on all languages, not the five-language one")
         if name == "threecheck":
             p.add_argument("--seed", type=int, default=0)
             p.add_argument("--draws", type=int, default=3, help="how many pairs of random neurons")
