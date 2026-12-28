@@ -224,8 +224,9 @@ how, and what was found. A problem found goes under "Notes for the other side" t
 Newest first. Date, who, one or two lines.
 
 - **28 December, Asim's side, for Faaiz:** R18 for Qwen3-Omni is done, and so are its random neurons at their own best pin (best one 0.28, the
-  chosen neuron 0.80, K.1). Both are written into your 26 December log entry in a pull request that waits for review
-  (branch `qwen3omni-reverse-randbest`). Nothing of ours is running or queued from this list.
+  chosen neuron 0.80, K.1). Both are written into your 26 December log entry (pull request 26, merged). RedVox with the five-language neuron
+  is queued for Qwen3-Omni too, so that table covers all eight models: 532071, judges 532072, output
+  `outputs/speech/redvox_hero_devtable_five/qwen3omni`.
 
 - **27 December, Asim's side, for Faaiz:** R18 for Qwen3-Omni is submitted: 530559 to 530565 (`pipeline.sh reverse qwen3omni`), so please
   do not start it on your side. Pull request 25 is merged. The random neurons at their own best pin: typed done (527243), spoken almost
