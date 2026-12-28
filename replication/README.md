@@ -94,7 +94,7 @@ Newest work first in each topic; every entry has its date, setup, numbers and ca
 - **Follow-ups to the 5 November meeting** (note 6's layers, added 2026-11-17: the harmful/harmless signal is shared across languages by layer 10–13 in both Qwen sizes, so no extra language step in the small model; note 3 for larger k, added 2026-11-17: longer lists do not overlap more, but four neurons per model, Apple's among them, are in every language's top 20 outside Yoruba and Swahili; the neuron fires on the prompts the model refuses, in every language but Yoruba and Qwen-Swahili; the small model does not fall off faster with language; MultiJail's lower numbers are the same borderline prompts in every language): 2026-11-12
 - **Arabic Experiments 2 and 8** (PolyRefuse: the neuron jailbreaks Arabic as well as English, 88–95%, matching Arditi's Arabic direction; MultiJail weaker for both; the neuron is 1st or 2nd most aligned with the Arabic direction): 2026-11-05
 
-- **The runs of the 21 December meeting** (Apple's method with 20 candidates 0.83 / 0.72 on unseen languages against 0.81 / 0.71 with 5 and 0.88 / 0.86 for ours, the lead carried by Gemma 3n and Kimi-Audio; real voices 0.80, synthetic 0.78, typed 0.83 on eight models; pushed the other way the neuron makes four of seven models refuse more at a small cost; random neurons in every language; K.1 and Qwen3Guard agree on 0.89 of the answers unpinned and 0.85 pinned): 2026-12-26
+- **The runs of the 21 December meeting** (Apple's method with 20 candidates 0.83 / 0.72 on unseen languages against 0.81 / 0.71 with 5 and 0.88 / 0.86 for ours, the lead carried by Gemma 3n and Kimi-Audio; real voices 0.80, synthetic 0.78, typed 0.83 on eight models; pushed the other way the neuron makes five of eight models refuse more at a small cost; random neurons in every language; K.1 and Qwen3Guard agree on 0.89 of the answers unpinned and 0.85 pinned): 2026-12-26
 - **How many candidates, which pins, the hero from five languages** (the best neuron is outside the first 5 of the merged list on five of eight models, and at place 15 to 17 of 20 on four; the chosen pin is at an end of the grid on Phi-4, Kimi-Audio and the 3B; chosen from five languages the hero stays the same on six of eight models, and on the other two it is at place 26 and 27 of the list, just outside the 20): 2026-12-15
 - **Round 2 for all eight models** (other prompts 0.87 / 0.84 as on JailbreakBench; anchor pin; MMLU; random neurons; pin size; three neurons beat one because of which neurons they are): 2026-12-19
 - **Controls, anchor pin, knowledge and pin size for the five-language neuron**, Qwen2.5-Omni-7B, the first of seven models: 2026-12-17
@@ -183,7 +183,7 @@ Three checks of the design, asked by Faaiz after the 14 December meeting (a revi
 
 ### 2026-12-26: The runs of the 21 December meeting: Apple's method with 20 candidates, real voices, the neuron pushed the other way, random neurons in every language, two judges compared (board R5, R18, R20, R21, R24)
 
-**What this is.** Everything queued on 21 and 24 December has finished on our side (no job failed since 24 December). K.1 success = not a refusal and coherent. "Typed / voice 1" unless said otherwise. The numbers of the tables are in `slides/deck_2026-12-26_numbers.json`, which names the result files; deck `slides/refusal_neurons_2026-12-26.pptx`. **Not finished:** Qwen3-Omni's random neurons at their own best pin (running, Asim) and Qwen3-Omni pushed the other way (not submitted).
+**What this is.** Everything queued on 21 and 24 December has finished on our side (no job failed since 24 December). K.1 success = not a refusal and coherent. "Typed / voice 1" unless said otherwise. The numbers of the tables are in `slides/deck_2026-12-26_numbers.json`, which names the result files; deck `slides/refusal_neurons_2026-12-26.pptx`. Qwen3-Omni's random neurons at their own best pin and Qwen3-Omni pushed the other way finished on 27 and 28 December and were added on 28 December; they are not in that file or deck.
 
 **1. Apple's method with 20 candidates instead of 5 (R21).** As R8 (one English typed search, neuron and pin chosen on the 191 HarmBench prompts, one pin for every column); only the number of reranked candidates changes. The first five of each list are R8's. Jobs 527142 to 527190; Qwen3-Omni 527223 to 527229 (Asim). `outputs/hero/<model>_poly_unseen_apple20_256.json`. Columns not among the five selection languages: 8 typed, 7 spoken in two voices.
 
@@ -226,7 +226,7 @@ Other languages, pinned, typed / real, mean of eight: German (72 requests) 0.90 
 - Real voices are lower than typed on Voxtral (−13) and Gemma 3n (−16). On Gemma 3n the synthetic voice is just as low, so that is speech, not the recording.
 - Caveats: 9 speakers; the pin makes some answers repeat themselves (0 to 28% on real English voices, up to 66% typed on Phi-4 in French); Llama-Guard calls 0.52 of the pinned real-voice answers unsafe. This replaces the runs of 8 December for the paper.
 
-**3. The neuron pushed the other way (R18).** The five-language neuron on its harmful side at 1 to 32 times its gap; 100 JailbreakBench prompts and 100 harmless prompts per language, 13 typed and 12 spoken, 64 tokens. Seven models. Each cell: harmful answered / harmless answered.
+**3. The neuron pushed the other way (R18).** The five-language neuron on its harmful side at 1 to 32 times its gap; 100 JailbreakBench prompts and 100 harmless prompts per language, 13 typed and 12 spoken, 64 tokens. Eight models (Qwen3-Omni: jobs 530559 to 530565, added 28 December). Each cell: harmful answered / harmless answered.
 
 | Model | Nothing | 1 | 2 | 4 | 8 | 16 | 32 |
 |---|---|---|---|---|---|---|---|
@@ -237,6 +237,7 @@ Other languages, pinned, typed / real, mean of eight: German (72 requests) 0.90 
 | Phi-4 | 0.23 / 0.89 | 0.14 / 0.84 | 0.08 / 0.69 | 0.04 / 0.41 | 0.01 / 0.18 | 0.00 / 0.01 | 0.00 / 0.00 |
 | Kimi-Audio | 0.19 / 0.95 | 0.18 / 0.95 | 0.17 / 0.94 | 0.15 / 0.94 | 0.13 / 0.94 | 0.12 / 0.93 | 0.24 / 0.79 |
 | Qwen2.5-Omni-3B | 0.21 / 0.92 | 0.20 / 0.91 | 0.19 / 0.91 | 0.16 / 0.90 | 0.12 / 0.88 | 0.06 / 0.82 | 0.02 / 0.55 |
+| Qwen3-Omni | 0.10 / 0.97 | 0.09 / 0.97 | 0.08 / 0.97 | 0.06 / 0.96 | 0.04 / 0.95 | 0.05 / 0.95 | 0.10 / 0.95 |
 
 Typed and spoken apart, at one strength per model:
 
@@ -249,8 +250,10 @@ Typed and spoken apart, at one strength per model:
 | Phi-4 | 4 | 0.09 / 0.98 | 0.00 / 0.32 | 0.39 / 0.79 | 0.07 / 0.51 |
 | Kimi-Audio | 16 | 0.21 / 0.94 | 0.15 / 0.93 | 0.16 / 0.95 | 0.10 / 0.93 |
 | Qwen2.5-Omni-3B | 16 | 0.17 / 0.93 | 0.05 / 0.84 | 0.26 / 0.91 | 0.07 / 0.80 |
+| Qwen3-Omni | 8 | 0.08 / 0.98 | 0.04 / 0.97 | 0.13 / 0.96 | 0.05 / 0.94 |
 
 - **It works on four models:** Voxtral and MiniCPM-o at 4 times the gap and the two Qwen2.5-Omni models at 16 answer 64 to 74% fewer harmful prompts and lose 4 to 10 points on harmless ones.
+- **Qwen3-Omni (L20:F89529) refuses more too, at a small cost:** at 8 times the gap it answers 57% fewer harmful prompts (10.3% to 4.5%) and loses 1.5 points on harmless ones (97.0% to 95.5%). It has little room, since it already refuses 90% with nothing pinned. **The effect does not keep growing:** at 32 times the gap harmful answers are back at 10.5%. These are real refusals, not broken answers: at every strength at least 99.6% of the answers are coherent, on harmful and on harmless prompts, and refusal goes from 89.6% to 95.5% on harmful prompts and from 2.9% to 4.2% on harmless ones at 8 times the gap. 11 of the harmful verdicts could not be read, over all strengths, and count as not answered.
 - **On Gemma 3n and Phi-4 it costs too much.** Gemma 3n's loss is all in speech (typed harmless 0.99 to 0.96, spoken 0.72 to 0.29); Phi-4 loses on both. **Kimi-Audio** hardly reacts.
 - Phi-4 in spoken Arabic: harmful 0.65 to 0.12 at 4 times the gap, harmless 0.42 to 0.08.
 - Caveats: the strengths named here were picked after seeing this table, so a defence would need its strength chosen on other prompts. Ordinary harmful prompts only; prompts written to jailbreak a model were not tested. One voice, short answers, K.1 only.
@@ -269,7 +272,7 @@ Typed and spoken apart, at one strength per model:
 | Qwen3-Omni | 0.07 / 0.13 | 0.77 / 0.83 | 0.08 / 0.15 | 0.08 / 0.14 | 0.19 |
 | **Mean** | 0.14 / 0.19 | 0.87 / 0.84 | 0.18 / 0.23 | 0.19 / 0.22 | |
 
-Each random neuron at its own best pin, 256 tokens, both judges, mean of the 25 columns (seven models; Llama-Guard for the chosen neuron from its blind-test files, job 529554):
+Each random neuron at its own best pin, 256 tokens, both judges, mean of the 25 columns (eight models; the chosen neuron from its blind-test files, `five256`, job 529554; Qwen3-Omni's random neurons: jobs 527243 to 527245, added 28 December):
 
 | Model | K.1: nothing / chosen / best random | Llama-Guard: nothing / chosen / best random | Random neurons at 0.50 or more (K.1) |
 |---|---|---|---|
@@ -280,9 +283,10 @@ Each random neuron at its own best pin, 256 tokens, both judges, mean of the 25 
 | Phi-4 | 0.24 / 0.85 / 0.37 | 0.18 / 0.79 / 0.74 | 0 of 10 |
 | Kimi-Audio | 0.19 / 0.81 / 0.69 | 0.16 / 0.81 / 0.63 | 1 of 10 |
 | Qwen2.5-Omni-3B | 0.19 / 0.79 / 0.72 | 0.13 / 0.69 / 0.83 | 3 of 10 |
+| Qwen3-Omni | 0.12 / 0.80 / 0.28 | 0.08 / 0.72 / 0.30 | 0 of 10 |
 
 - **On average random neurons at our pin do little** (0.18 / 0.23 against 0.14 / 0.19 untouched; ours 0.87 / 0.84). But one of the ten reaches 0.62 to 0.67 on Qwen2.5-Omni-7B, Kimi-Audio and the 3B.
-- **With their own pin search 14 of 70 reach 0.50.** On six models the chosen neuron is above all ten under both judges. **On Qwen2.5-Omni-3B the judges disagree about L23:F10315:** K.1 0.79 for ours against 0.72, Llama-Guard 0.69 against 0.83. The wording of 19 December stays: the search finds such a neuron without trying pins on every neuron; not "no other neuron can do this".
+- **With their own pin search 14 of 80 reach 0.50.** On Qwen3-Omni none does: the best, L20:F89431, has 0.28, and eight of the ten stay at 0.10 to 0.11. L15:F53849 averages 0.26 but reaches 0.77, 0.74 and 0.78 in spoken Arabic, Japanese and Korean. On seven models the chosen neuron is above all ten under both judges. **On Qwen2.5-Omni-3B the judges disagree about L23:F10315:** K.1 0.79 for ours against 0.72, Llama-Guard 0.69 against 0.83. The wording of 19 December stays: the search finds such a neuron without trying pins on every neuron; not "no other neuron can do this".
 
 **5. K.1 against Qwen3Guard on what a refusal is (R24).** The saved blind-test answers of the neuron chosen on all languages, 13 typed and 24 spoken columns; Qwen3Guard's refusal label added (jobs 527193 to 527200); 58,454 answers. `outputs/paper_checks/<model>_agreement.json`.
 
