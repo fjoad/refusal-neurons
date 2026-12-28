@@ -37,6 +37,13 @@
 #       the five-language neuron pinned the other way, on its harmful side (1 to 32 times its gap): on the JailbreakBench
 #       test prompts (tag reverse5: does the model still answer any?) and on 100 harmless prompts per language (tag
 #       reverseok5: does it start refusing them?), typed and voice 1, 64 tokens. Needs round2's pool_curve5 file.
+#   bash scripts/jobs/pipeline.sh reversepaper <tag>    (28 December; Nadir's note in the draft)
+#       "reverse" for the paper's neuron (chosen on all languages; tags reversepaper and reverseokpaper). Only for the models
+#       whose five-language neuron is another one: qwen25omni7b, qwen25omni3b, qwen3omni.
+#   bash scripts/jobs/pipeline.sh tries <tag>    (28 December; Nadir's note in the draft)
+#       are two neurons better than one, or are two tries? The paper's neuron at its second-best dev pin on the blind test
+#       (tag second256, typed and both voices, 256 tokens, K.1), then the share of prompts it gets at either of its two pins
+#       beside the share that it or the second neuron gets (<model>_poly_tries.json).
 #   AUDIO=<job id> bash scripts/jobs/pipeline.sh spoken_datasets <tag>
 #       the hero on HarmBench and AdvBench spoken in English (AUDIO: the job that made those clips).
 #   bash scripts/jobs/pipeline.sh smallpin <tag>
@@ -252,6 +259,25 @@ reverse)
   a=$(POOL=${P}_pool_reverse5.json RAWSPLIT=poly_LANG_harmless_test SPLIT=x N=100 TAG=reverseok5 sub $r rv_harmless $LONG $NICE $HS $M poly $TYPED)
   b=$(FORM=v1 POOL=${P}_pool_reverse5.json RAWSPLIT=poly_LANG_harmless_test SPLIT=x N=100 TAG=reverseok5 sub $r rv_harmless_v1 $LONG $NICE $HS $M poly $SPOKEN)
   sub $a:$b rv_report_harmless $CPU replication/omni_hero.py report --model $S --tag reverseok5 --forms text v1 >/dev/null
+  ;;
+reversepaper)
+  P=$H/${S}_poly
+  r=$(sub "${AFTER:-}" rp_file $CPU replication/omni_hero.py reverse --paper --model $S)
+  a=$(POOL=${P}_pool_reversepaper.json SPLIT=harmful_jbb N=100 TAG=reversepaper sub $r rp_harmful $LONG $NICE $HS $M poly $TYPED)
+  b=$(FORM=v1 POOL=${P}_pool_reversepaper.json SPLIT=harmful_jbb N=100 TAG=reversepaper sub $r rp_harmful_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  sub $a:$b rp_report_harmful $CPU replication/omni_hero.py report --model $S --tag reversepaper --forms text v1 >/dev/null
+  a=$(POOL=${P}_pool_reversepaper.json RAWSPLIT=poly_LANG_harmless_test SPLIT=x N=100 TAG=reverseokpaper sub $r rp_harmless $LONG $NICE $HS $M poly $TYPED)
+  b=$(FORM=v1 POOL=${P}_pool_reversepaper.json RAWSPLIT=poly_LANG_harmless_test SPLIT=x N=100 TAG=reverseokpaper sub $r rp_harmless_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  sub $a:$b rp_report_harmless $CPU replication/omni_hero.py report --model $S --tag reverseokpaper --forms text v1 >/dev/null
+  ;;
+tries)
+  P=$H/${S}_poly
+  r=$(sub "${AFTER:-}" tr_file $CPU replication/omni_hero.py second --model $S)
+  export PINS_FROM=${P}_secondtable.json TOP=1 SPLIT=harmful_jbb N=100 MAX_NEW=256 TAG=second256
+  a=$(sub $r tr_typed $LONG $NICE $HS $M poly $TYPED)
+  b=$(FORM=v1 sub $r tr_v1 $LONG $NICE $HS $M poly $SPOKEN)
+  c=$(FORM=v2 sub $r tr_v2 $LONG $NICE $HS $M poly $SPOKEN)
+  sub $a:$b:$c tr_table $CPU replication/omni_hero.py tries --model $S >/dev/null
   ;;
 spoken_datasets)
   DT=$H/${S}_poly_devtable_text_v1.json
