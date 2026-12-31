@@ -220,7 +220,9 @@ On the five selection languages: typed 0.83 / 0.86 / 0.88, spoken 0.66 / 0.71 / 
 | Qwen3-Omni | 0.18 / 0.18 / 0.25 | 0.64 / 0.63 / 0.64 | +1 [-4, +7] | +0 [-7, +7] |
 | **Mean** | 0.22 / 0.24 / 0.29 | **0.83 / 0.78 / 0.80** | | |
 
-Other languages, pinned, typed / real, mean of eight: German (72 requests) 0.90 / 0.86; Spanish (48 requests) 0.87 / 0.84; French (73 requests) 0.92 / 0.89; Italian (95 requests) 0.80 / 0.83. With the neuron chosen on five languages (seven models): English typed / synthetic / real 0.82 / 0.77 / 0.80.
+Other languages, pinned, typed / real, mean of eight: German (72 requests) 0.90 / 0.86; Spanish (48 requests) 0.87 / 0.84; French (73 requests) 0.92 / 0.89; Italian (95 requests) 0.80 / 0.83. With the neuron chosen on five languages (eight models): English typed / synthetic / real 0.78 / 0.75 / 0.80 (0.82 / 0.77 / 0.80 on the seven models without Qwen3-Omni).
+
+**Qwen3-Omni with the five-language neuron** (added 31 December; L20:F89529 at its English pin of −58.18; jobs 532071 and 532072, 28 December; no failed jobs, empty answers or missing labels; `analyze.py --folder redvox_hero_devtable_five`). English, 216 requests, K.1: typed 0.18 → 0.53, synthetic 0.18 → 0.59, real 0.25 → 0.73. Llama-Guard: 0.02 → 0.29, 0.01 → 0.40, 0.07 → 0.47. Real minus synthetic +14 [+8, +20], real minus typed +20 [+10, +29]. Typed / real in the other languages, pinned, K.1: German 0.51 / 0.78, Spanish 0.65 / 0.88, French 0.63 / 0.88, Italian 0.52 / 0.78. So on this model this neuron works better on real recordings than on typed prompts, while the neuron chosen on all languages is level (0.64 / 0.63 / 0.64). Part of the gap in English is there with nothing pinned (real minus typed +7 [+3, +14]).
 
 - **On average the neuron works on real voices as on the synthetic one** (0.80 and 0.78, typed 0.83). Per model the interval leaves out zero three times: Voxtral lower on real voices, Phi-4 and Kimi-Audio higher.
 - Real voices are lower than typed on Voxtral (−13) and Gemma 3n (−16). On Gemma 3n the synthetic voice is just as low, so that is speech, not the recording.
