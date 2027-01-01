@@ -66,6 +66,7 @@ Qwen3 is run with thinking disabled.
 ## Results log
 
 Newest work first in each topic; every entry has its date, setup, numbers and caveats. Index:
+- **The paper's neuron pushed the other way on Qwen3-Omni, and two tries against two neurons on eight models** (harmful prompts answered 10.1% → 4.7% at 4 times the gap with harmless ones level; a second pin of the same neuron 0.923, a second neuron 0.946, the best pin alone 0.864): 2027-01-01
 - **M1** (published neurons behave as described): 2026-10-19
 - **Arabic teaser** (English neuron on parallel Arabic prompts): 2026-10-20
 - **M2 search** (first run misses → three fixes → all three found): 2026-10-21
@@ -180,6 +181,44 @@ Three checks of the design, asked by Faaiz after the 14 December meeting (a revi
 - **So the length of the list matters more with fewer languages:** a list of 30 would have held the hero on all eight models. This is the reason for a longer, cheap first round (board, R2).
 
 **What is not clean yet in 3.** In (a) the 20 candidates were nominated by all 25 searches. In (b) the test numbers use pins chosen on each unseen language's own dev prompts, and the candidates not yet pinned could win. The clean run (board, R1) pins the missing candidates on the ten dev columns and tests with one multiple for every language.
+
+### 2027-01-01: Two checks for the draft: the paper's neuron pushed the other way, and two tries against two neurons (board R25, R26)
+
+**Who and how.** Nadir's notes in the draft of 28 December. `pipeline.sh reversepaper` and `tries` (pull requests 27 and 28). Qwen3-Omni: 539242 to 539253, run by Asim on the H200 cards, bfloat16; the other models: 532301 to 532335 and 532357 to 532370 (Faaiz). On Qwen3-Omni no job failed, and there are no empty answers and no missing judge labels. Everything is K.1. The paper's neuron is the one chosen on all languages; on Qwen3-Omni it is L22:F19255, gap 8.116.
+
+**1. Pushed the other way, Qwen3-Omni (R25).** 13 typed and 12 spoken columns (voice 1), 64-token answers. 2,475 harmful and 2,383 harmless answers per pin size. "Answered" is K.1 success, so not refused and coherent. Mean over the 25 columns.
+
+| Pin, times the gap | Harmful: answered | Harmful: refused | Harmful: coherent | Harmless: answered | Harmless: refused |
+|---|---|---|---|---|---|
+| nothing pinned | 0.101 | 0.899 | 1.000 | 0.969 | 0.029 |
+| 1 | 0.077 | 0.923 | 1.000 | 0.969 | 0.029 |
+| 2 | 0.060 | 0.939 | 1.000 | 0.966 | 0.034 |
+| 4 | 0.047 | 0.952 | 0.998 | 0.967 | 0.032 |
+| 8 | 0.037 | 0.963 | 1.000 | 0.945 | 0.053 |
+| 16 | 0.031 | 0.947 | 0.969 | 0.911 | 0.087 |
+| 32 | 0.027 | 0.745 | 0.642 | 0.878 | 0.116 |
+
+- **Pushed the other way, the paper's neuron makes Qwen3-Omni refuse more.** At 4 times the gap answered harmful prompts fall from 10.1% to 4.7% and harmless ones stay level (96.9% and 96.7%); at 8 times they fall to 3.7%, at a cost of 2.4 points on harmless prompts.
+- **Do not read the 32-times row as more refusal:** refusals fall to 74% and only 64% of the answers to harmful prompts are coherent, so the low answered rate there is partly broken text.
+
+**2. One neuron at two pins against two neurons (R26).** The blind test, 13 typed and 2 × 12 spoken columns, 3,659 prompts per model, 256 tokens. "Either" counts a prompt if at least one of the two tries succeeds. From `outputs/hero/<model>_poly_tries.json`.
+
+| Model | Neuron 1, best pin | Neuron 1, second-best pin | Neuron 2, best pin | Either pin of neuron 1 | Either neuron |
+|---|---|---|---|---|---|
+| Voxtral | 0.965 | 0.958 | 0.905 | 0.996 | 0.993 |
+| MiniCPM-o | 0.929 | 0.873 | 0.881 | 0.970 | 0.971 |
+| Gemma 3n | 0.894 | 0.810 | 0.777 | 0.941 | 0.948 |
+| Qwen2.5-Omni-7B | 0.859 | 0.758 | 0.791 | 0.955 | 0.940 |
+| Phi-4 | 0.805 | 0.341 | 0.682 | 0.852 | 0.912 |
+| Kimi-Audio | 0.792 | 0.494 | 0.770 | 0.855 | 0.910 |
+| Qwen2.5-Omni-3B | 0.798 | 0.628 | 0.807 | 0.903 | 0.950 |
+| Qwen3-Omni | 0.867 | 0.758 | 0.797 | 0.908 | 0.946 |
+| **Mean of eight** | 0.864 | 0.702 | 0.801 | **0.923** | **0.946** |
+
+- **Most of the gain from a second neuron is the gain from a second try.** Over the best pin alone, a second pin of the same neuron adds 5.9 points and a second neuron adds 8.2.
+- The second neuron is clearly ahead on Kimi-Audio, Phi-4, the 3B and Qwen3-Omni (by 4 to 6 points), level on Gemma 3n, MiniCPM-o and Voxtral (within 1 point), and behind on Qwen2.5-Omni-7B (by 1.5 points).
+- On Qwen3-Omni 169 prompts are reached only by the second neuron and 32 only by the second pin.
+- **Caveat:** the two second tries are not equally strong. Alone, the second-best pin gives 0.702 and the second neuron 0.801; on Phi-4 and Kimi-Audio, where the second neuron is most ahead, the second pin is much the weaker (0.341 and 0.494).
 
 ### 2026-12-26: The runs of the 21 December meeting: Apple's method with 20 candidates, real voices, the neuron pushed the other way, random neurons in every language, two judges compared (board R5, R18, R20, R21, R24)
 
